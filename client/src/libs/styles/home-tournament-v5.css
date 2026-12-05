@@ -53,7 +53,8 @@
 @media (max-width: 600px) {
   .homeTournaments { padding-top: 75px; padding-bottom: 75px; }
   .tourFacts > div { padding: 14px 15px; }
-  .tourFacts .tourVenue { grid-column: 1 / -1; }
+  .tourFacts > div:first-child { grid-column: 1 / -1; }
+  .tourFacts .tourVenue { grid-column: 1 / -1; order: 5; }
   .tourFacts dd { font-size: .92rem; }
   .tourFeatureActions .atpButton { width: 100%; }
   .homeV2 .atpPageHeroBottom > div { flex-wrap: wrap; }
