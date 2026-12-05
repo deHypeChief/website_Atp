@@ -146,6 +146,12 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
   const { main, extras } = useMemo(() => planGroups(planData, type), [planData, type]);
   const filteredCoaches = useMemo(() => coachesForPlan(plan, coaches), [coaches, plan]);
   const needsCoach = filteredCoaches.length > 0;
+  // Choosing only makes sense between two or more coaches. A plan with one coach gets that
+  // coach automatically, and a plan with none is assigned by ATP, so neither shows the step.
+  const hasCoachChoice = filteredCoaches.length > 1;
+  const chosenCoach = hasCoachChoice ? coach : filteredCoaches[0] || null;
+  const stepIds = hasCoachChoice ? ["plan", "coach", "duration"] : ["plan", "duration"];
+  const current = stepIds[Math.min(step, stepIds.length - 1)];
 
   const billing = plan?.billingPlans?.[billingIndex];
   const months = billing?.interval || 1;
@@ -186,21 +192,22 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
       planType: billingIndex,
       duration: `${months} Month${months === 1 ? "" : "s"}`,
       message: plan?.description,
-      coachId: coach?._id,
-      coachName: coach?.coachName?.trim(),
-      coachImage: coach?.imageUrl,
+      coachId: chosenCoach?._id,
+      coachName: chosenCoach?.coachName?.trim(),
+      coachImage: chosenCoach?.imageUrl,
     };
     if (onCheckout) onCheckout(payload);
     else navigate(billingCheckoutPath(payload));
   };
 
-  const steps = ["Choose plan", "Choose coach", "Set duration"];
-  const canContinue = (step === 0 && plan) || (step === 1 && (coach || !needsCoach));
+  const STEP_LABELS = { plan: "Choose plan", coach: "Choose coach", duration: "Set duration" };
+  const steps = stepIds.map((id) => STEP_LABELS[id]);
+  const canContinue = (current === "plan" && plan) || (current === "coach" && coach);
 
   return (
     <section className={`membershipBuilder${embedded ? " isEmbedded" : " pagePad"}`}>
       <header>
-        <span>STEP {step + 1} OF 3</span>
+        <span>STEP {step + 1} OF {steps.length}</span>
         <ol>
           {steps.map((label, index) => (
             <li key={label}>
@@ -219,7 +226,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
         </ol>
       </header>
 
-      {step === 0 && (
+      {current === "plan" && (
         <div className="membershipStep">
           <div className="membershipStepIntro">
             <small>{embedded ? "TRAINING PACKAGES" : `${type.toUpperCase()} MEMBERSHIP`}</small>
@@ -275,7 +282,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
         </div>
       )}
 
-      {step === 1 && (
+      {current === "coach" && (
         <div className="membershipStep">
           <div className="membershipStepIntro">
             <small>{copy("membership.step.coach.eyebrow", "PERSONAL SUPPORT")}</small>
@@ -312,7 +319,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
         </div>
       )}
 
-      {step === 2 && (
+      {current === "duration" && (
         <div className="membershipStep">
           <div className="membershipStepIntro">
             <small>{copy("membership.step.duration.eyebrow", "COMMITMENT")}</small>
@@ -345,8 +352,11 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
               <small>YOUR TRAINING</small>
               <h3>{plan?.planName}</h3>
               <p>
-                {coach?.coachName?.trim() || "Coach assigned by ATP"} · {months} month{months === 1 ? "" : "s"}
+                {chosenCoach?.coachName?.trim() || "Coach assigned by ATP"} · {months} month{months === 1 ? "" : "s"}
               </p>
+              {!hasCoachChoice && chosenCoach && (
+                <small className="planNote">{chosenCoach.coachName?.trim()} is the coach for this plan.</small>
+              )}
               <strong>{money(total)}</strong>
               {plan?.priceInfo && <small className="planNote">{plan.priceInfo}</small>}
             </aside>
@@ -358,7 +368,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
         <button type="button" onClick={() => goTo(Math.max(0, step - 1))} disabled={step === 0}>
           <Icon icon="solar:arrow-left-linear" /> Back
         </button>
-        {step < 2 ? (
+        {step < steps.length - 1 ? (
           <button type="button" className="primary" disabled={!canContinue} onClick={() => goTo(step + 1)}>
             Continue <Icon icon="solar:arrow-right-linear" />
           </button>
