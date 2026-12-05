@@ -1,0 +1,197 @@
+/*
+ * Homepage, calmer structure.
+ * One heading scale, one section rhythm, equal cards, fewer background changes.
+ * Loaded after home-v2.css and pages-v3.css, scoped to .homeV2.
+ */
+.homeV2 {
+  --home-section-y: clamp(72px, 8vw, 104px);
+  --home-heading: 900 clamp(2.5rem, 4.4vw, 4.4rem)/.9 var(--atp-display);
+}
+
+/* Section rhythm: every content section breathes the same amount. */
+.homeV2 .atpShell,
+.homeV2 .homeIntro,
+.homeV2 .homeTournaments,
+.homeV2 .homeYouth,
+.homeV2 .homeStories {
+  padding-top: var(--home-section-y);
+  padding-bottom: var(--home-section-y);
+}
+.homeV2 .homeMembership { padding: 0; }
+
+/* One heading size for every section, instead of each one shouting at its own volume. */
+.homeV2 .atpSectionHead h2,
+.homeV2 .featureCopy h2,
+.homeV2 .homeCommunity h2,
+.homeV2 .homeNewsletter h2 {
+  font: var(--home-heading);
+  letter-spacing: -.035em;
+}
+.homeV2 .atpSectionHead { margin-bottom: clamp(30px, 4vw, 44px); }
+.homeV2 .atpSectionSide p { font-size: .94rem; }
+
+/* What ATP offers: three equal cards. */
+.homeV2 .programGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.homeV2 .programGrid > div { display: flex; }
+.homeV2 .programGrid .sportCard,
+.homeV2 .programGrid > div:nth-child(2) .sportCard {
+  width: 100%;
+  min-height: 440px;
+}
+.homeV2 .programGrid .sportCard h3 { font-size: clamp(1.7rem, 2.4vw, 2.5rem); }
+
+/* Coaching feature: a wider text column so the heading sits on three lines, not six. */
+.homeV2 .homeFeature {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  min-height: 620px;
+}
+.homeV2 .featureCopy { padding: var(--home-section-y) clamp(28px, 5vw, 80px); }
+.homeV2 .featureCopy h2 { margin: 16px 0; }
+.homeV2 .featureMetrics { margin-top: 36px; }
+
+/* Membership: Free beside Premium, benefits listed once. */
+.homeV2 .memberCompare {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 14px;
+  align-items: stretch;
+}
+.homeV2 .memberTier {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: clamp(26px, 3vw, 40px);
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .03);
+  color: #fff;
+}
+.homeV2 .memberTier.isPremium {
+  border-color: var(--atp-lime);
+  background: linear-gradient(160deg, rgba(155, 226, 41, .1), rgba(255, 255, 255, .03) 55%);
+}
+.homeV2 .memberTier > small,
+.homeV2 .memberTierHead small {
+  color: var(--atp-lime);
+  font: 900 .62rem var(--atp-body);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.homeV2 .memberTier h3 {
+  margin: 6px 0 0;
+  font: 900 clamp(1.8rem, 2.6vw, 2.4rem)/1 var(--atp-display);
+  text-transform: uppercase;
+}
+.homeV2 .memberTier > small + h3 { margin-top: -10px; }
+.homeV2 .memberTierHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.homeV2 .memberPeriods {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+.homeV2 .memberPeriods button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #c9d6df;
+  font: 800 .7rem var(--atp-body);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.homeV2 .memberPeriods button.isActive { background: var(--atp-lime); color: var(--atp-navy); }
+.homeV2 .memberPeriods button:focus-visible { outline: 2px solid var(--atp-lime); outline-offset: 2px; }
+.homeV2 .memberTier .memberPrice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, .14);
+}
+.homeV2 .memberTier .memberPrice strong { font: 900 clamp(2.4rem, 4vw, 3.4rem)/1 var(--atp-display); }
+.homeV2 .memberTier .memberPrice span { color: #9fb3c3; font-size: .8rem; font-weight: 700; }
+.homeV2 .memberTier .memberPrice em {
+  margin-left: auto;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--atp-lime);
+  color: var(--atp-navy);
+  font: 900 .62rem var(--atp-body);
+  font-style: normal;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.homeV2 .memberPerMonth { margin: -10px 0 0; color: #9fb3c3; font-size: .8rem; }
+.homeV2 .memberEverything { margin: 0; color: #fff; font-weight: 700; font-size: .86rem; }
+.homeV2 .memberTier .memberPerks {
+  display: grid;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.homeV2 .memberTier.isPremium .memberPerks { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+.homeV2 .memberTier .memberPerks li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  font-size: .84rem;
+  line-height: 1.4;
+  color: #e3ebf1;
+}
+.homeV2 .memberTier .memberPerks svg { flex: none; margin-top: 1px; color: var(--atp-lime); font-size: 1.05rem; }
+.homeV2 .memberNote { margin: 0; color: #9fb3c3; font-size: .76rem; line-height: 1.5; }
+.homeV2 .memberTier > .atpButton { margin-top: auto; align-self: flex-start; min-height: 52px; padding: 0 26px; }
+.homeV2 .memberTier > .atpButton.ghost { color: #fff; }
+
+/* Newsletter: light, compact sign-off instead of one more full-colour band before the footer. */
+.homeV2 .homeNewsletter {
+  padding: clamp(56px, 6vw, 80px) var(--atp-gutter);
+  background: #fff;
+  color: var(--atp-navy);
+  border-top: 1px solid var(--atp-line);
+  align-items: end;
+}
+.homeV2 .homeNewsletter > div > span { color: var(--atp-blue); }
+.homeV2 .homeNewsletter label { color: var(--atp-muted); }
+.homeV2 .homeNewsletter form > div { border-bottom-color: var(--atp-navy); }
+.homeV2 .homeNewsletter input { color: var(--atp-navy); }
+.homeV2 .homeNewsletter input::placeholder { color: #8a9aa6; }
+.homeV2 .homeNewsletter form > p { color: var(--atp-blue); }
+
+@media (max-width: 1024px) {
+  .homeV2 .homeFeature { grid-template-columns: 1fr; min-height: 0; }
+  .homeV2 .featureImage { min-height: 420px; }
+  .homeV2 .memberCompare { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .homeV2 .programGrid { grid-template-columns: 1fr; }
+  .homeV2 .programGrid .sportCard,
+  .homeV2 .programGrid > div:nth-child(2) .sportCard { min-height: 340px; }
+  .homeV2 .memberTier.isPremium .memberPerks { grid-template-columns: 1fr; }
+  .homeV2 .memberTierHead { flex-direction: column; }
+  .homeV2 .memberPeriods { width: 100%; }
+  .homeV2 .memberPeriods button { flex: 1; padding: 0 8px; }
+  .homeV2 .memberTier > .atpButton { align-self: stretch; }
+  .homeV2 .homeNewsletter { grid-template-columns: 1fr; gap: 28px; }
+}
+
+/* Card copy never runs under the corner arrow. */
+.homeV2 .programGrid .sportCard > div { padding-right: 64px; }
+/* The store band is a side note near the end of the page, so it speaks a size down. */
+.homeV2 .atpRoyaleBanner { min-height: 0; padding-top: 28px; padding-bottom: 28px; }
+.homeV2 .atpRoyaleBanner h2 { font-size: clamp(1.8rem, 2.8vw, 2.8rem); }
+.homeV2 .atpRoyaleMark { height: 92px; }
