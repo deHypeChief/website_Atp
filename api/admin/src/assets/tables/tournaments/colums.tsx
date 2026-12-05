@@ -80,12 +80,13 @@ function DelTourComponent({ row }) {
 				try {
 					await remove()
 				} catch (err) {
-					// A tournament with matches needs a second, explicit confirmation.
-					if (err?.response?.status === 409) {
-						const count = err.response.data?.matchCount ?? "some"
+					// A tournament with player registrations needs a second, explicit confirmation.
+					// The server refuses outright for upcoming tournaments (canForce: false).
+					if (err?.response?.status === 409 && err.response.data?.canForce) {
+						const count = err.response.data?.registrations ?? "some"
 						const ok = window.confirm(
-							`"${row.original.name}" has ${count} match(es) linked to it.\n\n` +
-							"Delete the tournament AND all of its matches? This cannot be undone."
+							`"${row.original.name}" has ${count} player registration(s): their paid entries, ticket codes and results.\n\n` +
+							"Delete the tournament AND permanently remove all of them? This cannot be undone."
 						)
 						if (!ok) {
 							toast({ variant: "default", title: "Tournament not deleted" })
