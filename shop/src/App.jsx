@@ -10,6 +10,8 @@ import PaymentCallback from './pages/PaymentCallback'
 import ProductDetail from './pages/ProductDetail'
 import { StoreDataProvider } from './store/data'
 import './App.css'
+import './styles/store.css'
+import './styles/editorial.css'
 
 export default function App() {
   return <BrowserRouter><StoreDataProvider><Routes><Route element={<StoreLayout />}><Route index element={<Home />} /><Route path="catalog" element={<Catalog />} /><Route path="product/:slug" element={<ProductDetail />} /><Route path="cart" element={<Cart />} /><Route path="orders" element={<Orders />} /><Route path="payment/callback" element={<PaymentCallback />} /><Route path="auth/callback" element={<AuthCallback />} /><Route path="*" element={<NotFound />} /></Route></Routes></StoreDataProvider></BrowserRouter>

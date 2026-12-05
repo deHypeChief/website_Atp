@@ -1,31 +1,60 @@
+/* eslint-disable react-refresh/only-export-components */
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
 import { money } from '../lib/config'
 import { productImage, recoverProductImage } from '../lib/productImages'
 import { useCart } from '../store/cart'
 
-export default function ProductCard({ product, index = 0 }) {
+export const salePercent = product => product.compareAtPrice > product.price ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0
+
+/**
+ * Four things only: image, name, price and one action. The action adds to the bag straight
+ * away, asks for a size first, or opens the product when a colour has to be chosen.
+ */
+export default function ProductCard({ product }) {
   const cart = useCart()
-  const hasOptions = Boolean(product.sizes?.length || product.colors?.length)
-  const line = hasOptions ? null : cart.items.find(item => item._id === product._id && !item.size && !item.color)
-  const quantity = line?.quantity || 0
-  const key = line ? cart.keyFor(line) : ''
-  const increase = () => { if (quantity < product.stock) cart.add(product) }
-  const decrease = () => {
-    if (!line) return
-    if (quantity === 1) cart.remove(key)
-    else cart.update(key, quantity - 1)
+  const [picking, setPicking] = useState(false)
+  const images = (product.images || []).filter(Boolean)
+  const sizes = product.sizes || []
+  const colors = product.colors || []
+  const soldOut = !product.stock || (colors.length > 0 && colors.every(option => !option.stock))
+  const sale = salePercent(product)
+  const badge = soldOut ? 'Sold out' : sale ? `-${sale}%` : product.badge
+  const href = `/product/${product.slug}`
+
+  const quickAdd = size => {
+    cart.add(product, size ? { size } : {})
+    setPicking(false)
   }
-  return <article className="RoyaleProductCard" style={{ '--card-delay': `${Math.min(index, 5) * 55}ms` }}>
-    <Link className="RoyaleProductVisual" to={`/product/${product.slug}`} aria-label={`View ${product.name}`}>
-      <img src={productImage(product.images?.[0], product.category)} onError={event => recoverProductImage(event, product.category)} alt={product.name} loading="lazy" />
-      <span className="RoyaleProductBadge">{product.badge || (product.stock ? 'Club issue' : 'Sold out')}</span>
-      <span className="RoyaleProductView">View piece <Icon icon="solar:arrow-right-up-linear" /></span>
-    </Link>
-    <div className="RoyaleProductMeta">
-      <div><small>{product.category || 'ATP ROYALE'}</small><h3><Link to={`/product/${product.slug}`}>{product.name}</Link></h3></div>
-      <div className="RoyaleProductPrice"><strong>{money(product.price)}</strong>{product.compareAtPrice > product.price && <del>{money(product.compareAtPrice)}</del>}</div>
-      {hasOptions ? <Link className="RoyaleQuickAction" to={`/product/${product.slug}`}>Choose options <Icon icon="solar:arrow-right-linear" /></Link> : <div className="RoyaleCardStepper" aria-label={`${product.name} quantity in bag`}><button type="button" aria-label={`Decrease ${product.name} quantity`} disabled={!quantity} onClick={decrease}>−</button><span><small>{product.stock ? 'In bag' : 'Sold out'}</small><b>{quantity}</b></span><button type="button" aria-label={`Increase ${product.name} quantity`} disabled={!product.stock || quantity >= product.stock} onClick={increase}>+</button></div>}
+
+  let action
+  if (soldOut) action = <Link className="rxCardAction isMuted" to={href} aria-label={`${product.name} is sold out, view details`}><Icon icon="solar:arrow-right-up-linear" /></Link>
+  else if (colors.length) action = <Link className="rxCardAction" to={href} aria-label={`Choose a colour for ${product.name}`}><Icon icon="solar:arrow-right-up-linear" /></Link>
+  else if (sizes.length) action = <button type="button" className={`rxCardAction ${picking ? 'isOpen' : ''}`} aria-expanded={picking} aria-label={picking ? 'Close sizes' : `Add ${product.name} to bag`} onClick={() => setPicking(open => !open)}><Icon icon={picking ? 'solar:close-circle-linear' : 'solar:add-circle-linear'} /></button>
+  else action = <button type="button" className="rxCardAction" aria-label={`Add ${product.name} to bag`} onClick={() => quickAdd()}><Icon icon="solar:add-circle-linear" /></button>
+
+  return <article className={`rxCard ${soldOut ? 'isSoldOut' : ''}`}>
+    <div className="rxCardMedia">
+      <Link to={href} aria-label={product.name} tabIndex={-1}>
+        <img className="rxCardImage" src={productImage(images[0], product.category)} onError={event => recoverProductImage(event, product.category)} alt={product.name} loading="lazy" />
+        {images[1] && <img className="rxCardImageAlt" src={productImage(images[1], product.category)} alt="" loading="lazy" aria-hidden="true" />}
+      </Link>
+      {badge && <span className={`rxBadge ${sale && !soldOut ? 'isSale' : ''} ${soldOut ? 'isOut' : ''}`}>{badge}</span>}
+      {picking && <div className="rxQuickSizes" role="group" aria-label={`Choose a size for ${product.name}`}>
+        <small>Choose a size</small>
+        <div>{sizes.map(size => <button type="button" key={size} onClick={() => quickAdd(size)}>{size}</button>)}</div>
+      </div>}
+    </div>
+    <div className="rxCardInfo">
+      <div>
+        <h3><Link to={href}>{product.name}</Link></h3>
+        <div className="rxPrice">
+          <strong className={sale ? 'isSale' : ''}>{money(product.price)}</strong>
+          {sale > 0 && <del>{money(product.compareAtPrice)}</del>}
+        </div>
+      </div>
+      {action}
     </div>
   </article>
 }
