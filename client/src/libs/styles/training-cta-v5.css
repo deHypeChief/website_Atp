@@ -1,0 +1,131 @@
+/* Coaching page: make "Start your training" the obvious next step. */
+.coachingV3 .trainCtaBig {
+  min-height: 58px;
+  padding: 0 30px;
+  font-size: .8rem;
+  letter-spacing: .1em;
+  box-shadow: 0 12px 28px rgba(155, 226, 41, .28);
+}
+.coachingV3 .trainCtaBig.navy { box-shadow: 0 12px 28px rgba(6, 24, 46, .28); }
+.coachingV3 .trainCtaBig svg { font-size: 1.3rem; }
+.coachingV3 .trainCtaGhost { min-height: 58px; padding: 0 24px; color: #fff; }
+.coachingV3 .atpPageHeroBottom > div { flex-wrap: wrap; }
+
+/* Lime band right under the hero: the three steps and the button. */
+.trainStartBand {
+  display: grid;
+  grid-template-columns: minmax(250px, .9fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: clamp(22px, 3.5vw, 48px);
+  padding: 34px var(--atp-gutter);
+  background: var(--atp-lime);
+  color: var(--atp-navy);
+}
+.trainStartIntro small {
+  display: block;
+  font: 900 .62rem var(--atp-body);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  opacity: .75;
+}
+.trainStartIntro h2 {
+  margin: 8px 0 0;
+  font: 900 clamp(1.6rem, 2.2vw, 2.2rem)/.92 var(--atp-display);
+  text-transform: uppercase;
+  letter-spacing: -.02em;
+}
+.trainStartSteps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trainStartSteps li { display: flex; gap: 12px; align-items: flex-start; }
+.trainStartSteps li > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--atp-navy);
+  color: var(--atp-lime);
+  font: 900 .9rem var(--atp-body);
+}
+.trainStartSteps strong { display: block; font: 800 .88rem/1.2 var(--atp-body); }
+.trainStartSteps p { margin: 4px 0 0; font-size: .76rem; line-height: 1.45; color: rgba(6, 24, 46, .78); }
+
+/* Closing call to action after the coach roster. */
+.trainFinalCta {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  margin: 0 var(--atp-gutter) clamp(70px, 9vw, 120px);
+  padding: clamp(30px, 4vw, 54px);
+  background: var(--atp-navy);
+  color: #fff;
+  border-left: 6px solid var(--atp-lime);
+}
+.trainFinalCta small {
+  color: var(--atp-lime);
+  font: 900 .64rem var(--atp-body);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.trainFinalCta h2 {
+  margin: 10px 0 10px;
+  max-width: 620px;
+  font: 900 clamp(2rem, 4vw, 3.6rem)/.9 var(--atp-display);
+  text-transform: uppercase;
+  letter-spacing: -.03em;
+}
+.trainFinalCta p { margin: 0; max-width: 520px; color: #b8c8d5; font-size: .9rem; line-height: 1.6; }
+.trainFinalCta .trainCtaBig { flex: none; }
+
+/* Phone-only sticky bar. */
+.trainStickyCta { display: none; }
+
+@media (max-width: 1100px) {
+  .trainStartBand { grid-template-columns: 1fr auto; }
+  .trainStartSteps { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 760px) {
+  .trainStartBand { grid-template-columns: 1fr; padding: 30px 20px; gap: 22px; }
+  .trainStartSteps { grid-row: auto; grid-template-columns: 1fr; gap: 14px; }
+  .trainStartBand .trainCtaBig { width: 100%; }
+  .coachingV3 .atpPageHeroBottom > div { width: 100%; }
+  .coachingV3 .atpPageHeroBottom .trainCtaBig { flex: 1 1 100%; }
+  .coachingV3 .trainCtaGhost { flex: 1 1 100%; }
+  .trainFinalCta { flex-direction: column; align-items: stretch; margin: 0 20px 70px; padding: 30px 22px; }
+  .trainFinalCta .trainCtaBig { width: 100%; }
+
+  .trainStickyCta {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: block;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(6, 24, 46, .96);
+    color: #fff;
+    box-shadow: none;
+    transform: translateY(110%);
+    visibility: hidden;
+    transition: transform .28s ease, visibility 0s linear .28s;
+  }
+  .trainStickyCta.isShown {
+    transform: none;
+    visibility: visible;
+    box-shadow: 0 -10px 30px rgba(6, 24, 46, .25);
+    transition: transform .28s ease, visibility 0s;
+  }
+  .trainStickyCta .trainCtaBig { display: flex; width: 100%; min-height: 52px; padding: 0 20px; font-size: .76rem; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trainStickyCta { transition: none; }
+}

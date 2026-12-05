@@ -65,21 +65,28 @@
     gap: 15px;
 
     .coachActions{
+        display: grid;
+        place-items: center;
         padding: 8px;
+        border: 0;
         background: rgba(128, 128, 128, 0.283);
         border-radius: 10px;
+        cursor: pointer;
     }
 }
 .coachData{
     position: fixed;
-    top: 10dvh;
-    left: 40dvw;
-    align-items: center;
-    justify-content: center;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
     background: rgb(0, 0, 0);
     z-index: 100;
 
-    padding: 30px;
+    padding: 28px;
     border: 1px solid gray;
     border-radius: 10px;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55);
 }
