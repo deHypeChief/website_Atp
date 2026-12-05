@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { Link } from "react-router-dom";
@@ -6,6 +7,9 @@ import { useCopy, Lines } from "../libs/hooks/use-copy";
 import { AtpButton, PageHero, Reveal, SectionHeading } from "../components/system/system";
 import heroImage from "../assets/brand/youth-training.jpg";
 import "../libs/styles/training-flow-v5.css";
+import "../libs/styles/training-cta-v5.css";
+
+const START_PATH = "/membership/adult";
 
 export default function Coaching() {
   const { data: coaches = [], isLoading } = useQuery({ queryKey: ["coachesMem"], queryFn: getCoaches });
@@ -15,9 +19,59 @@ export default function Coaching() {
     ["02", copy("coaching.method.stepTwoTitle", "Build"), copy("coaching.method.stepTwoText", "Train the details that unlock your game.")],
     ["03", copy("coaching.method.stepThreeTitle", "Compete"), copy("coaching.method.stepThreeText", "Turn practice into confident decisions.")],
   ];
+  const startSteps = [
+    [copy("coaching.start.stepOneTitle", "Pick a plan"), copy("coaching.start.stepOneText", "Choose the training plan and venue that fit you.")],
+    [copy("coaching.start.stepTwoTitle", "Choose your coach"), copy("coaching.start.stepTwoText", "See only the coaches available on that plan.")],
+    [copy("coaching.start.stepThreeTitle", "Pay and start"), copy("coaching.start.stepThreeText", "Pay securely online and your coach is confirmed.")],
+  ];
+  // On phones a slim "Start your training" bar follows the reader once the hero is gone,
+  // and steps aside when the closing call to action is on screen.
+  const heroEnd = useRef(null);
+  const finalCta = useRef(null);
+  const [showSticky, setShowSticky] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const pastHero = heroEnd.current ? heroEnd.current.getBoundingClientRect().top < 0 : false;
+      const atFinal = finalCta.current ? finalCta.current.getBoundingClientRect().top < window.innerHeight : false;
+      setShowSticky(pastHero && !atFinal);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check); };
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
   return <main className="editorialPage coachingV3">
-    <PageHero eyebrow={copy("coaching.hero.eyebrow", "ATP coaching")} title={<Lines>{copy("coaching.hero.title", "Train with\na clear plan.")}</Lines>} text={copy("coaching.hero.text", "Find a coach who understands your level, your ambition and the work between the two.")} image={heroImage} actions={<AtpButton to="/membership/adult">{copy("coaching.hero.cta", "Start training")}</AtpButton>}/>
+    <PageHero eyebrow={copy("coaching.hero.eyebrow", "ATP coaching")} title={<Lines>{copy("coaching.hero.title", "Train with\na clear plan.")}</Lines>} text={copy("coaching.hero.text", "Find a coach who understands your level, your ambition and the work between the two.")} image={heroImage} actions={<><AtpButton to={START_PATH} className="trainCtaBig">{copy("coaching.hero.cta", "Start your training")}</AtpButton><AtpButton variant="ghost" icon="solar:arrow-down-linear" onClick={() => document.getElementById("coaches")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="trainCtaGhost">{copy("coaching.hero.secondary", "Meet the coaches")}</AtpButton></>}/>
+    <section className="trainStartBand" aria-labelledby="trainStartTitle">
+      <div className="trainStartIntro">
+        <small>{copy("coaching.start.eyebrow", "Ready when you are")}</small>
+        <h2 id="trainStartTitle">{copy("coaching.start.title", "Start your training in 3 steps")}</h2>
+      </div>
+      <ol className="trainStartSteps">
+        {startSteps.map((step, index) => <li key={step[0]}><span>{index + 1}</span><div><strong>{step[0]}</strong><p>{step[1]}</p></div></li>)}
+      </ol>
+      <AtpButton to={START_PATH} variant="navy" className="trainCtaBig">{copy("coaching.start.cta", "Start your training")}</AtpButton>
+    </section>
+    <div ref={heroEnd} aria-hidden="true"/>
     <section className="coachMethod pagePad"><SectionHeading eyebrow={copy("coaching.method.eyebrow", "The ATP method")} title={copy("coaching.method.title", "Feedback you can use.")} text={copy("coaching.method.text", "Every programme connects technique, movement and match decisions—so improvement carries from the training court into competition.")}/><div className="methodSteps">{steps.map((step,index)=><Reveal key={step[0]} delay={index*80}><span>{step[0]}</span><Icon icon={["solar:clipboard-check-linear","solar:tennis-2-linear","solar:cup-star-linear"][index]}/><h3>{step[1]}</h3><p>{step[2]}</p></Reveal>)}</div></section>
-    <section className="coachRoster pagePad"><SectionHeading eyebrow={copy("coaching.roster.eyebrow", "Meet the team")} title={copy("coaching.roster.title", "Coaches behind the progress.")} text={copy("coaching.roster.text", "Choose a profile to learn more about their experience and coaching focus.")}/><div className="coachGrid">{isLoading?<p className="pageState">{copy("coaching.roster.loading", "Preparing the coaching team…")}</p>:coaches.map((coach,index)=><Reveal key={coach._id} delay={(index%3)*70}><Link className="coachCardV3" to={`/coaching/${coach._id}`}><div>{coach.imageUrl?<img src={coach.imageUrl} alt={coach.coachName}/>:<span>{coach.coachName?.charAt(0)}</span>}</div><h3>{coach.coachName?.trim()}</h3><p><Icon icon="solar:star-bold"/> {coach.avgRate || "New"} rating</p><p className="coachCardBio">{coach.bioInfo?.trim()}</p><span>View profile <Icon icon="solar:arrow-right-up-linear"/></span></Link></Reveal>)}{!isLoading&&!coaches.length&&<p className="pageState">{copy("coaching.roster.empty", "Coach profiles are being prepared.")}</p>}</div></section>
+    <section className="coachRoster pagePad" id="coaches"><SectionHeading eyebrow={copy("coaching.roster.eyebrow", "Meet the team")} title={copy("coaching.roster.title", "Coaches behind the progress.")} text={copy("coaching.roster.text", "Choose a profile to learn more about their experience and coaching focus.")}/><div className="coachGrid">{isLoading?<p className="pageState">{copy("coaching.roster.loading", "Preparing the coaching team…")}</p>:coaches.map((coach,index)=><Reveal key={coach._id} delay={(index%3)*70}><Link className="coachCardV3" to={`/coaching/${coach._id}`}><div>{coach.imageUrl?<img src={coach.imageUrl} alt={coach.coachName}/>:<span>{coach.coachName?.charAt(0)}</span>}</div><h3>{coach.coachName?.trim()}</h3><p><Icon icon="solar:star-bold"/> {coach.avgRate || "New"} rating</p><p className="coachCardBio">{coach.bioInfo?.trim()}</p><span>View profile <Icon icon="solar:arrow-right-up-linear"/></span></Link></Reveal>)}{!isLoading&&!coaches.length&&<p className="pageState">{copy("coaching.roster.empty", "Coach profiles are being prepared.")}</p>}</div></section>
+    <section className="trainFinalCta" ref={finalCta}>
+      <div>
+        <small>{copy("coaching.final.eyebrow", "Found your coach?")}</small>
+        <h2>{copy("coaching.final.title", "Pick a plan and book your first session.")}</h2>
+        <p>{copy("coaching.final.text", "Choose a plan, pick a coach on that plan and pay securely online. You can start this week.")}</p>
+      </div>
+      <AtpButton to={START_PATH} className="trainCtaBig">{copy("coaching.final.cta", "Start your training")}</AtpButton>
+    </section>
+    <div className={`trainStickyCta${showSticky ? " isShown" : ""}`} aria-hidden={!showSticky}>
+      <Link to={START_PATH} className="atpButton lime trainCtaBig" tabIndex={showSticky ? 0 : -1}>{copy("coaching.sticky.cta", "Start your training")}<Icon icon="solar:arrow-right-up-linear"/></Link>
+    </div>
   </main>;
 }
