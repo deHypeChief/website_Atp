@@ -28,7 +28,7 @@ export default function ProductCard({ product }) {
     setPicking(false)
   }
 
-  let action = null
+  let action
   if (soldOut) action = <Link className="rxCardAction isMuted" to={href} aria-label={`${product.name} is sold out, view details`}><Icon icon="solar:arrow-right-up-linear" /></Link>
   else if (colors.length) action = <Link className="rxCardAction" to={href} aria-label={`Choose a colour for ${product.name}`}><Icon icon="solar:arrow-right-up-linear" /></Link>
   else if (sizes.length) action = <button type="button" className={`rxCardAction ${picking ? 'isOpen' : ''}`} aria-expanded={picking} aria-label={picking ? 'Close sizes' : `Add ${product.name} to bag`} onClick={() => setPicking(open => !open)}><Icon icon={picking ? 'solar:close-circle-linear' : 'solar:add-circle-linear'} /></button>
