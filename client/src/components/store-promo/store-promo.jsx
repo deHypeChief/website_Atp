@@ -35,13 +35,28 @@ export default function StorePromo({ placement = 'landing' }) {
       <a {...shopLinkProps('/catalog')}>Visit ATP ROYALE <Icon icon="solar:arrow-right-up-linear" /></a>
       <span className="atpRoyaleCourtLine" />
     </aside>
-    {dialogOpen && <div className="atpRoyaleDialogScrim" onMouseDown={event => { if (event.target === event.currentTarget) dismiss() }}><section className="atpRoyaleDialog" role="dialog" aria-modal="true" aria-labelledby="atp-Royale-title">
-      <button className="atpRoyaleDialogClose" onClick={dismiss} aria-label="Close ATP ROYALE message"><Icon icon="solar:close-circle-linear" /></button>
-      <div className="atpRoyaleDialogLabel"><img src={crest} alt="ATP ROYALE" /></div>
-      <p>NEW FROM ATP INTERNATIONAL</p>
-      <h2 id="atp-Royale-title"><span>Your club</span><span>store has a</span><span>new home.</span></h2>
-      <span>Discover ATP ROYALE for court-ready apparel, equipment and members’ essentials. Your existing ATP account works there too.</span>
-      <div><button onClick={visit}>Visit ATP ROYALE <Icon icon="solar:arrow-right-up-linear" /></button><button onClick={dismiss}>Maybe later</button></div>
-    </section></div>}
+    {dialogOpen && <div className="royalePopScrim" onMouseDown={event => { if (event.target === event.currentTarget) dismiss() }}>
+      <div className="royalePop" role="dialog" aria-modal="true" aria-labelledby="atp-Royale-title">
+        <div className="royalePopArt" aria-hidden="true">
+          <img src={crest} alt="" />
+          <span>Official club store</span>
+        </div>
+        <div className="royalePopCopy">
+          <button className="royalePopClose" onClick={dismiss} aria-label="Close ATP ROYALE message"><Icon icon="solar:close-circle-linear" /></button>
+          <p className="royalePopEyebrow">New from ATP International</p>
+          <h2 id="atp-Royale-title">Your club store has a new home.</h2>
+          <p className="royalePopText">Court-ready apparel, match equipment and members’ essentials in one place. Sign in with your ATP account.</p>
+          <ul className="royalePopPerks">
+            <li><Icon icon="solar:t-shirt-linear" /> Apparel</li>
+            <li><Icon icon="solar:tennis-2-linear" /> Equipment</li>
+            <li><Icon icon="solar:bag-4-linear" /> Essentials</li>
+          </ul>
+          <div className="royalePopActions">
+            <button className="royalePopPrimary" onClick={visit}>Shop ATP ROYALE <Icon icon="solar:arrow-right-up-linear" /></button>
+            <button className="royalePopLater" onClick={dismiss}>Maybe later</button>
+          </div>
+        </div>
+      </div>
+    </div>}
   </>
 }

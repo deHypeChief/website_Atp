@@ -7,6 +7,59 @@ import { Subscription } from "./subscriptions/model";
 import CoachAssignment from "./coachAssigments/model";
 import Transaction from "./transactions/model";
 import TrainingPackage from "./subscriptions/trainingPackage.model";
+import Coach from "./coach/model";
+import mongoose from "mongoose";
+
+/**
+ * Gives a player who paid for training their coach.
+ *
+ * - The player chose a coach at checkout: they get that coach straight away.
+ * - No coach was chosen: an existing assigned coach is kept (a renewal), otherwise
+ *   the player waits as "Pending" for an admin to assign one.
+ * A player keeps a single assignment record, so renewals don't pile up duplicates.
+ */
+async function assignTrainingCoach(playerId: string, chosenCoachId?: unknown) {
+    const coachId = typeof chosenCoachId === "string" && mongoose.isValidObjectId(chosenCoachId) ? chosenCoachId : null;
+    const coach = coachId ? await Coach.findById(coachId).select("coachName").lean() : null;
+    const existing = await CoachAssignment.findOne({ playerId }).sort({ updatedAt: -1 });
+
+    if (coach) {
+        if (existing) {
+            existing.coachId = coach._id as any;
+            existing.status = "Assigned";
+            await existing.save();
+        } else {
+            await CoachAssignment.create({ status: "Assigned", coachId: coach._id, playerId });
+        }
+        await Notify.create({
+            userID: playerId,
+            title: "Your coach is confirmed",
+            message: `Your training payment was successful. ${coach.coachName.trim()} is your coach. Open "My coach" to see their profile.`,
+            type: "info"
+        });
+        return;
+    }
+
+    if (existing?.status === "Assigned" && existing.coachId) {
+        await Notify.create({
+            userID: playerId,
+            title: "Training renewed",
+            message: "Your training payment was successful. You'll keep training with your current coach.",
+            type: "info"
+        });
+        return;
+    }
+
+    if (!existing) {
+        await CoachAssignment.create({ status: "Pending", playerId });
+    }
+    await Notify.create({
+        userID: playerId,
+        title: "Coach Assignment Pending",
+        message: "Your training payment was successful. A coach will be assigned to you shortly.",
+        type: "info"
+    });
+}
 
 const verifySignature = (signature: string, payload: any, secretKey: string): boolean => {
     const hash = crypto.createHmac('sha512', secretKey)
@@ -241,21 +294,7 @@ async function handleChargeSuccess(data: any, mailConfig: any, generateAtpEmail:
                 pType = "training";
 
                 try {
-                    const coachAssignment = await CoachAssignment.create({
-                        status: "Pending",
-                        playerId: user._id.toString()
-                    });
-
-                    if (coachAssignment) {
-                        await Notify.create({
-                            userID: user._id,
-                            title: "Coach Assignment Pending",
-                            message: "Your training payment was successful. A coach will be assigned to you shortly.",
-                            type: "info"
-                        });
-                    } else {
-                        console.warn(`Coach assignment not created for user: ${user._id}`);
-                    }
+                    await assignTrainingCoach(user._id.toString(), data?.metadata?.coachId);
                 } catch (coachErr) {
                     console.error(`Error assigning coach for user ${user._id}:`, coachErr);
                 }

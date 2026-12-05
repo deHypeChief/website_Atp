@@ -1,8 +1,54 @@
-.atpRoyaleBanner{position:relative;isolation:isolate;min-height:190px;margin:0;padding:34px var(--atp-gutter);display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:clamp(25px,4vw,65px);overflow:hidden;background:var(--atp-navy);color:#fff}.atpRoyaleBanner.dashboard{margin:18px 0;background:#092c49;border:1px solid #244b67}.atpRoyaleBanner:before{content:"";position:absolute;z-index:-1;width:330px;height:330px;right:9%;top:-240px;border:1px solid rgba(255,255,255,.18);border-radius:50%;box-shadow:0 0 0 45px rgba(255,255,255,.025),0 0 0 90px rgba(255,255,255,.025)}.atpRoyaleMark{height:110px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);border-left:7px solid var(--atp-lime);background:#000}.atpRoyaleMark img{width:100%;height:100%;object-fit:contain}.atpRoyaleBanner small{color:var(--atp-lime);font:900 .57rem var(--atp-body);letter-spacing:.14em}.atpRoyaleBanner h2{margin:7px 0 8px;font:900 clamp(2.2rem,3.8vw,4rem)/.86 var(--atp-display);letter-spacing:-.03em;text-transform:uppercase}.atpRoyaleBanner p{max-width:670px;color:#b8cad5;font-size:.82rem;line-height:1.55}.atpRoyaleBanner>a{min-height:48px;padding:0 18px;display:flex;align-items:center;gap:11px;background:var(--atp-lime);color:var(--atp-navy);font:900 .64rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}.atpRoyaleCourtLine{position:absolute;right:-18px;bottom:-18px;width:145px;height:70px;border:2px solid rgba(155,226,41,.25);border-radius:50% 50% 0 0}.atpRoyaleDialogScrim{position:fixed;inset:0;z-index:1000;padding:20px;display:grid;place-items:center;background:rgba(2,10,20,.68);backdrop-filter:blur(6px)}.atpRoyaleDialog{position:relative;width:min(620px,100%);padding:48px;background:var(--atp-chalk);color:var(--atp-navy);box-shadow:0 28px 90px rgba(0,0,0,.32);border-top:8px solid var(--atp-lime)}.atpRoyaleDialog:after{content:"";position:absolute;inset:20px;border:1px solid var(--atp-line);pointer-events:none}.atpRoyaleDialogClose{position:absolute;right:18px;top:18px;z-index:2;width:38px;height:38px;border:0;background:transparent;color:var(--atp-navy);font-size:1.65rem;cursor:pointer}.atpRoyaleDialogLabel{position:relative;z-index:1;width:86px;height:86px;margin-bottom:26px;display:grid;place-items:center;overflow:hidden;background:#000}.atpRoyaleDialogLabel img{width:100%;height:100%;object-fit:contain}.atpRoyaleDialog>p{position:relative;z-index:1;color:var(--atp-blue);font:900 .6rem var(--atp-body);letter-spacing:.15em}.atpRoyaleDialog h2{position:relative;z-index:1;margin:14px 0 18px;font:900 clamp(3.2rem,7vw,5.4rem)/.82 var(--atp-display);letter-spacing:-.035em;text-transform:uppercase}.atpRoyaleDialog>span{position:relative;z-index:1;display:block;max-width:490px;color:var(--atp-muted);font-size:.86rem;line-height:1.65}.atpRoyaleDialog>div:last-child{position:relative;z-index:1;margin-top:30px;display:flex;align-items:center;gap:18px}.atpRoyaleDialog>div:last-child button{min-height:47px;padding:0 18px;border:0;cursor:pointer;font:900 .64rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase}.atpRoyaleDialog>div:last-child button:first-child{display:flex;align-items:center;gap:9px;background:var(--atp-navy);color:#fff}.atpRoyaleDialog>div:last-child button:last-child{padding-right:2px;padding-left:2px;background:transparent;border-bottom:1px solid var(--atp-navy)}
+.atpRoyaleBanner{position:relative;isolation:isolate;min-height:190px;margin:0;padding:34px var(--atp-gutter);display:grid;grid-template-columns:150px 1fr auto;align-items:center;gap:clamp(25px,4vw,65px);overflow:hidden;background:var(--atp-navy);color:#fff}.atpRoyaleBanner.dashboard{margin:18px 0;background:#092c49;border:1px solid #244b67}.atpRoyaleBanner:before{content:"";position:absolute;z-index:-1;width:330px;height:330px;right:9%;top:-240px;border:1px solid rgba(255,255,255,.18);border-radius:50%;box-shadow:0 0 0 45px rgba(255,255,255,.025),0 0 0 90px rgba(255,255,255,.025)}.atpRoyaleMark{height:110px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);border-left:7px solid var(--atp-lime);background:#000}.atpRoyaleMark img{width:100%;height:100%;object-fit:contain}.atpRoyaleBanner small{color:var(--atp-lime);font:900 .57rem var(--atp-body);letter-spacing:.14em}.atpRoyaleBanner h2{margin:7px 0 8px;font:900 clamp(2.2rem,3.8vw,4rem)/.86 var(--atp-display);letter-spacing:-.03em;text-transform:uppercase}.atpRoyaleBanner p{max-width:670px;color:#b8cad5;font-size:.82rem;line-height:1.55}.atpRoyaleBanner>a{min-height:48px;padding:0 18px;display:flex;align-items:center;gap:11px;background:var(--atp-lime);color:var(--atp-navy);font:900 .64rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}.atpRoyaleCourtLine{position:absolute;right:-18px;bottom:-18px;width:145px;height:70px;border:2px solid rgba(155,226,41,.25);border-radius:50% 50% 0 0}
 @media(max-width:800px){.atpRoyaleBanner{grid-template-columns:110px 1fr}.atpRoyaleBanner>a{grid-column:2;width:max-content}.atpRoyaleMark{height:96px}.atpRoyaleBanner.dashboard{margin-top:14px}}
-@media(max-width:560px){.atpRoyaleBanner{min-height:0;padding:25px 20px;grid-template-columns:74px 1fr;gap:16px}.atpRoyaleMark{height:74px;border-left-width:4px}.atpRoyaleBanner h2{font-size:2rem}.atpRoyaleBanner p{display:none}.atpRoyaleBanner>a{grid-column:1/span 2;width:100%;justify-content:space-between}.atpRoyaleDialog{padding:38px 28px}.atpRoyaleDialog:after{inset:13px}.atpRoyaleDialog h2{font-size:3.45rem}.atpRoyaleDialog>div:last-child{align-items:stretch;flex-direction:column}.atpRoyaleDialog>div:last-child button:first-child{justify-content:center}}
+@media(max-width:560px){.atpRoyaleBanner{min-height:0;padding:25px 20px;grid-template-columns:74px 1fr;gap:16px}.atpRoyaleMark{height:74px;border-left-width:4px}.atpRoyaleBanner h2{font-size:2rem}.atpRoyaleBanner p{display:none}.atpRoyaleBanner>a{grid-column:1/span 2;width:100%;justify-content:space-between}}
 
-/* Keep the announcement headline balanced and give the display face room to breathe. */
-.atpRoyaleDialog h2{margin:12px 0 22px;font-size:clamp(3rem,5.7vw,4.5rem);line-height:.9;letter-spacing:-.025em}
-.atpRoyaleDialog h2 span{display:block;white-space:nowrap}
-@media(max-width:560px){.atpRoyaleDialog h2{font-size:clamp(2rem,10vw,2.45rem);line-height:.92}}
+/* ---------- ATP ROYALE announcement popup ---------- */
+.royalePopScrim{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:rgba(2,10,20,.62);backdrop-filter:blur(5px);animation:royaleFade .2s ease-out}
+.royalePop{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);width:min(780px,100%);overflow:hidden;border-radius:12px;background:#fff;color:var(--atp-navy);box-shadow:0 30px 90px rgba(0,0,0,.4);animation:royaleRise .26s cubic-bezier(.2,.8,.2,1)}
+.royalePopArt{position:relative;display:grid;place-items:center;min-height:100%;padding:34px 28px 64px;background:#000}
+.royalePopArt img{width:100%;max-width:230px;aspect-ratio:358/448;object-fit:contain}
+.royalePopArt span{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:var(--atp-lime);color:var(--atp-navy);font:900 .6rem var(--atp-body);letter-spacing:.16em;text-align:center;text-transform:uppercase}
+.royalePopCopy{position:relative;display:flex;flex-direction:column;justify-content:center;padding:40px 38px 36px}
+.royalePopClose{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--atp-muted);font-size:1.5rem;cursor:pointer}
+.royalePopClose:hover{background:var(--atp-mist);color:var(--atp-navy)}
+.royalePopEyebrow{margin:0;color:var(--atp-blue);font:900 .6rem var(--atp-body);letter-spacing:.15em;text-transform:uppercase}
+.royalePop h2{margin:12px 0 14px;padding-right:24px;font:900 clamp(2.4rem,4.6vw,3.6rem)/.92 var(--atp-display);letter-spacing:-.01em;text-transform:uppercase;text-wrap:balance}
+.royalePopText{margin:0;color:var(--atp-muted);font-size:.86rem;line-height:1.6}
+.royalePopPerks{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0;padding:0;list-style:none}
+.royalePopPerks li{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--atp-line);border-radius:99px;color:var(--atp-navy);font-size:.72rem;font-weight:700}
+.royalePopPerks svg{color:var(--atp-blue);font-size:1rem}
+.royalePopActions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:26px}
+.royalePopPrimary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 24px;border:0;border-radius:99px;background:var(--atp-lime);color:var(--atp-navy);font:900 .72rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
+.royalePopPrimary:hover{filter:brightness(.95)}
+.royalePopLater{min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--atp-muted);font:800 .72rem var(--atp-body);letter-spacing:.06em;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.royalePopLater:hover{color:var(--atp-navy)}
+@keyframes royaleFade{from{opacity:0}}
+@keyframes royaleRise{from{opacity:0;transform:translateY(16px) scale(.98)}}
+@keyframes royaleSlide{from{transform:translateY(100%)}}
+
+/* Tablets: a slimmer artwork column. */
+@media(max-width:760px){
+  .royalePop{grid-template-columns:200px minmax(0,1fr)}
+  .royalePopArt{padding:24px 20px 56px}
+  .royalePopCopy{padding:34px 26px 28px}
+}
+
+/* Phones: a compact bottom sheet with the crest beside the headline. */
+@media(max-width:560px){
+  .royalePopScrim{place-items:end center;padding:0}
+  .royalePop{grid-template-columns:1fr;width:100%;max-height:90dvh;overflow-y:auto;border-radius:18px 18px 0 0;animation:royaleSlide .28s cubic-bezier(.2,.8,.2,1)}
+  .royalePopArt{flex-direction:row;display:flex;align-items:center;justify-content:flex-start;gap:14px;min-height:0;padding:16px 56px 16px 18px}
+  .royalePopArt img{width:58px;max-width:none;flex:none}
+  .royalePopArt span{position:static;padding:7px 10px;border-radius:99px;font-size:.56rem}
+  .royalePopCopy{padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
+  .royalePop{position:relative}
+  .royalePopCopy{position:static}
+  .royalePopClose{top:16px;right:12px;color:#fff;background:rgba(255,255,255,.12)}
+  .royalePopClose:hover{background:rgba(255,255,255,.22);color:#fff}
+  .royalePop h2{margin:10px 0 10px;padding-right:0;font-size:clamp(2rem,9.5vw,2.5rem)}
+  .royalePopText{font-size:.82rem}
+  .royalePopPerks{margin-top:14px}
+  .royalePopActions{flex-direction:column;align-items:stretch;gap:4px;margin-top:20px}
+  .royalePopPrimary{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.royalePopScrim,.royalePop{animation:none}}

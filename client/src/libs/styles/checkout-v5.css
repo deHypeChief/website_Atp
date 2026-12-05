@@ -1,0 +1,281 @@
+/*
+ * Review & pay sheet: a centred card on larger screens, a bottom sheet on phones.
+ * Used for memberships, training packages and tournament tickets.
+ */
+
+.checkoutScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(2, 10, 20, .62);
+  backdrop-filter: blur(5px);
+  animation: checkoutFade .18s ease-out;
+}
+
+.checkoutSheet {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 100%);
+  max-height: min(760px, calc(100dvh - 48px));
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--atp-navy);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+  font-family: var(--atp-body);
+  animation: checkoutRise .22s cubic-bezier(.2, .8, .2, 1);
+}
+
+.checkoutHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 26px;
+  background: var(--atp-navy);
+  color: #fff;
+  border-bottom: 4px solid var(--atp-lime);
+}
+.checkoutHead small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--atp-lime);
+  font-size: .6rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.checkoutHead h2 {
+  margin: 6px 0 0;
+  font: 900 2rem/1 var(--atp-display);
+  letter-spacing: .01em;
+  text-transform: uppercase;
+}
+.checkoutClose {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.checkoutClose:hover { border-color: var(--atp-lime); background: var(--atp-lime); color: var(--atp-navy); }
+
+.checkoutBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------- What you're buying ---------- */
+.checkoutItem { display: flex; flex-direction: column; gap: 14px; padding: 28px 26px; }
+.checkoutKind {
+  align-self: flex-start;
+  padding: 6px 9px;
+  background: var(--atp-mist);
+  color: var(--atp-blue);
+  font-size: .58rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.checkoutItem h3 {
+  margin: 0;
+  font: 900 clamp(2rem, 4vw, 2.8rem)/.95 var(--atp-display);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.checkoutItem > p { margin: 0; color: var(--atp-muted); font-size: .84rem; line-height: 1.6; }
+
+.checkoutCoach {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--atp-line);
+  border-radius: 8px;
+}
+.checkoutCoachPhoto {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--atp-mist);
+  color: var(--atp-blue);
+  font-size: 1.5rem;
+}
+.checkoutCoachPhoto img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.checkoutCoach small {
+  display: block;
+  color: var(--atp-muted);
+  font-size: .58rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.checkoutCoach strong { display: block; margin-top: 3px; font-size: .95rem; font-weight: 800; }
+.checkoutCoach.isPending strong { color: var(--atp-muted); font-weight: 700; font-size: .85rem; }
+
+.checkoutPerk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #2f6a00;
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+/* ---------- Order ---------- */
+.checkoutOrder {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 26px;
+  background: var(--atp-chalk);
+  border-left: 1px solid var(--atp-line);
+}
+
+.checkoutDurations { margin: 0; padding: 0; border: 0; }
+.checkoutDurations legend,
+.checkoutLines dt {
+  color: var(--atp-muted);
+  font-size: .62rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.checkoutDurations legend { margin-bottom: 10px; }
+.checkoutDurations > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.checkoutDurations button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--atp-line);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--atp-navy);
+  font: 800 .78rem var(--atp-body);
+  cursor: pointer;
+}
+.checkoutDurations button.isActive { border-color: var(--atp-navy); background: var(--atp-navy); color: #fff; }
+
+.checkoutToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--atp-line);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+.checkoutToggle strong { display: block; font-size: .85rem; }
+.checkoutToggle small { display: block; margin-top: 3px; color: var(--atp-muted); font-size: .72rem; line-height: 1.45; }
+.checkoutToggle input { flex: none; width: 22px; height: 22px; accent-color: var(--atp-navy); }
+
+.checkoutLines { display: grid; gap: 10px; margin: 0; }
+.checkoutLines > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.checkoutLines dd { margin: 0; font-size: .88rem; font-weight: 700; text-align: right; }
+.checkoutLines .checkoutTotal { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--atp-line); }
+.checkoutLines .checkoutTotal dt { color: var(--atp-navy); }
+.checkoutLines .checkoutTotal dd { font: 900 2.4rem/1 var(--atp-display); font-variant-numeric: tabular-nums; }
+
+.checkoutPay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  margin-top: auto;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--atp-lime);
+  color: var(--atp-navy);
+  font: 900 .78rem var(--atp-body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: filter .15s ease;
+}
+.checkoutPay:hover:not(:disabled) { filter: brightness(.95); }
+.checkoutPay:disabled { cursor: not-allowed; background: var(--atp-line); color: var(--atp-muted); }
+.checkoutError {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--atp-clay);
+  background: #fff1ec;
+  color: #8a2b0b;
+  font-size: .78rem;
+  line-height: 1.5;
+}
+.checkoutNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--atp-muted);
+  font-size: .7rem;
+}
+
+/* ---------- Phones: bottom sheet ---------- */
+@media (max-width: 720px) {
+  .checkoutScrim { place-items: end center; padding: 0; }
+  .checkoutSheet {
+    width: 100%;
+    max-height: 92dvh;
+    border-radius: 18px 18px 0 0;
+    animation: checkoutSlide .26s cubic-bezier(.2, .8, .2, 1);
+  }
+  .checkoutHead { padding: 16px 18px; }
+  .checkoutHead h2 { font-size: 1.6rem; }
+  .checkoutBody { grid-template-columns: 1fr; }
+  .checkoutItem { gap: 12px; padding: 20px 18px; }
+  .checkoutItem h3 { font-size: 2rem; }
+  .checkoutOrder {
+    gap: 16px;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    border-left: 0;
+    border-top: 1px solid var(--atp-line);
+  }
+  .checkoutLines .checkoutTotal dd { font-size: 2rem; }
+}
+
+@keyframes checkoutFade { from { opacity: 0; } }
+@keyframes checkoutRise { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes checkoutSlide { from { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .checkoutScrim,
+  .checkoutSheet { animation: none; }
+}
+
+/* Dashboard: the training steps sit inside the expandable card. */
+.billingChoiceTraining .trainingBuilderSlot { padding: 24px; border-top: 1px solid var(--atp-line); background: #fff; }
+@media (max-width: 600px) {
+  .billingChoiceTraining .trainingBuilderSlot { padding: 18px 14px; }
+}
+.billingV3 .legacyBillingSlot > .billingChoiceTraining:has(.trainingBuilderSlot) { grid-column: 1 / -1; }
+/* The dashboard rounds every button in this slot; cards keep the builder's square corners. */
+.legacyBillingSlot .membershipBuilder .planCard,
+.legacyBillingSlot .membershipBuilder .coachChoice,
+.legacyBillingSlot .membershipBuilder .durationChoiceGrid > button { border-radius: var(--tf-radius) !important; }
+.legacyBillingSlot .membershipBuilder > header ol button { border-radius: 0 !important; }
