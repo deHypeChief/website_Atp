@@ -9,8 +9,8 @@ import { useCart } from '../store/cart'
 export const salePercent = product => product.compareAtPrice > product.price ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0
 
 /**
- * Product tile: image first, a second image on hover, and a quick add that respects options.
- * Pieces with sizes only can be added straight from the tile; anything with colours opens the product.
+ * Four things only: image, name, price and one action. The action adds to the bag straight
+ * away, asks for a size first, or opens the product when a colour has to be chosen.
  */
 export default function ProductCard({ product }) {
   const cart = useCart()
@@ -21,13 +21,18 @@ export default function ProductCard({ product }) {
   const soldOut = !product.stock || (colors.length > 0 && colors.every(option => !option.stock))
   const sale = salePercent(product)
   const badge = soldOut ? 'Sold out' : sale ? `-${sale}%` : product.badge
-  const canQuickAdd = !soldOut && !colors.length
   const href = `/product/${product.slug}`
 
   const quickAdd = size => {
     cart.add(product, size ? { size } : {})
     setPicking(false)
   }
+
+  let action = null
+  if (soldOut) action = <Link className="rxCardAction isMuted" to={href} aria-label={`${product.name} is sold out, view details`}><Icon icon="solar:arrow-right-up-linear" /></Link>
+  else if (colors.length) action = <Link className="rxCardAction" to={href} aria-label={`Choose a colour for ${product.name}`}><Icon icon="solar:arrow-right-up-linear" /></Link>
+  else if (sizes.length) action = <button type="button" className={`rxCardAction ${picking ? 'isOpen' : ''}`} aria-expanded={picking} aria-label={picking ? 'Close sizes' : `Add ${product.name} to bag`} onClick={() => setPicking(open => !open)}><Icon icon={picking ? 'solar:close-circle-linear' : 'solar:add-circle-linear'} /></button>
+  else action = <button type="button" className="rxCardAction" aria-label={`Add ${product.name} to bag`} onClick={() => quickAdd()}><Icon icon="solar:add-circle-linear" /></button>
 
   return <article className={`rxCard ${soldOut ? 'isSoldOut' : ''}`}>
     <div className="rxCardMedia">
@@ -36,22 +41,20 @@ export default function ProductCard({ product }) {
         {images[1] && <img className="rxCardImageAlt" src={productImage(images[1], product.category)} alt="" loading="lazy" aria-hidden="true" />}
       </Link>
       {badge && <span className={`rxBadge ${sale && !soldOut ? 'isSale' : ''} ${soldOut ? 'isOut' : ''}`}>{badge}</span>}
-      {canQuickAdd && (sizes.length
-        ? <div className={`rxQuick ${picking ? 'isOpen' : ''}`} onMouseLeave={() => setPicking(false)}>
-            {picking
-              ? <div className="rxQuickSizes" role="group" aria-label={`Choose a size for ${product.name}`}>{sizes.map(size => <button type="button" key={size} onClick={() => quickAdd(size)}>{size}</button>)}</div>
-              : <button type="button" className="rxQuickButton" onClick={() => setPicking(true)}><Icon icon="solar:add-circle-linear" />Quick add</button>}
-          </div>
-        : <div className="rxQuick"><button type="button" className="rxQuickButton" onClick={() => quickAdd()}><Icon icon="solar:add-circle-linear" />Quick add</button></div>)}
-      {!soldOut && colors.length > 0 && <div className="rxQuick"><Link className="rxQuickButton" to={href}><Icon icon="solar:palette-linear" />Choose colour</Link></div>}
+      {picking && <div className="rxQuickSizes" role="group" aria-label={`Choose a size for ${product.name}`}>
+        <small>Choose a size</small>
+        <div>{sizes.map(size => <button type="button" key={size} onClick={() => quickAdd(size)}>{size}</button>)}</div>
+      </div>}
     </div>
     <div className="rxCardInfo">
-      <h3><Link to={href}>{product.name}</Link></h3>
-      <div className="rxPrice">
-        <strong className={sale ? 'isSale' : ''}>{money(product.price)}</strong>
-        {sale > 0 && <del>{money(product.compareAtPrice)}</del>}
+      <div>
+        <h3><Link to={href}>{product.name}</Link></h3>
+        <div className="rxPrice">
+          <strong className={sale ? 'isSale' : ''}>{money(product.price)}</strong>
+          {sale > 0 && <del>{money(product.compareAtPrice)}</del>}
+        </div>
       </div>
-      {colors.length > 1 && <small className="rxCardMeta">{colors.length} colours</small>}
+      {action}
     </div>
   </article>
 }

@@ -27,3 +27,14 @@ export const verifyOrder = (id, reference) => request(`/store/orders/${encodeURI
 export const getMyOrders = async () => (await request('/store/orders/me')).orders || []
 export const getSession = session
 export const getUser = () => session()?.user || null
+
+/** Joins the ATP newsletter (the same list as the main website). Already subscribed counts as done. */
+export async function subscribeNewsletter(email) {
+  try {
+    const data = await request('/subscribe-newsletter', { method: 'POST', body: JSON.stringify({ email }) })
+    return { ok: true, message: data.message || 'You’re on the list.' }
+  } catch (error) {
+    if (error.status === 409) return { ok: true, message: 'You’re already on the list.' }
+    return { ok: false, message: error.message || 'We couldn’t sign you up just now. Please try again.' }
+  }
+}

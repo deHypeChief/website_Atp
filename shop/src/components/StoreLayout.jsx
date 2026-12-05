@@ -5,7 +5,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import crest from '../assets/brand/atp-royale-crest.jpg'
 import { clientAuthUrl, signOut } from '../lib/auth'
 import { CLIENT_URL, money } from '../lib/config'
-import { getUser } from '../lib/api'
+import { getUser, subscribeNewsletter } from '../lib/api'
 import { productImage, recoverProductImage } from '../lib/productImages'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
@@ -72,28 +72,29 @@ export default function StoreLayout() {
       <div className="rxHeaderBar">
         <div className="rxHeaderLeft">
           <button className="rxIconButton rxMenuButton" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Icon icon="solar:hamburger-menu-linear" /></button>
-          <nav className="rxNav" aria-label="Shop categories">
-            {STORE_CATEGORIES.map(item => <NavLink key={item.label} to={item.to} className={() => isActive(item.match) ? 'active' : undefined}>{item.label}</NavLink>)}
-          </nav>
+          <Link className="rxBrand" to="/" aria-label="ATP ROYALE home">
+            <img src={crest} alt="" />
+            <span><strong>ATP ROYALE</strong><small>Official club store</small></span>
+          </Link>
         </div>
 
-        <Link className="rxBrand" to="/" aria-label="ATP ROYALE home">
-          <img src={crest} alt="" />
-          <span><strong>ATP ROYALE</strong><small>Official club store</small></span>
-        </Link>
+        <nav className="rxNav" aria-label="Shop categories">
+          {STORE_CATEGORIES.map(item => <NavLink key={item.label} to={item.to} className={() => isActive(item.match) ? 'active' : undefined}>{item.label}</NavLink>)}
+        </nav>
 
         <div className="rxTools">
           <form className="rxSearch" role="search" onSubmit={search}>
             <Icon icon="solar:magnifer-linear" aria-hidden="true" />
-            <input value={term} onChange={event => setTerm(event.target.value)} placeholder="Search ATP ROYALE" aria-label="Search products" />
+            <input value={term} onChange={event => setTerm(event.target.value)} placeholder="Search" aria-label="Search products" />
           </form>
           <Link className="rxIconButton rxSearchMobile" to="/catalog?focus=search" aria-label="Search products"><Icon icon="solar:magnifer-linear" /></Link>
           {user
-            ? <a className="rxIconButton rxAccount" href={`${CLIENT_URL}/u`} aria-label="Your ATP account"><Icon icon="solar:user-rounded-linear" /><span>{(user.fullName || user.username || 'Account').split(' ')[0]}</span></a>
-            : <a className="rxIconButton rxAccount" href={signInPath} aria-label="Sign in"><Icon icon="solar:user-rounded-linear" /><span>Sign in</span></a>}
+            ? <a className="rxIconButton rxAccount" href={`${CLIENT_URL}/u`} aria-label="Your ATP account"><Icon icon="solar:user-rounded-linear" /></a>
+            : <a className="rxIconButton rxAccount" href={signInPath} aria-label="Sign in"><Icon icon="solar:user-rounded-linear" /></a>}
           <Link className="rxIconButton rxBagButton" to="/cart" aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}>
             <Icon icon="solar:bag-3-linear" />{cart.count > 0 && <b>{cart.count}</b>}
           </Link>
+          <Link className="rxPill rxHeaderCta" to="/catalog?sort=newest">Shop now<i><Icon icon="solar:arrow-right-up-linear" /></i></Link>
         </div>
       </div>
     </header>
@@ -117,7 +118,7 @@ export default function StoreLayout() {
 
     <main id="rx-main"><Outlet /></main>
 
-    <Footer settings={settings} user={user} />
+    <Footer settings={settings} user={user} showNews={location.pathname !== '/'} />
   </div>
 }
 
@@ -143,17 +144,24 @@ function AddedToBag({ cart }) {
   </div>
 }
 
-function Footer({ settings, user }) {
-  const [joined, setJoined] = useState(false)
+function Footer({ settings, user, showNews }) {
+  const [news, setNews] = useState({ status: 'idle', message: '' })
+  const join = async event => {
+    event.preventDefault()
+    const email = event.currentTarget.email.value
+    setNews({ status: 'sending', message: '' })
+    const result = await subscribeNewsletter(email)
+    setNews({ status: result.ok ? 'done' : 'error', message: result.message })
+  }
   return <footer className="rxFooter">
-    <section className="rxFooterNews">
+    {showNews && <section className="rxFooterNews">
       <div><small>ATP ROYALE dispatch</small><h2>New drops, before everyone else.</h2></div>
-      <form onSubmit={event => { event.preventDefault(); setJoined(true) }}>
+      <form onSubmit={join}>
         <label htmlFor="rx-news">Drop alerts and restocks. No noise.</label>
-        <div><input id="rx-news" type="email" placeholder="Your email address" required /><button className="rxButton rxButtonLime">Sign up</button></div>
-        {joined && <p>You’re on the list.</p>}
+        <div><input id="rx-news" name="email" type="email" placeholder="Your email address" required /><button className="rxPill" disabled={news.status === 'sending'}>{news.status === 'sending' ? 'Joining…' : 'Sign up'}<i><Icon icon="solar:arrow-right-linear" /></i></button></div>
+        {news.message && <p className={news.status === 'error' ? 'isError' : ''}>{news.message}</p>}
       </form>
-    </section>
+    </section>}
     <div className="rxFooterGrid">
       <div className="rxFooterBrand"><img src={crest} alt="" /><p>The official club store of ATP International. Court-built apparel, equipment and essentials from Abuja.</p></div>
       <div><h3>Shop</h3>{STORE_CATEGORIES.map(item => <Link key={item.label} to={item.to}>{item.label}</Link>)}</div>
