@@ -2,7 +2,7 @@ import Elysia from "elysia";
 import { isUser_Authenticated } from "../../../middleware/isUserAuth";
 import Tournament from "../model";
 import { paystack } from "../../../middleware/paystack";
-import { referenceUser, parseNaira, toKobo, paystackError } from "../../../lib/paystackHelpers";
+import { referenceUser, parseNaira, toKobo, paystackError, PAYMENT_MESSAGES } from "../../../lib/paystackHelpers";
 
 const registerTour = new Elysia()
     .use(isUser_Authenticated)
@@ -20,26 +20,20 @@ const registerTour = new Elysia()
 
             const price = parseNaira(tour.price);
             if (price === null) {
-                console.error(`Tournament ${tourId} has an invalid price: "${tour.price}"`);
+                console.error(`[PAY-PRICE] Tournament ${tourId} has a price Paystack can't be charged: "${tour.price}"`);
                 set.status = 400;
-                return {
-                    message: "This tournament's entry fee is not set correctly. Please contact ATP."
-                };
+                return { message: PAYMENT_MESSAGES.price };
             }
 
             if (!user.email) {
                 set.status = 400;
-                return {
-                    message: "Add an email address to your profile before paying."
-                };
+                return { message: PAYMENT_MESSAGES.email };
             }
 
             if (!process.env.ACTIVE_ORIGIN) {
-                console.error("ACTIVE_ORIGIN is not set, so Paystack has no page to return players to.");
+                console.error("[PAY-CONFIG] ACTIVE_ORIGIN is not set, so Paystack has no page to return players to.");
                 set.status = 500;
-                return {
-                    message: "Payment setup is incomplete. Set ACTIVE_ORIGIN in the API environment."
-                };
+                return { message: PAYMENT_MESSAGES.config };
             }
 
             const paystackResponse = await paystack_Transaction({
@@ -48,6 +42,13 @@ const registerTour = new Elysia()
                 currency: "NGN",
                 callback_url: `${process.env.ACTIVE_ORIGIN}/u/ticket/${tourId}`,
                 email: user.email,
+                // Checked again when the player returns, so a payment can only
+                // confirm the ticket it was started for.
+                metadata: {
+                    purpose: "tournament_ticket",
+                    tournamentId: String(tour._id),
+                    userId: String(user._id),
+                },
             })
 
             set.status = 200;
@@ -56,18 +57,15 @@ const registerTour = new Elysia()
             };
 
         } catch (err) {
-            const reason = paystackError(err);
-            console.error("Tournament payment could not start:", reason ?? err);
             set.status = 500;
 
             if (err instanceof Error && err.message.startsWith("PAYSTACK_SECRET_KEY")) {
-                return { message: "Payment setup is incomplete. Add a valid Paystack secret key to the API environment." };
+                console.error("[PAY-CONFIG]", err.message);
+                return { message: PAYMENT_MESSAGES.config };
             }
-            return {
-                message: reason
-                    ? `Paystack could not start the payment: ${reason}`
-                    : "Unable to start tournament payment. Please try again."
-            };
+
+            console.error("[PAY-GATEWAY] Tournament payment could not start:", paystackError(err) ?? err);
+            return { message: PAYMENT_MESSAGES.gateway };
         }
     });
 

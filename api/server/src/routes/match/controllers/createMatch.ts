@@ -6,6 +6,9 @@ import Notify from "../../notifications/model";
 import { sendMail } from "../../../middleware/sendMail";
 import { paystack } from "../../../middleware/paystack";
 import Transaction from "../../transactions/model";
+import { paystackError, ticketPaymentProblem } from "../../../lib/paystackHelpers";
+
+
 
 const createMatch = new Elysia()
     .use(paystack)
@@ -80,21 +83,57 @@ const createMatch = new Elysia()
                 return { message: "Tournament not found" };
             }
 
-            if (!query.tx_ref) {
+            const reference = String(query.tx_ref || query.reference || "").trim();
+            if (!reference || reference === "null") {
                 set.status = 400;
                 return { message: "Transaction reference is missing" };
             }
-            const paystackResponse = await paystack_VerifyTransaction(query.tx_ref);
 
-            if (!paystackResponse.status) {
+            // One payment can only ever confirm one ticket.
+            const alreadyUsed = await Match.findOne({ flutterPaymentId: reference });
+            if (alreadyUsed) {
+                set.status = 409;
+                return { message: "This payment has already been used for a ticket." };
+            }
+
+            let paystackResponse;
+            try {
+                paystackResponse = await paystack_VerifyTransaction(reference);
+            } catch (verifyErr) {
+                console.error(`[PAY-VERIFY] Could not verify ${reference}:`, paystackError(verifyErr) ?? verifyErr);
+                set.status = 502;
+                return { message: "We couldn't confirm your payment with Paystack yet. Please refresh this page in a minute." };
+            }
+
+            const payment = paystackResponse?.data;
+            const problem = ticketPaymentProblem(payment, {
+                reference,
+                tournamentId: String(tour._id),
+                userId: String(user._id),
+                email: user.email,
+                price: tour.price,
+            });
+
+            if (problem) {
+                console.error(`[PAY-VERIFY] Ticket not issued for ${reference}: ${problem}`, {
+                    status: payment?.status,
+                    amount: payment?.amount,
+                    currency: payment?.currency,
+                    email: payment?.customer?.email,
+                    metadata: payment?.metadata,
+                });
                 set.status = 400;
-                return { message: "Payment transaction error" };
+                return {
+                    message: payment?.status && payment.status !== "success"
+                        ? "This payment wasn't completed, so no ticket was issued. Please try paying again."
+                        : "We couldn't match this payment to your ticket. Please contact ATP with your payment reference."
+                };
             }
 
             const match = new Match({
                 tournament,
                 user,
-                flutterPaymentId: query.tx_ref,
+                flutterPaymentId: reference,
             });
 
             await match.save();

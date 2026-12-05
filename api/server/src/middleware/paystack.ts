@@ -10,7 +10,8 @@ export const paystack = (app: Elysia) => app
             email: string,
             currency?: string,
             reference?: string,
-            callback_url?: string
+            callback_url?: string,
+            metadata?: Record<string, unknown>
         }) {
             if (!process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_")) {
                 throw new Error("PAYSTACK_SECRET_KEY must be a Paystack secret key (sk_test_... or sk_live_...).");

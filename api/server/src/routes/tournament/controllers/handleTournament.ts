@@ -5,6 +5,44 @@ import Tournament from "../model";
 import Match from "../../match/model";
 import MatchCentre from "../../matchCentre/model";
 
+/** A tournament counts as finished once the day after its date has started. */
+function hasTakenPlace(date: Date | undefined): boolean {
+    if (!date) return false;
+    const day = new Date(date);
+    day.setHours(0, 0, 0, 0);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    return day < startOfToday;
+}
+
+/**
+ * Removes the tournament, its player registrations and its match centre draw.
+ * Uses a transaction where the database supports one (MongoDB Atlas and other
+ * replica sets), so a failure halfway leaves everything as it was.
+ */
+async function deleteTournamentWithEntries(id: string) {
+    const removeAll = async (session?: mongoose.ClientSession) => {
+        await Match.deleteMany({ tournament: id }, { session });
+        await MatchCentre.deleteOne({ tournament: id }, { session });
+        await Tournament.findByIdAndDelete(id, { session });
+    };
+
+    const session = await mongoose.startSession();
+    try {
+        await session.withTransaction(() => removeAll(session));
+    } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        // A standalone MongoDB server cannot run transactions.
+        if (/replica set|Transaction numbers|transactions are not supported/i.test(message)) {
+            await removeAll();
+        } else {
+            throw err;
+        }
+    } finally {
+        await session.endSession();
+    }
+}
+
 const handleTour = new Elysia({
     prefix: "/admin"
 })
@@ -18,8 +56,12 @@ const handleTour = new Elysia({
         };
     })
     .use(isAdmin_Authenticated)
-    // Deletes a tournament. One that already has matches is only deleted with
-    // ?force=true, which also removes its matches and its match centre draw.
+    // Deletes a tournament. In this app every paid entry is stored as a Match,
+    // so a tournament with entries holds players' tickets and results:
+    // - without entries it is deleted straight away;
+    // - with entries, ?force=true deletes it together with them, but only once
+    //   the tournament date has passed, so paid tickets for an upcoming event
+    //   can never be wiped.
     .post("/delTournament/:id", async ({ set, params: { id }, query }) => {
         if (!mongoose.isValidObjectId(id)) {
             set.status = 400;
@@ -33,33 +75,42 @@ const handleTour = new Elysia({
         }
 
         const force = query?.force === "true";
-        const matchCount = await Match.countDocuments({ tournament: id });
+        const registrations = await Match.countDocuments({ tournament: id });
+        const finished = hasTakenPlace(tour.date);
+        const plural = registrations === 1 ? "" : "s";
 
-        if (matchCount > 0 && !force) {
+        if (registrations > 0 && !finished) {
             set.status = 409;
             return {
-                code: "TOURNAMENT_IN_USE",
-                matchCount,
-                message: `This tournament has ${matchCount} match${matchCount === 1 ? "" : "es"} linked to it. Delete it together with its matches, or remove the matches first.`
+                code: "TOURNAMENT_UPCOMING_WITH_ENTRIES",
+                registrations,
+                canForce: false,
+                message: `"${tour.name}" hasn't taken place yet and ${registrations} player${plural} have paid to enter, so it can't be deleted. Refund and remove those entries first, or wait until after the tournament date.`
+            };
+        }
+
+        if (registrations > 0 && !force) {
+            set.status = 409;
+            return {
+                code: "TOURNAMENT_HAS_ENTRIES",
+                registrations,
+                canForce: true,
+                message: `"${tour.name}" has ${registrations} player registration${plural} (their tickets and results). Deleting it removes them permanently.`
             };
         }
 
         try {
-            if (matchCount > 0) {
-                await Match.deleteMany({ tournament: id });
-            }
-            await MatchCentre.deleteOne({ tournament: id });
-            await Tournament.findByIdAndDelete(id);
+            await deleteTournamentWithEntries(id);
         } catch (err) {
             console.error(`Deleting tournament ${id} failed:`, err);
             set.status = 500;
-            return { message: "The tournament could not be deleted. Please try again." };
+            return { message: "The tournament could not be deleted. Nothing was removed. Please try again." };
         }
 
         set.status = 200;
         return {
-            message: matchCount > 0
-                ? `The tournament and its ${matchCount} match${matchCount === 1 ? "" : "es"} have been deleted`
+            message: registrations > 0
+                ? `The tournament and its ${registrations} player registration${plural} have been deleted`
                 : "The tournament has been deleted successfully"
         };
     })

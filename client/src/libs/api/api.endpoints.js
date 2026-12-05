@@ -90,7 +90,7 @@ export const validateMatch = async (id, matchQuery) => {
     return response.data;
   } catch (error) {
     console.error("Error fetching validating tour payment:", error);
-    throw new Error(error.response.data.message);
+    throw new Error(error.response?.data?.message || "We couldn't confirm your ticket payment. Please refresh this page or contact ATP.");
   }
 };
 
