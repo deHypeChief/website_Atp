@@ -1,0 +1,63 @@
+/* Homepage: the next tournament as a feature card, later ones as clickable rows. */
+.homeTournaments { padding-top: 110px; padding-bottom: 110px; }
+.tourFeature {
+  display: grid;
+  grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+  background: var(--atp-navy);
+  color: #fff;
+  overflow: hidden;
+  box-shadow: 0 30px 60px rgba(6, 24, 46, .22);
+}
+.tourFeatureArt { position: relative; min-height: 100%; background: #0b2340; }
+.tourFeatureArt img { display: block; width: 100%; height: 100%; min-height: 360px; max-height: 560px; object-fit: cover; }
+.tourFeatureArt > span {
+  display: grid; place-items: center; min-height: 360px; height: 100%;
+  font: 900 5rem var(--atp-display); color: rgba(255, 255, 255, .15);
+}
+.tourFeatureArt b {
+  position: absolute; left: 18px; top: 18px;
+  padding: 8px 12px; border-radius: 999px;
+  background: var(--atp-lime); color: var(--atp-navy);
+  font: 900 .66rem var(--atp-body); letter-spacing: .1em; text-transform: uppercase;
+}
+.tourFeatureBody { display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: clamp(28px, 4vw, 56px); }
+.tourFeatureBody > small {
+  color: var(--atp-lime); font: 900 .66rem var(--atp-body); letter-spacing: .16em; text-transform: uppercase;
+}
+.tourFeatureBody h3 {
+  margin: -8px 0 0;
+  font: 900 clamp(2.4rem, 4.6vw, 4.6rem)/.88 var(--atp-display);
+  letter-spacing: -.03em; text-transform: uppercase;
+}
+.tourFacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin: 0; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .14); }
+.tourFacts > div { padding: 16px 18px; background: var(--atp-navy); }
+.tourFacts dt {
+  display: flex; align-items: center; gap: 7px;
+  color: #9fb3c3; font: 800 .6rem var(--atp-body); letter-spacing: .14em; text-transform: uppercase;
+}
+.tourFacts dt svg { color: var(--atp-lime); font-size: 1rem; }
+.tourFacts dd { margin: 7px 0 0; font: 700 1rem/1.35 var(--atp-body); }
+.tourFeatureActions { display: flex; flex-wrap: wrap; gap: 12px; }
+.tourFeatureActions .atpButton.navy { background: var(--atp-lime); color: var(--atp-navy); min-height: 56px; padding: 0 28px; font-size: .78rem; }
+.tourFeatureActions .atpButton.ghost { color: #fff; min-height: 56px; }
+
+.homeTournaments .tournamentRows { margin-top: 34px; }
+.homeTournaments a.tournamentRow { color: inherit; text-decoration: none; transition: background .2s ease, padding .2s ease; }
+.homeTournaments a.tournamentRow:hover { background: rgba(6, 24, 46, .07); padding-left: 18px; }
+
+@media (max-width: 900px) {
+  .tourFeature { grid-template-columns: 1fr; }
+  .tourFeatureArt img { min-height: 0; max-height: none; aspect-ratio: 4 / 3.4; height: auto; }
+  .tourFeatureArt > span { min-height: 220px; }
+}
+@media (max-width: 600px) {
+  .homeTournaments { padding-top: 75px; padding-bottom: 75px; }
+  .tourFacts > div { padding: 14px 15px; }
+  .tourFacts .tourVenue { grid-column: 1 / -1; }
+  .tourFacts dd { font-size: .92rem; }
+  .tourFeatureActions .atpButton { width: 100%; }
+  .homeV2 .atpPageHeroBottom > div { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .homeTournaments a.tournamentRow { transition: none; }
+}

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { getTour } from "../libs/api/api.endpoints";
+import { tourCategory, tourName, tournamentRegisterPath, upcomingTournaments } from "../libs/tournaments";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
 import { AtpButton, PageHero, Reveal, SectionHeading } from "../components/system/system";
 import heroImage from "../assets/brand/pro-serve.jpg";
@@ -32,6 +33,8 @@ const championArchive = [
 
 export default function Tournament() {
   const { data: tournaments = [], isLoading } = useQuery({ queryKey: ["tTour"], queryFn: getTour });
+  // Only events still to be played can be registered for.
+  const upcoming = upcomingTournaments(tournaments);
   const copy = useCopy();
 
   return <main className="editorialPage tournamentsV3">
@@ -39,8 +42,8 @@ export default function Tournament() {
     <section className="eventCalendar pagePad">
       <SectionHeading eyebrow={copy("tournaments.calendar.eyebrow","Competition calendar")} title={copy("tournaments.calendar.title","Your next match starts here.")} text={copy("tournaments.calendar.text","Choose an event that fits your level. ATP members can register from their player dashboard.")} />
       <div className="eventList">
-        {isLoading ? <p className="pageState">Preparing the draw…</p> : tournaments.slice(0, 6).map((event, index) => <Reveal key={event._id || index}><article><span>{String(index + 1).padStart(2, "0")}</span><div><small>{event.tournamentType || "ATP tournament"}</small><h2>{event.tournamentName || event.name}</h2></div><p><Icon icon="solar:calendar-linear" />{formatDate(event.startDate || event.date)}</p><p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p><AtpButton to="/login?redirect=%2Fu%2Ftournaments" variant="ghost">Register</AtpButton></article></Reveal>)}
-        {!isLoading && !tournaments.length && <div className="pageState">The next tournament draw is being prepared.</div>}
+        {isLoading ? <p className="pageState">Preparing the draw…</p> : upcoming.slice(0, 6).map((event, index) => <Reveal key={event._id || index}><article><span>{String(index + 1).padStart(2, "0")}</span><div><small>{tourCategory(event)}</small><h2>{tourName(event)}</h2></div><p><Icon icon="solar:calendar-linear" />{formatDate(event.startDate || event.date)}</p><p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p><AtpButton to={tournamentRegisterPath(event)} variant="ghost">Register</AtpButton></article></Reveal>)}
+        {!isLoading && !upcoming.length && <div className="pageState">The next tournament draw is being prepared.</div>}
       </div>
     </section>
     <section className="championWall pagePad">
