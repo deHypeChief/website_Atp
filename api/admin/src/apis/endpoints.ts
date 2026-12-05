@@ -87,11 +87,10 @@ export async function createLeaders(payload) {
 }
 
 
-export async function delTour(id) {
+export async function delTour(id, force = false) {
 	try {
-		const response = await api.post(`/tour/admin/delTournament/${id}`);
-		//console.log(response.data)
-		return response.data.leaders;
+		const response = await api.post(`/tour/admin/delTournament/${id}${force ? "?force=true" : ""}`);
+		return response.data;
 	} catch (error) {
 		//console.error("Error deleting Tout:", error);
 		throw error;

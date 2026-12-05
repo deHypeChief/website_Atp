@@ -6,6 +6,7 @@ import BillingConfig from "./billingContent";
 import { billingConfig, findPackage } from "./packageStore";
 import { Subscription } from "../model";
 import Notify from "../../notifications/model";
+import { referenceUser, toKobo } from "../../../lib/paystackHelpers";
 
 const subscriptions = new Elysia()
     .use(paystack)
@@ -127,8 +128,8 @@ const subscriptions = new Elysia()
 
 
             const paystackResponse = await paystack_Transaction({
-                reference: `${user.username}-membership-${type}-${Date.now()}`,
-                amount: (membershipConfig.price * 100).toString(),
+                reference: `${referenceUser(user.username)}-membership-${type}-${Date.now()}`,
+                amount: toKobo(membershipConfig.price),
                 currency: "NGN",
                 callback_url: `${process.env.ACTIVE_ORIGIN}/u/bills/membership/${type}/${membershipConfig.duration}/${autoRenew}`,
                 email: user.email,
@@ -185,8 +186,8 @@ const subscriptions = new Elysia()
 
             // generate a unique reference for the transaction
             const paystackResponse = await paystack_Transaction({
-                reference: `${user.username}-training-${type}-${duration}-${Date.now()}`,
-                amount: (finalPrice * 100).toString(),
+                reference: `${referenceUser(user.username)}-training-${type}-${duration}-${Date.now()}`,
+                amount: toKobo(finalPrice),
                 currency: "NGN",
                 callback_url: `${process.env.ACTIVE_ORIGIN}/u/bills/training/${type}/${duration}/none`,
                 email: user.email,
