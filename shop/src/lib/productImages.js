@@ -1,6 +1,6 @@
-import apparel from '../assets/brand/apparel.png'
-import equipment from '../assets/brand/equipment.png'
-import accessories from '../assets/brand/accessories.png'
+import apparel from '../assets/brand/apparel.jpg'
+import equipment from '../assets/brand/equipment.jpg'
+import accessories from '../assets/brand/accessories.jpg'
 
 const fallbackByCategory = {
   apparel,

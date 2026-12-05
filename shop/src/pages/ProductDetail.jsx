@@ -1,26 +1,32 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { Link, useParams } from 'react-router-dom'
-import ProductCard from '../components/ProductCard'
+import ProductCard, { salePercent } from '../components/ProductCard'
 import { getProduct } from '../lib/api'
 import { money } from '../lib/config'
 import { productImage, recoverProductImage } from '../lib/productImages'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
 
-export default function ProductDetail() {
+// Keyed by slug, so moving to another product starts with fresh choices.
+export default function ProductDetailRoute() {
   const { slug } = useParams()
-  const { products } = useStoreData()
+  return <ProductDetail key={slug} slug={slug} />
+}
+
+function ProductDetail({ slug }) {
+  const { products, settings } = useStoreData()
   const cart = useCart()
   const [fetched, setFetched] = useState({ slug: '', product: null, error: '', loading: false })
-  const [image, setImage] = useState(0)
   const [size, setSize] = useState('')
   const [color, setColor] = useState('')
   const [message, setMessage] = useState('')
+  const [slide, setSlide] = useState(0)
+  const strip = useRef(null)
 
   useEffect(() => {
     const cached = products.find(item => item.slug === slug)
-    if (cached) return
+    if (cached) return undefined
     let active = true
     Promise.resolve().then(() => { if (active) setFetched({ slug, product: null, error: '', loading: true }) })
     getProduct(slug).then(product => { if (active) setFetched({ slug, product, error: '', loading: false }) }).catch(requestError => { if (active) setFetched({ slug, product: null, error: requestError.message, loading: false }) })
@@ -31,57 +37,95 @@ export default function ProductDetail() {
   const loading = !product && (fetched.slug !== slug || fetched.loading)
   const error = fetched.slug === slug ? fetched.error : ''
 
-  if (loading) return <div className="RoyalePageState">Loading the piece…</div>
-  if (error || !product) return <div className="RoyalePageState"><Icon icon="solar:bag-cross-linear" /><h1>Piece not found.</h1><p>{error || 'This product is no longer in the active collection.'}</p><Link to="/catalog">Return to the collection</Link></div>
+  if (loading) return <div className="rxPdpLoading"><i /><div><i /><i /><i /></div></div>
+  if (error || !product) return <div className="rxState rxStatePage"><Icon icon="solar:bag-cross-linear" /><h1>Product not found.</h1><p>{error || 'This product is no longer in the collection.'}</p><Link className="rxButton" to="/catalog">Shop all products</Link></div>
 
-  const images = product.images?.length ? product.images : ['']
-  const related = products.filter(item => item._id !== product._id && item.category === product.category).slice(0, 3)
-  const selectedKey = cart.keyFor({ _id: product._id, size, color })
-  const selectedLine = cart.items.find(item => cart.keyFor(item) === selectedKey)
-  const quantity = selectedLine?.quantity || 0
-  // A colourway sells out on its own, so once one is chosen it — not the product total —
-  // is what limits the bag.
+  const images = (product.images || []).filter(Boolean)
+  const gallery = images.length ? images : ['']
   const colors = product.colors || []
+  const sizes = product.sizes || []
   const chosenColor = colors.find(option => option.name === color)
   const available = chosenColor ? chosenColor.stock : product.stock
-  const allSoldOut = colors.length > 0 && colors.every(option => !option.stock)
-  const add = () => {
-    if (product.sizes?.length && !size) { setMessage('Choose your size before adding this piece.'); return }
-    if (colors.length && !color) { setMessage('Choose your colour before adding this piece.'); return }
-    if (!available) { setMessage(chosenColor ? `${color} is sold out.` : 'This piece is sold out.'); return }
-    if (quantity >= available) { setMessage(`All ${available} available pieces are already in your bag.`); return }
-    cart.add(product, { size, color }); setMessage('Added to your ATP ROYALE bag.')
-  }
-  const decrease = () => {
-    if (!selectedLine) return
-    if (quantity === 1) { cart.remove(selectedKey); setMessage('Removed from your ATP ROYALE bag.'); return }
-    cart.update(selectedKey, quantity - 1); setMessage('Bag quantity updated.')
-  }
+  const soldOut = !product.stock || (colors.length > 0 && colors.every(option => !option.stock))
+  const sale = salePercent(product)
+  const line = cart.items.find(item => cart.keyFor(item) === cart.keyFor({ _id: product._id, size, color }))
+  const inBag = line?.quantity || 0
+  const related = [
+    ...products.filter(item => item._id !== product._id && item.category === product.category),
+    ...products.filter(item => item._id !== product._id && item.category !== product.category),
+  ].slice(0, 4)
 
-  return <div className="RoyaleProductPage">
-    <nav className="RoyaleBreadcrumb"><Link to="/catalog">Collection</Link><Icon icon="solar:alt-arrow-right-linear" /><span>{product.name}</span></nav>
-    <section className="RoyaleProductDetail">
-      <div className="RoyaleGallery">
-        <div className="RoyaleMainImage"><img src={productImage(images[image], product.category)} onError={event => recoverProductImage(event, product.category)} alt={product.name} /><small>{product.badge || product.collection || 'Club issue'}</small></div>
-        {images.length > 1 && <div className="RoyaleThumbs">{images.map((item, index) => <button className={image === index ? 'active' : ''} onClick={() => setImage(index)} key={`${item}-${index}`} aria-label={`View image ${index + 1}`}><img src={productImage(item, product.category)} onError={event => recoverProductImage(event, product.category)} alt="" /></button>)}</div>}
-      </div>
-      <div className="RoyaleProductCopy">
-        <p>{product.category} / {product.collection || 'ATP ROYALE'}</p>
-        <h1>{product.name}</h1>
-        <div className="RoyaleDetailPrice"><strong>{money(product.price)}</strong>{product.compareAtPrice > product.price && <del>{money(product.compareAtPrice)}</del>}</div>
-        <span className="RoyaleStock"><i className={available && !allSoldOut ? '' : 'sold'} />{allSoldOut ? 'Currently sold out' : available ? `${available} ready to dispatch${chosenColor ? ` in ${chosenColor.name}` : ''}` : chosenColor ? `${chosenColor.name} is sold out` : 'Currently sold out'}</span>
-        <p className="RoyaleDescription">{product.description}</p>
-        {colors.length > 0 && <fieldset className="RoyaleOptions"><legend>Colour <span>{color || 'Select one'}</span></legend><div>{colors.map(option => <button type="button" className={`${color === option.name ? 'active' : ''} ${option.stock ? '' : 'soldOut'}`} key={option.name} disabled={!option.stock} title={option.stock ? `${option.stock} available` : 'Sold out'} onClick={() => { setColor(option.name); setMessage('') }}>{option.name}{!option.stock && <em>Sold out</em>}</button>)}</div></fieldset>}
-        {product.sizes?.length > 0 && <fieldset className="RoyaleOptions RoyaleSizes"><legend>Size <span>{size || 'Select one'}</span></legend><div>{product.sizes.map(value => <button type="button" className={size === value ? 'active' : ''} key={value} onClick={() => { setSize(value); setMessage('') }}>{value}</button>)}</div></fieldset>}
-        {message && <p className="RoyaleAddMessage" aria-live="polite">{message}</p>}
-        <div className="RoyaleQuantityControl" aria-label={`${product.name} quantity in bag`}>
-          <button type="button" aria-label={`Decrease ${product.name} quantity`} disabled={!quantity} onClick={decrease}>−</button>
-          <span><small>{available ? 'Quantity in bag' : 'Sold out'}</small><strong>{String(quantity).padStart(2, '0')}</strong></span>
-          <button type="button" aria-label={`Increase ${product.name} quantity`} disabled={!available || quantity >= available} onClick={add}>+</button>
+  // From the phone's sticky bar the options can be off screen, so bring them into view.
+  const showOptions = () => document.querySelector('.rxBuy .rxOption')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const add = () => {
+    if (colors.length && !color) { setMessage('Please choose a colour.'); showOptions(); return }
+    if (sizes.length && !size) { setMessage('Please choose a size.'); showOptions(); return }
+    if (!available) { setMessage(chosenColor ? `${color} is sold out.` : 'This product is sold out.'); return }
+    if (inBag >= available) { setMessage(`You already have all ${available} available in your bag.`); return }
+    cart.add(product, { size, color })
+    setMessage('')
+  }
+  const onScroll = () => {
+    const el = strip.current
+    if (el) setSlide(Math.round(el.scrollLeft / el.clientWidth))
+  }
+  const stockText = soldOut ? 'Sold out' : !available ? `${color} is sold out` : available <= 5 ? `Only ${available} left` : 'In stock, ready to dispatch'
+  const addLabel = soldOut ? 'Sold out' : colors.length && !color ? 'Choose a colour' : sizes.length && !size ? 'Choose a size' : !available ? 'Sold out' : 'Add to bag'
+
+  return <div className="rxPdp">
+    <nav className="rxCrumbs" aria-label="Breadcrumb"><Link to="/">Home</Link><Icon icon="solar:alt-arrow-right-linear" /><Link to={`/catalog?category=${encodeURIComponent(product.category || '')}`}>{product.category || 'Shop'}</Link><Icon icon="solar:alt-arrow-right-linear" /><span>{product.name}</span></nav>
+
+    <section className="rxPdpMain">
+      <div className={`rxGallery ${gallery.length === 1 ? 'isSingle' : ''}`}>
+        <div className="rxGalleryStrip" ref={strip} onScroll={onScroll}>
+          {gallery.map((source, index) => <figure key={`${source}-${index}`}><img src={productImage(source, product.category)} onError={event => recoverProductImage(event, product.category)} alt={index ? '' : product.name} loading={index ? 'lazy' : 'eager'} /></figure>)}
         </div>
-        <div className="RoyaleProductService"><div><Icon icon="solar:delivery-linear" /><span><strong>Nationwide delivery</strong>Tracked from ATP to your door.</span></div><div><Icon icon="solar:shield-check-linear" /><span><strong>Secure payment</strong>Protected checkout with Paystack.</span></div><div><Icon icon="solar:user-check-rounded-linear" /><span><strong>Player account</strong>Order updates live in your ATP dashboard.</span></div></div>
+        {gallery.length > 1 && <div className="rxGalleryDots" aria-hidden="true">{gallery.map((_, index) => <i key={index} className={slide === index ? 'active' : ''} />)}</div>}
+        {(sale > 0 || product.badge) && <span className={`rxBadge ${sale ? 'isSale' : ''}`}>{sale ? `-${sale}%` : product.badge}</span>}
+      </div>
+
+      <div className="rxBuy">
+        <small className="rxBuyCollection">{product.collection || 'ATP ROYALE'}</small>
+        <h1>{product.name}</h1>
+        <div className="rxPrice rxPriceLarge">
+          <strong className={sale ? 'isSale' : ''}>{money(product.price)}</strong>
+          {sale > 0 && <><del>{money(product.compareAtPrice)}</del><em>Save {money(product.compareAtPrice - product.price)}</em></>}
+        </div>
+        {settings.announcement && <p className="rxBuyNote"><Icon icon="solar:delivery-linear" />{settings.announcement}</p>}
+
+        {colors.length > 0 && <fieldset className="rxOption"><legend>Colour: <b>{color || 'Choose'}</b></legend><div className="rxOptionList">
+          {colors.map(option => <button type="button" key={option.name} disabled={!option.stock} className={color === option.name ? 'active' : ''} onClick={() => { setColor(option.name); setMessage('') }} title={option.stock ? `${option.stock} available` : 'Sold out'}>{option.name}</button>)}
+        </div></fieldset>}
+
+        {sizes.length > 0 && <fieldset className="rxOption"><legend>Size: <b>{size || 'Choose'}</b></legend><div className="rxOptionList rxSizeList">
+          {sizes.map(value => <button type="button" key={value} className={size === value ? 'active' : ''} onClick={() => { setSize(value); setMessage('') }}>{value}</button>)}
+        </div></fieldset>}
+
+        <p className={`rxStock ${soldOut || !available ? 'isOut' : available <= 5 ? 'isLow' : ''}`}><i />{stockText}</p>
+        {message && <p className="rxFormError" role="alert">{message}</p>}
+
+        <div className="rxBuyActions">
+          <button type="button" className="rxButton rxButtonBlock" disabled={soldOut} onClick={add}>{addLabel}</button>
+          {inBag > 0 && <Link className="rxInBag" to="/cart"><Icon icon="solar:bag-check-linear" />{inBag} in your bag · View bag</Link>}
+        </div>
+
+        <div className="rxAccordion">
+          <details open><summary>Product details<Icon icon="solar:alt-arrow-down-linear" /></summary><p>{product.description}</p></details>
+          <details><summary>Delivery<Icon icon="solar:alt-arrow-down-linear" /></summary><p>{settings.deliveryNote}</p></details>
+          <details><summary>Exchanges<Icon icon="solar:alt-arrow-down-linear" /></summary><p>{settings.returnsNote}</p></details>
+          <details><summary>Secure checkout<Icon icon="solar:alt-arrow-down-linear" /></summary><p>You pay on Paystack’s secure page. Your order and its updates appear in your ATP player account.</p></details>
+        </div>
       </div>
     </section>
-    {related.length > 0 && <section className="RoyaleRelated RoyaleShell"><header className="RoyaleSectionHeader"><div><p>Complete the kit</p><h2>Same court code.</h2></div><Link to={`/catalog?category=${encodeURIComponent(product.category)}`}>See {product.category} <Icon icon="solar:arrow-right-linear" /></Link></header><div className="RoyaleProductGrid">{related.map((item, index) => <ProductCard key={item._id} product={item} index={index} />)}</div></section>}
+
+    {related.length > 0 && <section className="rxSection" aria-labelledby="rx-related">
+      <header className="rxSectionHead"><h2 id="rx-related">You may also like</h2><Link to="/catalog">Shop all<Icon icon="solar:arrow-right-linear" /></Link></header>
+      <div className="rxGrid">{related.map(item => <ProductCard key={item._id} product={item} />)}</div>
+    </section>}
+
+    <div className="rxStickyBuy">
+      <div><strong>{product.name}</strong><span className={sale ? 'isSale' : ''}>{money(product.price)}</span></div>
+      <button type="button" className="rxButton" disabled={soldOut} onClick={add}>{addLabel}</button>
+    </div>
   </div>
 }

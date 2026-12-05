@@ -6,9 +6,10 @@ const getUserCoach = new Elysia()
     .use(isUser_Authenticated)
     .get("/assigncoach/getUserCoach", async ({ set, user }) => {
         try {
+            // The newest assignment wins: renewals and coach changes update or add records.
             const coachInfo = await CoachAssignment.findOne({
                 playerId: user._id
-            }).populate({
+            }).sort({ updatedAt: -1, _id: -1 }).populate({
                 path: "coachId",
                 populate: {
                     path: "comment.userID",
@@ -17,9 +18,10 @@ const getUserCoach = new Elysia()
             })
 
             if (!coachInfo) {
-                set.status = 400;
+                set.status = 200;
                 return {
-                    message: "Invald user or record",
+                    message: "No coach assigned yet",
+                    coachInfo: null
                 };
             }
 
