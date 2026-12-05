@@ -57,6 +57,19 @@ export const columns: ColumnDef<Tour>[] = [
 function DelTourComponent({ row }) {
 	const queryClient = useQueryClient()
 
+	const errorMessage = (err) =>
+		err?.response?.data?.message ?? err?.message ?? "Something went wrong. Please try again."
+
+	const remove = async (force = false) => {
+		const result = await delTour(row.original._id, force)
+		await queryClient.invalidateQueries({ queryKey: ['tour'] })
+		toast({
+			variant: "default",
+			title: "Tournament deleted",
+			description: result?.message,
+		})
+	}
+
 	return (
 		<>
 			<Button onClick={async () => {
@@ -65,18 +78,34 @@ function DelTourComponent({ row }) {
 					title: "Deleting Tournament ....",
 				})
 				try {
-					await delTour(row.original._id)
-					queryClient.invalidateQueries(['tour'])
-					toast({
-						variant: "default",
-						title: "Tournament deleted",
-					})
+					await remove()
 				} catch (err) {
-					// console.log(err)
+					// A tournament with matches needs a second, explicit confirmation.
+					if (err?.response?.status === 409) {
+						const count = err.response.data?.matchCount ?? "some"
+						const ok = window.confirm(
+							`"${row.original.name}" has ${count} match(es) linked to it.\n\n` +
+							"Delete the tournament AND all of its matches? This cannot be undone."
+						)
+						if (!ok) {
+							toast({ variant: "default", title: "Tournament not deleted" })
+							return
+						}
+						try {
+							await remove(true)
+						} catch (forceErr) {
+							toast({
+								variant: "destructive",
+								title: "Error deleting Tournament",
+								description: errorMessage(forceErr),
+							})
+						}
+						return
+					}
 					toast({
 						variant: "destructive",
 						title: "Error deleting Tournament",
-						description: err?.data?.message
+						description: errorMessage(err),
 					})
 				}
 			}}>Delete</Button>
