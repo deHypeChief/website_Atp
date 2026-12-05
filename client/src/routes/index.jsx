@@ -12,6 +12,8 @@ import youthImage from "../assets/brand/youth-training.jpg";
 import communityImage from "../assets/brand/club-community.jpg";
 import clubhousePreview from "../assets/product/clubhouse-preview.jpg";
 import StorePromo from "../components/store-promo/store-promo";
+import "../libs/styles/home-tournament-v5.css";
+import { tourCategory, tourDate, tourFee, tourName, tournamentRegisterPath, upcomingTournaments } from "../libs/tournaments";
 import { MEMBERSHIP_PLANS, DURATION_SUFFIX, billingCheckoutPath, isSignedIn, membershipPayload, perkIncluded } from "../libs/membership-plans";
 import kit1 from "../assets/slides/kit-1.jpg";
 import kit2 from "../assets/slides/kit-2.jpg";
@@ -96,6 +98,42 @@ function SlideShow({images,interval=4500}){
   </ul>;
 }
 
+/* ---------- Tournaments ---------- */
+const DAY=86400000;
+
+function HomeTournaments({tournaments,copy}){
+  const upcoming=upcomingTournaments(tournaments);
+  const [next,...later]=upcoming;
+  const date=tourDate(next);
+  const fee=next&&tourFee(next.price);
+  const days=date?Math.ceil((date.getTime()-Date.now())/DAY):null;
+  const countdown=days===null?"":days<=0?copy("home.tournaments.today","Today"):days===1?copy("home.tournaments.tomorrow","Tomorrow"):`${days} ${copy("home.tournaments.daysToGo","days to go")}`;
+  return <section className="homeTournaments atpShell" id="tournaments">
+    <SectionHeading eyebrow={copy("home.tournaments.eyebrow","Competition calendar")} title={copy("home.tournaments.title","Put your game in play.")} text={copy("home.tournaments.text","Club tournaments turn training into match experience—competitive, organised and open to ATP players.")} action={<AtpButton to="/tournaments" variant="ghost">{copy("home.tournaments.cta","All tournaments")}</AtpButton>}/>
+    {next?<Reveal className="tourFeature">
+      <div className="tourFeatureArt">
+        {next.tournamentImgURL?<img src={next.tournamentImgURL} alt={`${tourName(next)} flyer`}/>:<span aria-hidden="true">ATP</span>}
+        {countdown&&<b>{countdown}</b>}
+      </div>
+      <div className="tourFeatureBody">
+        <small>{copy("home.tournaments.nextLabel","Next tournament")} · {tourCategory(next)}</small>
+        <h3>{tourName(next)}</h3>
+        <dl className="tourFacts">
+          <div><dt><Icon icon="solar:calendar-linear"/>{copy("home.tournaments.dateLabel","Date")}</dt><dd>{date?date.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"long",year:"numeric"}):copy("home.tournaments.dateTba","Date to be announced")}</dd></div>
+          {next.time&&<div><dt><Icon icon="solar:clock-circle-linear"/>{copy("home.tournaments.timeLabel","Time")}</dt><dd>{next.time}</dd></div>}
+          {next.location&&<div className="tourVenue"><dt><Icon icon="solar:map-point-linear"/>{copy("home.tournaments.venueLabel","Venue")}</dt><dd>{next.location}</dd></div>}
+          {fee&&<div><dt><Icon icon="solar:ticket-linear"/>{copy("home.tournaments.feeLabel","Entry fee")}</dt><dd>{fee}</dd></div>}
+        </dl>
+        <div className="tourFeatureActions">
+          <AtpButton to={tournamentRegisterPath(next)} variant="navy">{copy("home.tournaments.register","Register now")}</AtpButton>
+          <AtpButton to="/tournaments" variant="ghost" icon="solar:arrow-right-linear">{copy("home.tournaments.details","Tournament details")}</AtpButton>
+        </div>
+      </div>
+    </Reveal>:<div className="atpEmpty">{copy("home.tournaments.empty","The next tournament draw is being prepared.")}</div>}
+    {later.length>0&&<div className="tournamentRows">{later.slice(0,3).map((item,index)=>{const d=tourDate(item);return <Reveal key={item._id||index}><Link className="tournamentRow" to={tournamentRegisterPath(item)}><span>{String(index+2).padStart(2,"0")}</span><div><small>{tourCategory(item)}{item.location?` · ${item.location}`:""}</small><h3>{tourName(item)}</h3></div><time>{d?d.toLocaleDateString(undefined,{month:"short",day:"numeric"}):copy("home.tournaments.dateTbaShort","Date TBA")}</time><Icon icon="solar:arrow-right-up-linear"/></Link></Reveal>})}</div>}
+  </section>;
+}
+
 export default function Home(){
  const [message,setMessage]=useState("");
  const {data:tournaments=[]}=useQuery({queryKey:["indexTour"],queryFn:getTour});
@@ -105,7 +143,7 @@ export default function Home(){
  const programs=buildPrograms(copy);
  const subscribe=async e=>{e.preventDefault();try{const result=await subscribeNewsletter(e.currentTarget.email.value);setMessage(result.message)}catch(error){setMessage(error.message)}};
  return <main className="homeV2">
-  <PageHero eyebrow={copy("home.hero.eyebrow","Amateur Tennis Pro · Abuja")} title={<Lines>{copy("home.hero.title","Own the court.\nBuild your game.")}</Lines>} text={copy("home.hero.text","Training, competition and a tennis community built for every level of ambition.")} image={heroImage} actions={<><AtpButton to="/signup">{copy("home.hero.primaryCta","Join the club")}</AtpButton><AtpButton to="/coaching" variant="ghost">{copy("home.hero.secondaryCta","Find training")}</AtpButton></>}/>
+  <PageHero eyebrow={copy("home.hero.eyebrow","Amateur Tennis Pro · Abuja")} title={<Lines>{copy("home.hero.title","Own the court.\nBuild your game.")}</Lines>} text={copy("home.hero.text","Training, competition and a tennis community built for every level of ambition.")} image={heroImage} actions={<><AtpButton to="/signup">{copy("home.hero.primaryCta","Join the club")}</AtpButton><AtpButton to="/coaching" variant="ghost">{copy("home.hero.secondaryCta","Find training")}</AtpButton><AtpButton variant="ghost" icon="solar:cup-star-linear" onClick={()=>document.getElementById("tournaments")?.scrollIntoView({behavior:"smooth",block:"start"})}>{copy("home.hero.tournamentCta","Tournaments")}</AtpButton></>}/>
   <StorePromo placement="landing" />
   <ScoreTape items={[{icon:"solar:users-group-rounded-bold",value:copy("home.stats.players.value","500+"),label:copy("home.stats.players.label","active players")},{icon:"solar:medal-ribbons-star-bold",value:copy("home.stats.coaches.value","20+"),label:copy("home.stats.coaches.label","ATP coaches")},{icon:"solar:cup-star-bold",value:copy("home.stats.events.value","12"),label:copy("home.stats.events.label","annual events")},{icon:"solar:map-point-wave-bold",value:copy("home.stats.home.value","Abuja"),label:copy("home.stats.home.label","home court")}]}/>
 
@@ -113,7 +151,7 @@ export default function Home(){
 
   <section className="homeFeature"><div className="featureImage"><FeatureVideo/><span className="featureBall"/></div><Reveal className="featureCopy"><p>{copy("home.feature.eyebrow","PLAY WITH A PLAN")}</p><h2>{copy("home.feature.title","A better game starts with better feedback.")}</h2><span>{copy("home.feature.text","Work with coaches who meet you at your level, then build every session around where you want to go.")}</span><AtpButton to="/coaching">{copy("home.feature.cta","Explore coaching")}</AtpButton><div className="featureMetrics"><div><strong>{copy("home.feature.metricOneValue","1:1")}</strong><small>{copy("home.feature.metricOneLabel","Personal coaching")}</small></div><div><strong>{copy("home.feature.metricTwoValue","All")}</strong><small>{copy("home.feature.metricTwoLabel","Skill levels")}</small></div></div></Reveal></section>
 
-  <section className="homeTournaments atpShell"><SectionHeading eyebrow={copy("home.tournaments.eyebrow","Competition calendar")} title={copy("home.tournaments.title","Put your game in play.")} text={copy("home.tournaments.text","Club tournaments turn training into match experience—competitive, organised and open to ATP players.")} action={<AtpButton to="/tournaments" variant="ghost">{copy("home.tournaments.cta","All tournaments")}</AtpButton>}/><div className="tournamentRows">{tournaments.slice(0,3).map((item,index)=><Reveal key={item._id||index} className="tournamentRow"><span>{String(index+1).padStart(2,"0")}</span><div><small>{item.tournamentType||"ATP Tournament"}</small><h3>{item.tournamentName||item.name}</h3></div><time>{item.startDate?new Date(item.startDate).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"Coming soon"}</time><Icon icon="solar:arrow-right-up-linear"/></Reveal>)}{!tournaments.length&&<div className="atpEmpty">{copy("home.tournaments.empty","The next tournament draw is being prepared.")}</div>}</div></section>
+  <HomeTournaments tournaments={tournaments} copy={copy}/>
 
   <section className="homeMembership"><div className="atpShell"><SectionHeading light eyebrow={copy("home.membership.eyebrow","Membership")} title={copy("home.membership.title","Choose how you play.")} text={copy("home.membership.text","Start free. Move up when you want more training, access and club benefits.")} action={<AtpButton to="/membership/adult" variant="lime">{copy("home.membership.cta","See membership plans")}</AtpButton>}/><div className="membershipGrid">{MEMBERSHIP_PLANS.map((plan,index)=><Reveal key={plan.title} delay={index*70} className={`memberCard ${plan.extra?"featured":""}`}><small>{plan.extra||(plan.duration?"Membership":"Start here")}</small><h3>{plan.title}</h3><div className="memberPrice"><strong>{plan.priceNGN?money(plan.priceNGN):"Free"}</strong>{plan.duration&&<span>{DURATION_SUFFIX[plan.duration]}</span>}</div><ul className="memberPerks">{plan.content.map((perk,perkIndex)=>{const has=perkIncluded(plan,perkIndex);return <li key={perk} className={has?"":"isOff"}><Icon icon={has?"solar:check-circle-bold":"solar:close-circle-linear"}/>{perk}</li>})}</ul><AtpButton to={membershipHref(plan)} variant={plan.extra?"lime":"ghost"}>{plan.duration?"Choose this plan":"Create free account"}</AtpButton></Reveal>)}</div></div></section>
 
