@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react"
 import { Icon } from "@iconify/react/dist/iconify.js";
 import round from "/round.svg"
-import { checkMatch, getTourPayLink, payDues, payTraining, setAutoRenew } from "../../libs/api/api.endpoints";
-import Button from "../../components/button/button";
+import { useQuery } from "@tanstack/react-query";
+import { checkMatch, getPlans, getTourPayLink, payDues, payTraining, setAutoRenew } from "../../libs/api/api.endpoints";
+import { MembershipAction } from "../membership";
+import "../../libs/styles/checkout-v5.css";
 import { MEMBERSHIP_PLANS as plans, perkIncluded } from "../../libs/membership-plans";
 
 export function BillingContent({ setAction }) {
@@ -145,220 +147,139 @@ export function BillingContent({ setAction }) {
     )
 }
 
-/** Fallback artwork for a package an admin has not given an image yet. */
-const PACKAGE_FALLBACK_IMAGE = "https://i.pinimg.com/736x/bf/35/8b/bf358bc32786ac95d8783c8f3c07bbc5.jpg"
 
-const PACKAGE_SECTIONS = [
-    { key: "normal", title: "" },
-    { key: "special", title: "Special Training Plans" },
-]
-
-function PackageCard({ item, isOnPlan, onPay }) {
-    const basePrice = item.plans?.[0]?.price || 0
-    const price = isOnPlan ? basePrice * (1 - (item.discount || 0) / 100) : basePrice
-    const months = item.plans?.[0]?.months || 1
-
-    return (
-        <div className="planBox">
-            <div className="pBoxContent">
-                <div className="planImage" style={{
-                    background: `url(${item.image || PACKAGE_FALLBACK_IMAGE})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                    width: "100%"
-                }}>
-                </div>
-                <h2>{item.name || "--"}</h2>
-                <p><b>Price: </b> NGN {price.toLocaleString()}</p>
-                <p><b>Duration: </b>{months} Month{months > 1 ? "s" : ""}</p>
-                <p className="plText">{item.info || "--"}</p>
-            </div>
-            <p className="fni" style={{ margin: "20px 0", fontSize: ".8rem" }}>
-                *All on a membership plan would recive a discount during checkout*
-            </p>
-            <Button full onClick={() => onPay(item.slug)}>Make Payment</Button>
-        </div>
-    )
-}
-
-export function BillingContent2({ data, setAction, userSubData }) {
-    const [opens, setOpens] = useState(false)
-
-    // Packages are managed in the admin, so the list and its order come straight from the API.
-    const packages = data?.packageList || []
-    const isOnPlan = userSubData?.data?.membership?.plan !== "none"
-
-    async function handlePayment(planKey) {
-        const selectedPlan = data.packages?.[planKey];
-        const payload = {
-            key: planKey,
-            type: "Training Package",
-            plan: selectedPlan?.name,
-            price: selectedPlan?.plans,
-            duration: "1 Month",
-            message: selectedPlan?.info,
-        };
-
-        setAction(payload);
-    }
-
+/**
+ * Training on the player dashboard: the same plan → coach → duration steps as the
+ * public membership pages, opening the payment summary in place at the end.
+ */
+export function BillingContent2({ setAction }) {
+    const [opens, setOpens] = useState(false);
+    const { data: plans = [], isLoading } = useQuery({ queryKey: ["membershipPlans"], queryFn: getPlans });
 
     return (
         <div className="topWrapContent billingChoice billingChoiceTraining">
             <div className="firste ebound eSplit">
-
-                <button className="toHeader" type="button" aria-expanded={opens} onClick={() => { setOpens(!opens) }}>
+                <button className="toHeader" type="button" aria-expanded={opens} onClick={() => setOpens(!opens)}>
                     <span className="billingChoiceIcon"><Icon icon="solar:tennis-2-linear" /></span>
                     <span className="billingChoiceCopy">
                         <small>COURT DEVELOPMENT</small>
                         <h2>Training packages</h2>
-                        <span>Book structured coaching built around your level and goals.</span>
+                        <span>Pick a plan, choose your coach and set how long you want to train.</span>
                     </span>
-                    <Icon icon="iconamoon:arrow-down-2-bold" width="24" height="24" style={{
-                        transform: opens ? "rotate(180deg)" : "rotate(0deg)",
-                        transition: "transform 0.3s ease-in-out"
-                    }} />
+                    <Icon icon="iconamoon:arrow-down-2-bold" width="24" height="24" style={{ transform: opens ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.3s ease-in-out" }} />
                 </button>
-                <p className="billingChoiceHint">Compare available training packages and select the plan that fits your schedule.</p>
 
-                {
-                    opens && (
-                        !packages.length
-                            ? <p className="billingChoiceHint">No training packages are on sale right now. Please check back shortly.</p>
-                            : PACKAGE_SECTIONS.map(section => {
-                                const items = packages.filter(item => (item.category || "normal") === section.key)
-                                if (!items.length) return null
-
-                                return (
-                                    <div className="plansWrap" key={section.key}>
-                                        {section.title && <h2>{section.title}</h2>}
-                                        <div className="planList">
-                                            {items.map(item => (
-                                                <PackageCard
-                                                    key={item.slug}
-                                                    item={item}
-                                                    isOnPlan={isOnPlan}
-                                                    onPay={handlePayment}
-                                                />
-                                            ))}
-                                        </div>
-                                    </div>
-                                )
-                            })
-                    )
-                }
+                {opens && (
+                    <div className="trainingBuilderSlot">
+                        {isLoading ? (
+                            <p className="billingChoiceHint">Loading training packages…</p>
+                        ) : plans.length ? (
+                            <MembershipAction planData={plans} type="all" embedded onCheckout={setAction} />
+                        ) : (
+                            <p className="billingChoiceHint">No training packages are on sale right now. Please check back shortly.</p>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
-    )
+    );
 }
 
+const naira = (value) => {
+    const amount = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+    return Number.isFinite(amount) ? amount : 0;
+};
+const KIND_LABELS = { "Membership Package": "Membership", "Training Package": "Training package" };
+const LONG_DATE = { year: "numeric", month: "short", day: "numeric" };
 
+/** The review-and-pay sheet for memberships, training packages and tournament tickets. */
 export function BillingSummary({ action, dataFn, payDataRec, subData }) {
-    const [status, setStatus] = useState(false)
+    const [status, setStatus] = useState(false);
     const [loading, setLoading] = useState(false);
     const [paymentError, setPaymentError] = useState("");
-    const [expData, setExpDate] = useState("");
-
-    useEffect(() => {
-        const previousOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-        return () => {
-            document.body.style.overflow = previousOverflow;
-        };
-    }, []);
-
     const [payData, setPayData] = useState({
         key: dataFn.key,
         type: dataFn.type || "Membership Package",
         plan: dataFn.plan || "Free Plan",
         price: dataFn.price,
-        // A plan chosen on the public membership page arrives with its duration already picked.
-        planType: dataFn.planType ?? 0,
+        // A plan chosen on the membership builder arrives with its duration already picked.
+        planType: Number(dataFn.planType ?? 0),
         autoRenew: false,
     });
 
-    const handleChange = (e) => {
-        const { name, type, value, checked } = e.target;
-        setPayData((prev) => ({
-            ...prev,
-            [name]: type === "checkbox" ? checked : value,
-        }));
-    };
+    const isTicket = payData.key === "Ticket";
+    const isTraining = !isTicket && payData.type === "Training Package";
+    const isMembership = !isTicket && payData.type === "Membership Package";
+    const tiers = isTraining && Array.isArray(dataFn.price) ? dataFn.price : [];
+    const onMembership = subData?.data?.membership?.plan && subData.data.membership.plan !== "none";
+    const memberDiscount = isTraining && onMembership ? (payDataRec?.packages?.[payData.key]?.discount || 0) : 0;
+
+    useEffect(() => {
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        const closeOnEscape = (event) => { if (event.key === "Escape") action(false); };
+        window.addEventListener("keydown", closeOnEscape);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", closeOnEscape);
+        };
+    }, []);
 
     useEffect(() => {
         if (dataFn.key !== "Ticket" || !dataFn._id || !dataFn.userData?._id) return;
+        checkMatch({ tournament: dataFn._id, user: dataFn.userData._id })
+            .then((checkData) => setStatus(Boolean(checkData?.match)))
+            .catch(() => setStatus(false));
+    }, [dataFn]);
 
-        const checkfn = async () => {
-            const checkData = await checkMatch({
-                tournament: dataFn._id,
-                user: dataFn.userData._id
-            })
-            let stat = checkData.match ? true : false
-            setStatus(stat)
+    // When the plan ends or renews, worked out from the chosen duration.
+    const endDate = (() => {
+        const date = new Date();
+        if (isMembership) {
+            if (payData.key === "monthly") date.setMonth(date.getMonth() + 1);
+            else if (payData.key === "quarterly") date.setMonth(date.getMonth() + 3);
+            else if (payData.key === "yearly") date.setFullYear(date.getFullYear() + 1);
+            else return "";
+        } else if (isTraining) {
+            const months = tiers[payData.planType]?.months || 0;
+            if (!months) return "";
+            date.setMonth(date.getMonth() + months);
+        } else {
+            return "";
         }
-        checkfn()
-    }, [dataFn])
+        return date.toLocaleDateString("en-US", LONG_DATE);
+    })();
 
+    const basePrice = isTraining ? (tiers[payData.planType]?.price || 0) : naira(dataFn.price);
+    const total = basePrice * (1 - memberDiscount / 100);
+    const saving = basePrice - total;
 
-    useEffect(() => {
-        const today = new Date();
-        // console.log(payData)
-        if (payData.type === "Membership Package") {
-            const planType = payData.key; // 0 for monthly, 1 for quarterly, 2 for yearly
-
-            if (planType === "monthly") {
-                today.setMonth(today.getMonth() + 1);
-            } else if (planType === "quarterly") {
-                today.setMonth(today.getMonth() + 3);
-            } else if (planType === "yearly") {
-                today.setFullYear(today.getFullYear() + 1);
-            }
-
-            const formatted = today.toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-            });
-
-            setExpDate(formatted);
-        }
-
-        if (payData.type === "Training Package") {
-            // The tier carries its own length, so any duration an admin configures reads correctly.
-            const months = dataFn.price?.[parseInt(payData.planType)]?.months || 0;
-            today.setMonth(today.getMonth() + months);
-
-            const formatted = today.toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-            });
-
-            setExpDate(formatted);
-        }
-    }, [payData.planType]);
+    const alreadyHas = isTicket
+        ? status
+        : isTraining
+            ? subData?.data?.training?.status === "Paid"
+            : subData?.data?.membership?.status === "Paid";
+    const alreadyLabel = isTicket ? "You're already registered" : isTraining ? "You're already on a training package" : "You're already on a membership";
 
     async function handleSubmit() {
         setPaymentError("");
-        setLoading(true)
+        setLoading(true);
         try {
             let authorizationUrl;
 
-            if (payData.key === "Ticket") {
+            if (isTicket) {
                 authorizationUrl = await getTourPayLink(dataFn._id);
             }
 
-            if (payData.type === "Training Package") {
-                const months = dataFn.price?.[Number(payData.planType)]?.months;
-                if (!months) {
-                    throw new Error("Choose a duration for this training package.");
-                }
-                const payLink = await payTraining(payData.key, `${months}months`);
+            if (isTraining) {
+                const months = tiers[payData.planType]?.months;
+                if (!months) throw new Error("Choose how long you want to train.");
+                const payLink = await payTraining(payData.key, `${months}months`, dataFn.coachId);
                 authorizationUrl = payLink?.paystackResponse?.data?.authorization_url;
             }
 
-            if (payData.type === "Membership Package") {
-                await setAutoRenew(payData.autoRenew)
+            if (isMembership) {
+                await setAutoRenew(payData.autoRenew);
                 const payLink = await payDues(payData.key, payData.autoRenew);
                 authorizationUrl = payLink?.paystackResponse?.data?.authorization_url;
             }
@@ -371,169 +292,98 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
         } catch (err) {
             console.error(err);
             setPaymentError(err.message || "Payment could not be started. Please try again.");
-        } finally {
             setLoading(false);
         }
     }
 
+    const title = isTicket ? dataFn.type : dataFn.plan;
+    const kind = isTicket ? "Tournament ticket" : (KIND_LABELS[payData.type] || payData.type);
 
     return (
-        <div className="layoutOverlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && action(false)}>
-            <div className="layoutBase" role="dialog" aria-modal="true" aria-labelledby="payment-summary-title">
-                <div className="headerLL">
-                    <div><span>SECURE CHECKOUT</span><h2 id="payment-summary-title">Payment Summary</h2></div>
-                    <button type="button" className="paymentClose" aria-label="Close payment summary" onClick={() => action(false)}><Icon icon="solar:close-circle-linear" /></button>
-                </div>
+        <div className="checkoutScrim" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && action(false)}>
+            <div className="checkoutSheet" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+                <header className="checkoutHead">
+                    <div>
+                        <small><Icon icon="solar:lock-keyhole-minimalistic-linear" /> Secure checkout</small>
+                        <h2 id="checkout-title">Review &amp; pay</h2>
+                    </div>
+                    <button type="button" className="checkoutClose" aria-label="Close payment summary" onClick={() => action(false)}>
+                        <Icon icon="solar:close-circle-linear" />
+                    </button>
+                </header>
 
-                <div className="pawyWrap">
-                    <div className="paContent">
-                        <div className="payfType">
-                            <span className="paymentType">{dataFn.type.toUpperCase()}</span>
+                <div className="checkoutBody">
+                    <div className="checkoutItem">
+                        <span className="checkoutKind">{kind}</span>
+                        <h3>{title}</h3>
+                        {dataFn.message && <p>{dataFn.message}</p>}
 
-                            <div className="cmo vm">
-                                {
-                                    payData.key !== "Ticket" && (
-                                        <div className="toVVWrap">
-                                            <h3>{dataFn.plan}</h3>
-                                            <div className="saveBo">
-                                                <Icon icon="solar:tag-price-linear" width="20" height="20" />
-                                                {payData.type === "Training Package" && subData?.data?.membership?.plan !== "none" && (
-                                                    <p className="saveText">Save {payDataRec?.packages?.[payData.key]?.discount}%</p>
-                                                )}
-                                            </div>
-                                        </div>
-                                    )
-                                }
-
-                                <p>
-                                    {dataFn.message ||
-                                        "This plan offers full dashboard access, tournament insights, community support, progress tracking, exclusive training perks, social events, priority tournament benefits, and a premium badge to showcase your status."}
-                                </p>
+                        {isTraining && (
+                            <div className={`checkoutCoach${dataFn.coachName ? "" : " isPending"}`}>
+                                <span className="checkoutCoachPhoto">
+                                    {dataFn.coachImage ? <img src={dataFn.coachImage} alt="" /> : <Icon icon="solar:user-rounded-linear" />}
+                                </span>
+                                <span>
+                                    <small>Your coach</small>
+                                    <strong>{dataFn.coachName || "Assigned by ATP after payment"}</strong>
+                                </span>
                             </div>
-                            <div className="cmo vv">
-                                <Icon icon="solar:shield-check-linear" width="26" height="26" />
-                                <p>
-                                    Review your selection before continuing to Paystack.
-                                </p>
-                            </div>
-                        </div>
+                        )}
+
+                        {memberDiscount > 0 && (
+                            <p className="checkoutPerk"><Icon icon="solar:tag-price-linear" /> Member price: {memberDiscount}% off applied</p>
+                        )}
                     </div>
 
-                    <div className="Order">
-                        <div className="orWarp">
-                            <div className="orderHeader">
-                                <h3>Order Summary</h3>
-                            </div>
-
-                            <div className="orderContent">
-                                {
-                                    payData.key !== "Ticket" && (
-                                        <p className="textO">
-                                            {dataFn.type === "Membership Package" ? "Renews On" : "Ends On"}
-                                        </p>
-                                    )
-                                }
-                                <p>{expData}</p>
-                            </div>
-
-                            <div className="orderContent">
-                                <p className="textO">Total Amount:</p>
-                                <p className="textTotal">
-                                    ₦
-                                    {(() => {
-                                        if (dataFn.type === "Membership Package") {
-                                            return Number(dataFn.price || 0).toLocaleString();
-                                        }
-
-                                        if (dataFn.type === "Training Package") {
-                                            const isOnPlan = subData?.data?.membership?.plan !== "none";
-                                            const basePrice = dataFn.price?.[Number(payData.planType)]?.price || 0;
-                                            const discount = payDataRec?.packages?.[payData.key]?.discount || 0;
-                                            const finalPrice = isOnPlan
-                                                ? basePrice * (1 - discount / 100)
-                                                : basePrice;
-                                            return finalPrice.toLocaleString();
-                                        }
-
-                                        return Number(dataFn.price || 0).toLocaleString();
-                                    })()}
-                                </p>
-                            </div>
-                        </div>
-
-                        {
-                            payData.key !== "Ticket" && (
-                                <div className="orWarp bbOWrap">
-                                    {dataFn.type === "Membership Package" && (
-                                        <div className="auto">
-                                            <p>Auto renewal</p>
-                                            <input
-                                                type="checkbox"
-                                                id="autoRenew"
-                                                name="autoRenew"
-                                                checked={payData.autoRenew}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-                                    )}
-
-                                    {dataFn.type === "Training Package" && (
-                                        <>
-                                            <p>Select a Duration</p>
-                                            <select
-                                                name="planType"
-                                                value={payData.planType}
-                                                onChange={handleChange}
-                                            >
-                                                {/* Durations come from the package, so an admin can sell any set of tiers. */}
-                                                {(dataFn.price || []).map((tier, index) => (
-                                                    <option key={tier.months} value={index}>
-                                                        {tier.months} Month{tier.months > 1 ? "s" : ""}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </>
-                                    )}
+                    <div className="checkoutOrder">
+                        {tiers.length > 1 && (
+                            <fieldset className="checkoutDurations">
+                                <legend>Duration</legend>
+                                <div>
+                                    {tiers.map((tier, index) => (
+                                        <button
+                                            key={tier.months}
+                                            type="button"
+                                            className={payData.planType === index ? "isActive" : ""}
+                                            aria-pressed={payData.planType === index}
+                                            onClick={() => setPayData((prev) => ({ ...prev, planType: index }))}
+                                        >
+                                            {tier.months} month{tier.months > 1 ? "s" : ""}
+                                        </button>
+                                    ))}
                                 </div>
-                            )
-                        }
+                            </fieldset>
+                        )}
 
-                        {
-                            payData.key !== "Ticket" ? (
-                                dataFn.type === "Training Package" ? (
-                                    subData?.data?.training?.status === "Paid" ? (
-                                        <Button full disabled={true}>
-                                            Already on a Training Package
-                                        </Button>
-                                    ) : (
-                                        <Button full disabled={loading} onClick={handleSubmit}>
-                                            {loading ? "Processing..." : "Make Payment"}
-                                        </Button>
-                                    )
-                                ) : (
-                                    subData?.data?.membership?.status === "Paid" ? (
-                                        <Button full disabled={true} >
-                                            Already on a Membership Package
-                                        </Button>
-                                    ) : (
-                                        <Button full disabled={loading} onClick={handleSubmit}>
-                                            {loading ? "Processing..." : "Make Payment"}
-                                        </Button>
-                                    )
-                                )
-                            ) : (
-                                status ? (
-                                    <Button full disabled={true}>
-                                        Already Paid
-                                    </Button>
-                                ) : (
-                                    <Button full disabled={loading} onClick={handleSubmit}>
-                                        {loading ? "Processing..." : "Make Payments"}
-                                    </Button>
-                                )
-                            )
-                        }
-                        {paymentError && <p className="paymentError" role="alert">{paymentError}</p>}
+                        {isMembership && (
+                            <label className="checkoutToggle">
+                                <span>
+                                    <strong>Auto-renew</strong>
+                                    <small>Renew automatically so your membership never lapses.</small>
+                                </span>
+                                <input
+                                    type="checkbox"
+                                    name="autoRenew"
+                                    checked={payData.autoRenew}
+                                    onChange={(event) => setPayData((prev) => ({ ...prev, autoRenew: event.target.checked }))}
+                                />
+                            </label>
+                        )}
+
+                        <dl className="checkoutLines">
+                            {isTraining && tiers[payData.planType] && (
+                                <div><dt>Duration</dt><dd>{tiers[payData.planType].months} month{tiers[payData.planType].months > 1 ? "s" : ""}</dd></div>
+                            )}
+                            {endDate && <div><dt>{isMembership ? "Renews on" : "Ends on"}</dt><dd>{endDate}</dd></div>}
+                            {saving > 0 && <div><dt>Member saving</dt><dd>−₦{saving.toLocaleString()}</dd></div>}
+                            <div className="checkoutTotal"><dt>Total</dt><dd>₦{total.toLocaleString()}</dd></div>
+                        </dl>
+
+                        <button type="button" className="checkoutPay" disabled={loading || alreadyHas} onClick={handleSubmit}>
+                            {alreadyHas ? alreadyLabel : loading ? "Opening Paystack…" : <>Pay ₦{total.toLocaleString()} <Icon icon="solar:arrow-right-up-linear" /></>}
+                        </button>
+                        {paymentError && <p className="checkoutError" role="alert">{paymentError}</p>}
+                        <p className="checkoutNote"><Icon icon="solar:shield-check-linear" /> You&apos;ll finish payment securely on Paystack.</p>
                     </div>
                 </div>
             </div>

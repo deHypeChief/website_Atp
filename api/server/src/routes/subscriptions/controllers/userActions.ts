@@ -7,6 +7,24 @@ import { billingConfig, findPackage } from "./packageStore";
 import { Subscription } from "../model";
 import Notify from "../../notifications/model";
 import { referenceUser, toKobo } from "../../../lib/paystackHelpers";
+import Coach from "../../coach/model";
+import mongoose from "mongoose";
+
+/**
+ * Returns the coach when the package offers them: a package that pins coaches only
+ * offers those, one with coach levels offers coaches of those levels, and one with
+ * neither offers every coach.
+ */
+async function coachForPackage(pkg: { coachIds?: unknown[]; coachLevels?: string[] }, coachId: string) {
+    if (!mongoose.isValidObjectId(coachId)) return null;
+    const coach = await Coach.findById(coachId).select("_id level").lean();
+    if (!coach) return null;
+    const pinned = (pkg.coachIds || []).map(String);
+    if (pinned.length) return pinned.includes(String(coach._id)) ? coach : null;
+    const levels = pkg.coachLevels || [];
+    if (levels.length) return levels.includes(coach.level) ? coach : null;
+    return coach;
+}
 
 const subscriptions = new Elysia()
     .use(paystack)
@@ -147,7 +165,7 @@ const subscriptions = new Elysia()
             };
         }
     })
-    .post("/pay/training/:type/:duration", async ({ paystack_Transaction, set, user, params: { type, duration } }) => {
+    .post("/pay/training/:type/:duration", async ({ paystack_Transaction, set, user, body, params: { type, duration } }) => {
         try {
             const billing = await Subscription.findOne({ user: user._id });
 
@@ -178,6 +196,20 @@ const subscriptions = new Elysia()
                 };
             }
 
+            // The coach the player picked must be one this package offers.
+            const requestedCoach = String((body as { coachId?: string } | undefined)?.coachId || "").trim();
+            let coachId: string | undefined;
+            if (requestedCoach) {
+                const coach = await coachForPackage(trainingConfig, requestedCoach);
+                if (!coach) {
+                    set.status = 400;
+                    return {
+                        message: 'That coach is not available on this package. Please choose another coach.',
+                    };
+                }
+                coachId = String(coach._id);
+            }
+
             // Calculate price with member discount if applicable
             const basePrice = selectedPlan.price;
             const finalPrice = billing.membership.status === "Paid"
@@ -191,6 +223,8 @@ const subscriptions = new Elysia()
                 currency: "NGN",
                 callback_url: `${process.env.ACTIVE_ORIGIN}/u/bills/training/${type}/${duration}/none`,
                 email: user.email,
+                // Read by the webhook to give the player the coach they chose.
+                metadata: coachId ? { coachId, package: trainingConfig.slug } : { package: trainingConfig.slug },
             });
 
             set.status = 200;

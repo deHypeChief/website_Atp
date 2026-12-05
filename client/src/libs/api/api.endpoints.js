@@ -268,9 +268,9 @@ export const payDues = async (type, autoRenew) => {
   }
 }
 
-export const payTraining = async (type, duration) => {
+export const payTraining = async (type, duration, coachId) => {
   try {
-    const response = await api.post(`/billing/pay/training/${type}/${duration}`);
+    const response = await api.post(`/billing/pay/training/${type}/${duration}`, coachId ? { coachId } : {});
     return response.data;
   } catch (error) {
     console.error("Error fetching billing info:", error);
