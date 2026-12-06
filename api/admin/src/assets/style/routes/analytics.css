@@ -1,0 +1,174 @@
+/*
+ * Admin analytics.
+ * Chart colours are fixed categorical slots, validated for both surfaces
+ * (dark: #0a0a0a, light: #ffffff). Text always uses the theme's text tokens.
+ */
+.analytics {
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-3: #00b894;
+  --viz-4: #f2a600;
+  --viz-muted: hsl(var(--muted-foreground) / 0.35);
+  --viz-good: #008a17;
+  --viz-bad: #dc3c3d;
+  --viz-warn: #b87400;
+  padding-bottom: 40px;
+}
+.dark .analytics {
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+  --viz-4: #d28e05;
+  --viz-good: #0aac23;
+  --viz-bad: #eb6263;
+  --viz-warn: #fbb315;
+}
+
+/* ---------- Controls ---------- */
+.vzButton {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 14px; border-radius: 8px;
+  border: 1px solid hsl(var(--border)); background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+  font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.vzButton:disabled { opacity: .5; cursor: not-allowed; }
+.vzButtonGhost { background: transparent; color: hsl(var(--foreground)); }
+.vzButtonGhost:hover { background: hsl(var(--muted)); }
+.vzIconButton { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 1px solid hsl(var(--border)); background: transparent; color: hsl(var(--foreground)); cursor: pointer; }
+.vzIconButton .spin { animation: vzSpin 1s linear infinite; }
+@keyframes vzSpin { to { transform: rotate(360deg); } }
+.vzLinkButton { border: 0; background: none; color: hsl(var(--foreground)); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.vzFilters { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 4px 0 20px; }
+.vzRangeNote { color: hsl(var(--muted-foreground)); font-size: 13px; margin-right: auto; }
+.vzSegment { display: inline-flex; padding: 3px; border-radius: 9px; background: hsl(var(--muted)); }
+.vzSegment button { height: 30px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 600; cursor: pointer; }
+.vzSegment button.active { background: hsl(var(--background)); color: hsl(var(--foreground)); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.vzSegmentSmall button { height: 26px; padding: 0 10px; font-size: 12px; }
+
+/* ---------- Layout ---------- */
+.vzBody { display: flex; flex-direction: column; gap: 16px; }
+.vzGrid { display: grid; gap: 16px; align-items: stretch; }
+.vzGrid > *, .vzBody > *, .vzKpis > * { min-width: 0; }
+.vzGrid-2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.vzGrid-1-1 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vzStack { display: flex; flex-direction: column; gap: 20px; }
+.vzCardTitle { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.vzCardHeadRow { display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vzLabel { margin-bottom: 10px; color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 600; }
+.vzMuted { color: hsl(var(--muted-foreground)); font-size: 12px; }
+.vzFootnote { margin-top: 16px; color: hsl(var(--muted-foreground)); font-size: 12px; line-height: 1.5; }
+.vzUpdated { margin-top: 0; }
+
+/* ---------- KPI tiles ---------- */
+.vzKpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.vzKpi { display: flex; flex-direction: column; gap: 6px; padding: 16px; min-height: 132px; }
+.vzKpiHead { display: flex; align-items: center; justify-content: space-between; color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 600; }
+.vzKpi strong { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; color: hsl(var(--foreground)); }
+.vzKpiSub { display: flex; align-items: center; gap: 5px; color: hsl(var(--muted-foreground)); font-size: 12px; }
+.vzKpi.isWarn .vzKpiSub { color: hsl(var(--foreground)); }
+.vzKpi.isWarn .vzKpiSub svg, .vzMini.isWarn svg, .vzAlertCard .vzCardTitle svg { color: var(--viz-warn); }
+.vzDelta { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; font-size: 12px; font-weight: 600; }
+.vzDelta.isUp { color: var(--viz-good); }
+.vzDelta.isDown { color: var(--viz-bad); }
+.vzDelta.isFlat { color: hsl(var(--muted-foreground)); }
+
+/* ---------- Charts ---------- */
+.vzChart { height: 260px; width: 100%; aspect-ratio: auto; }
+.vzChartShort { height: 220px; }
+.analytics .recharts-cartesian-grid line { stroke: hsl(var(--border)); stroke-dasharray: 0; }
+.analytics .recharts-cartesian-axis-tick text { fill: hsl(var(--muted-foreground)); font-size: 11px; }
+.vzTipRow { display: flex; justify-content: space-between; gap: 16px; width: 100%; }
+.vzTipRow span { color: hsl(var(--muted-foreground)); }
+.vzTipRow b { color: hsl(var(--foreground)); font-variant-numeric: tabular-nums; }
+
+/* ---------- Bars, meters, segments ---------- */
+.vzTrack { position: relative; display: block; height: 8px; border-radius: 4px; background: hsl(var(--muted)); overflow: hidden; }
+.vzTrack > span { position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px; border-radius: 0 4px 4px 0; }
+.vzRanked { display: flex; flex-direction: column; gap: 12px; }
+.vzRanked li { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 12px; font-size: 13px; }
+.vzRankedLabel { display: flex; flex-direction: column; color: hsl(var(--foreground)); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.vzRankedLabel small, .vzRanked b small { color: hsl(var(--muted-foreground)); font-weight: 500; font-size: 11px; }
+.vzRanked b { min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+.vzStreams { display: flex; flex-direction: column; gap: 16px; }
+.vzStreams li { display: flex; flex-direction: column; gap: 6px; }
+.vzStreamHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; }
+.vzStreamHead span { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.vzStreamHead span small { margin-left: 6px; color: hsl(var(--muted-foreground)); font-size: 11px; }
+.vzStreamHead span i { width: 10px; height: 10px; border-radius: 3px; }
+.vzStreamHead b { font-variant-numeric: tabular-nums; }
+.vzSegmented { display: flex; flex-direction: column; gap: 12px; }
+.vzSegBar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
+.vzSegBar span { min-width: 4px; }
+.vzLegend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12px; }
+.vzLegend li { display: flex; align-items: center; gap: 6px; color: hsl(var(--muted-foreground)); }
+.vzLegend li i { width: 10px; height: 10px; border-radius: 3px; }
+.vzLegend li b { color: hsl(var(--foreground)); font-variant-numeric: tabular-nums; }
+
+/* ---------- Coaches ---------- */
+.vzCoaches { display: flex; flex-direction: column; gap: 14px; }
+.vzCoaches li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: center; }
+.vzCoaches img, .vzAvatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: hsl(var(--muted)); }
+.vzAvatar { display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.vzCoaches li > div { display: flex; flex-direction: column; gap: 5px; }
+
+/* ---------- Small stats ---------- */
+.vzMiniStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.vzMiniStats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vzMiniStats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.vzMini { display: flex; flex-direction: column; gap: 3px; padding: 12px; border-radius: 10px; background: hsl(var(--muted) / .55); }
+.vzMini span { color: hsl(var(--muted-foreground)); font-size: 12px; }
+.vzMini b { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vzMini small { color: hsl(var(--muted-foreground)); font-size: 11px; line-height: 1.35; }
+
+/* ---------- Tables ---------- */
+.vzTableWrap { max-height: 360px; overflow: auto; border: 1px solid hsl(var(--border)); border-radius: 10px; }
+.vzTableTall { max-height: 440px; }
+.vzTableWrap thead th { position: sticky; top: 0; z-index: 1; background: hsl(var(--card)); }
+.vzNum { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vzPerson { display: flex; flex-direction: column; gap: 2px; }
+.vzPerson b { font-weight: 600; }
+.vzPerson span { color: hsl(var(--muted-foreground)); font-size: 12px; }
+.vzClickRow { cursor: pointer; }
+.vzPill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.vzPill i { width: 7px; height: 7px; border-radius: 50%; }
+.vzPill.isOn i { background: var(--viz-good); }
+.vzPill.isOff i { background: hsl(var(--muted-foreground)); }
+.vzMedal { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: hsl(var(--muted)); font-size: 11px; font-weight: 700; }
+.analytics code, .vzDialog code { font-size: 12px; padding: 2px 6px; border-radius: 6px; background: hsl(var(--muted)); }
+
+/* ---------- States ---------- */
+.vzEmpty { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 28px 16px; color: hsl(var(--muted-foreground)); font-size: 13px; text-align: center; }
+.vzState { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 20px; text-align: center; }
+.vzState p { color: hsl(var(--muted-foreground)); font-size: 14px; }
+.vzAlertCard { border-color: color-mix(in srgb, var(--viz-warn) 55%, transparent); }
+.vzSkeleton { min-height: 132px; background: linear-gradient(100deg, hsl(var(--muted) / .4) 40%, hsl(var(--muted) / .8) 50%, hsl(var(--muted) / .4) 60%); background-size: 200% 100%; animation: vzShimmer 1.3s linear infinite; }
+.vzSkeletonTall { min-height: 340px; }
+@keyframes vzShimmer { to { background-position: -200% 0; } }
+
+/* ---------- Drill-down dialog ---------- */
+.vzDialog { max-width: min(980px, calc(100vw - 32px)) !important; width: 100%; max-height: calc(100vh - 48px); overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.vzDialogTools { display: flex; gap: 10px; flex-wrap: wrap; }
+.vzSearch { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid hsl(var(--border)); border-radius: 8px; color: hsl(var(--muted-foreground)); }
+.vzSearch input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: hsl(var(--foreground)); font-size: 13px; }
+.vzSearch button { border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1400px) { .vzKpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) {
+  .vzGrid-2-1, .vzGrid-1-1 { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .vzKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .vzKpi { padding: 12px; min-height: 118px; }
+  .vzKpi strong { font-size: 22px; }
+  .vzMiniStats-3, .vzMiniStats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vzRangeNote { order: 3; width: 100%; }
+  .vzSegment { overflow-x: auto; max-width: 100%; }
+  .vzRanked li { grid-template-columns: minmax(90px, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+  .vzCardHeadRow { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vzSkeleton, .vzIconButton .spin { animation: none; }
+}
+.vzNumStack { align-items: flex-end; }
