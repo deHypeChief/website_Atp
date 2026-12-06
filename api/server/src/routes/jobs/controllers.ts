@@ -59,6 +59,14 @@ export const jobs = new Elysia()
                                     transactionRef: chargeResult.data.reference
                                 });
 
+                                await Transaction.create({
+                                    amount: price,
+                                    type: "Membership Renewal",
+                                    date: new Date(),
+                                    status: "Complete",
+                                    user: user._id
+                                });
+
                                 sub.membership.endDate = dayjs(today).add(
                                     BillingConfig.dues[plan]?.duration || 1,
                                     "month"
@@ -91,13 +99,8 @@ export const jobs = new Elysia()
                                     transactionRef: chargeResult.data?.reference || `AUTOFAIL-${Date.now()}`
                                 });
 
-                                await Transaction.create({
-                                    amount: price,
-                                    type: "Membership Renewal",
-                                    date: new Date(),
-                                    status: "Complete",
-                                    user: user._id
-                                })
+                                // A failed charge is not a completed payment: it stays in paymentHistory as
+                                // "failed" and is not written to the transaction log.
 
                                 await Notify.create({
                                     user: user._id,

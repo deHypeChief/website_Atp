@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect, useLocation } from '@tanstack/react-router'
 import "../assets/style/routes/adminLayout.css"
 import { Header4 } from '@/components/typography'
-import { BadgeInfo, BrainCircuit, Images, MessagesSquare, Newspaper, PanelsTopLeft, ShoppingBag } from 'lucide-react'
+import { BadgeInfo, BarChart3, BrainCircuit, Images, MessagesSquare, Newspaper, PanelsTopLeft, ShoppingBag } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useAuth } from '@/hooks/use-auth'
 import { useEffect, useRef, useState } from 'react'
@@ -26,6 +26,12 @@ function AdminLayout() {
     useEffect(() => { layoutRightRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' }) }, [pathname])
 
     const links = [
+        {
+            name: "Analytics",
+            group: "Overview",
+            link: "/dashboard",
+            icon: <BarChart3 size={20} />
+        },
         {
             name: "Community",
             group: "Engagement",
@@ -173,7 +179,7 @@ function AdminLayout() {
         }
     ]
 
-    const groupOrder = ["Engagement", "Competition", "Content", "People", "Commerce"]
+    const groupOrder = ["Overview", "Engagement", "Competition", "Content", "People", "Commerce"]
     const navGroups = groupOrder
         .map(label => ({ label, items: links.filter(link => link.group === label) }))
         .filter(group => group.items.length > 0)

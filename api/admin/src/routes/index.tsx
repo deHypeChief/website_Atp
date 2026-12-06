@@ -26,7 +26,7 @@ export const Route = createFileRoute('/')({
         const { isAuthenticated } = context.authentication;
         const auth = await isAuthenticated()
         if (auth) {
-            throw redirect({ to: '/users' });
+            throw redirect({ to: '/dashboard' });
         }
     },
     component: () => <Login />,
@@ -49,7 +49,7 @@ function Login() {
     const { mutateAsync: signAdminMutation, isPending } = useMutation({
         mutationFn: adminLogin,
         onSuccess: () => {
-            navigate({ to: "/users" })
+            navigate({ to: "/dashboard" })
         },
     })
 

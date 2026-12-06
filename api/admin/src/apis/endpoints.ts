@@ -257,3 +257,15 @@ export const updateTrainingPackage = async ({id,payload}:{id:string,payload:any}
 export const deleteTrainingPackage = async (id:string) => (await api.delete(`/billing/packages/admin/${id}`)).data;
 /** Removes the product outright. Past orders keep their own copy of it and are unaffected. */
 export const deleteStoreProduct = async (id:string) => (await api.delete(`/store/admin/products/${id}/permanent`)).data;
+
+// Admin analytics for a date range (ISO strings). Previous-period comparison comes back too.
+export async function getAnalytics({ from, to }: { from: string; to: string }) {
+	const response = await api.get('/admin/analytics', { params: { from, to } });
+	return response.data;
+}
+
+// Everyone registered for one tournament, for the drill-down and CSV export.
+export async function getTournamentRegistrants(id: string) {
+	const response = await api.get(`/admin/analytics/tournaments/${id}`);
+	return response.data;
+}
