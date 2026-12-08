@@ -269,3 +269,9 @@ export async function getTournamentRegistrants(id: string) {
 	const response = await api.get(`/admin/analytics/tournaments/${id}`);
 	return response.data;
 }
+
+// Everything one user has signed up for: tournaments (paid entries), membership, training, coach, payments.
+export const getUserOverview = async (id: string) => {
+	const response = await api.get(`/admin/users/${id}/overview`);
+	return response.data;
+};
