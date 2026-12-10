@@ -7,3 +7,9 @@
 
 .playerNextEvent{display:grid;grid-template-columns:62px minmax(0,1fr) auto 24px;align-items:center;gap:15px;padding:16px 0;border-top:1px solid var(--atp-line);color:var(--atp-navy);text-decoration:none;transition:padding .18s ease,background .18s ease}.playerNextEvent:hover,.playerNextEvent:focus-visible{padding-left:10px;background:var(--atp-mist);outline:none}.playerNextEvent small{font-size:.55rem;text-transform:uppercase;letter-spacing:.08em;color:var(--atp-muted)}.playerNextEvent h3{font-size:.9rem;margin-top:4px}.playerEventStatus{display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #9cb7c8;color:#41647b;font-size:.5rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}.playerEventStatus svg{font-size:.9rem}.playerNextEvent.isPaid .playerEventStatus{border-color:#9be229;background:#e9fbd1;color:#315706}
 @media(max-width:680px){.playerNextEvent{grid-template-columns:54px minmax(0,1fr) 22px}.playerEventStatus{grid-column:2;justify-self:start}.playerNextEvent>svg:last-child{grid-column:3;grid-row:1/3}}
+/* Side menu: scroll on its own when it's taller than the window (laptops ~650px tall cut off Sign out),
+   and tighten spacing on short screens so it usually fits without scrolling. */
+.dashV2>aside{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#29445a transparent}
+.dashV2>aside>*{flex-shrink:0}
+.dashV2>aside::-webkit-scrollbar{width:6px}.dashV2>aside::-webkit-scrollbar-thumb{background:#29445a;border-radius:6px}
+@media(max-height:780px){.dashV2>aside{padding:20px 18px 14px}.dashLogo{margin-bottom:18px}.dashV2 aside nav a,.dashAsideBottom a,.dashAsideBottom button{min-height:38px}.dashAsideBottom{padding-top:8px}.dashAsideBottom .dashPlayer{padding-top:10px;margin-top:6px}}
