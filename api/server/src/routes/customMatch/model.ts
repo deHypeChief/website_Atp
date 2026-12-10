@@ -1,4 +1,4 @@
-import { Schema, model, Document } from 'mongoose';
+import { Schema, model, Document, Types } from 'mongoose';
 
 // Base participant interface
 interface IParticipant {
@@ -16,6 +16,9 @@ interface ICustomMatch {
     // public fixtures ticker, so a fixture without them still saves but reads as "TBC".
     scheduledAt?: Date;
     venue?: string;
+    // Set when the match is part of a tournament (e.g. a quarter-final); empty for a friendly.
+    tournament?: Types.ObjectId | null;
+    round?: string;
 }
 
 // Extending with Mongoose timestamps
@@ -49,6 +52,8 @@ const CustomMatchSchema = new Schema<ICustomMatchDocument>(
         },
         scheduledAt: { type: Date },
         venue: { type: String, trim: true, default: '' },
+        tournament: { type: Schema.Types.ObjectId, ref: 'Tournament', default: null, index: true },
+        round: { type: String, trim: true, default: '' },
         participants: {
             type: [ParticipantSchema],
             validate: [

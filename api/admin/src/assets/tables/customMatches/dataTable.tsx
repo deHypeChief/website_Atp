@@ -34,7 +34,7 @@ import { useToast } from "@/hooks/use-toast"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import api from "@/lib/axios"
-import { getUsers, updateMatchCustom } from "@/apis/endpoints"
+import { getMatchTournaments, getUsers, updateMatchCustom } from "@/apis/endpoints"
 import { useQuery } from "@tanstack/react-query"
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -57,6 +57,7 @@ export function CustomMatchesTab<TData, TValue>({
     const [sorting, setSorting] = useState<SortingState>([])
 
     const users = useQuery({ queryKey: ['user'], queryFn: getUsers })
+    const tours = useQuery({ queryKey: ['matchTournaments'], queryFn: getMatchTournaments })
 
 
     const table = useReactTable({
@@ -83,6 +84,14 @@ export function CustomMatchesTab<TData, TValue>({
     // A friendly is normally arranged before it is played, so "active" is the default.
     // Winners and scores are only required once it is moved to "completed".
     const [status, setStatus] = useState("active");
+    // "" = a friendly; otherwise the tournament this match is part of, and its round.
+    const [tournamentId, setTournamentId] = useState("");
+    const [round, setRound] = useState("");
+    const chosenTour = tours.data?.tournaments.find(t => t.id === tournamentId);
+    // A tournament match is only open to players who paid to enter that tournament.
+    const playerOptions: Array<{ _id: string, label: string }> = chosenTour
+        ? chosenTour.entrants.map(p => ({ _id: p._id, label: p.name || p.username }))
+        : (users.data || []).map((u: any) => ({ _id: u._id, label: u.username }));
     // Both go out in the notification, so players know when and where to turn up.
     const [scheduledAt, setScheduledAt] = useState("");
     const [venue, setVenue] = useState("");
@@ -121,7 +130,7 @@ export function CustomMatchesTab<TData, TValue>({
     const queryClient = useQueryClient();
     const handleSubmit = async () => {
         try {
-            await api.post("/matchCustom/create", { status, matchType, participants, scheduledAt, venue })
+            await api.post("/matchCustom/create", { status, matchType, participants, scheduledAt, venue, tournament: tournamentId || null, round: tournamentId ? round : "" })
 
             setOpen(false);
             setParticipants([{
@@ -131,6 +140,8 @@ export function CustomMatchesTab<TData, TValue>({
             }]);
             setScheduledAt("");
             setVenue("");
+            setTournamentId("");
+            setRound("");
             queryClient.invalidateQueries({ queryKey: ['customMatches'] });
             toast({
                 variant: "default",
@@ -212,11 +223,35 @@ export function CustomMatchesTab<TData, TValue>({
 
                     <DialogContent className="max-w-md max-h-[90vh] p-8 overflow-hidden">
                         <DialogHeader>
-                            <DialogTitle>Create Friendly Match</DialogTitle>
+                            <DialogTitle>New match</DialogTitle>
                         </DialogHeader>
 
                         {/* Scrollable Body */}
                         <div className="space-y-4 overflow-y-auto max-h-[70vh] pr-1">
+                            {/* Friendly, or a match inside a tournament. Every completed match counts on the leaderboard. */}
+                            <div className="grid gap-3 rounded-lg border p-3">
+                                <label className="grid gap-1.5 text-sm">
+                                    Competition
+                                    <Select value={tournamentId || "friendly"} onValueChange={val => { setTournamentId(val === "friendly" ? "" : val); setRound(""); setParticipants([{ userId: "", winner: false, score: undefined }]) }}>
+                                        <SelectTrigger><SelectValue placeholder="Friendly or tournament" /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="friendly">Friendly match</SelectItem>
+                                            {tours.data?.tournaments.map(t => <SelectItem key={t.id} value={t.id}>{t.name}{t.date ? ` · ${new Date(t.date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </label>
+                                {tournamentId && <label className="grid gap-1.5 text-sm">
+                                    Round
+                                    <Select value={round} onValueChange={setRound}>
+                                        <SelectTrigger><SelectValue placeholder="Select round" /></SelectTrigger>
+                                        <SelectContent>{tours.data?.rounds.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                </label>}
+                                {tournamentId && <p className="text-xs text-muted-foreground">
+                                    {chosenTour?.entrants.length ? `Only the ${chosenTour.entrants.length} players who paid to enter this tournament can be picked.` : "Nobody has registered for this tournament yet."}
+                                </p>}
+                            </div>
+
                             {/* Match Type */}
                             <Select
                                 value={matchType}
@@ -276,13 +311,13 @@ export function CustomMatchesTab<TData, TValue>({
                                                 <SelectValue placeholder={`Select player ${index + 1}`} />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {users.data?.map((user) => (
+                                                {playerOptions.map((player) => (
                                                     <SelectItem
-                                                        key={user._id}
-                                                        value={user._id}
-                                                        disabled={participants.some((pt, i) => pt.userId === user._id && i !== index)}
+                                                        key={player._id}
+                                                        value={player._id}
+                                                        disabled={participants.some((pt, i) => pt.userId === player._id && i !== index)}
                                                     >
-                                                        {user.username}
+                                                        {player.label}
                                                     </SelectItem>
                                                 ))}
                                             </SelectContent>
@@ -327,8 +362,8 @@ export function CustomMatchesTab<TData, TValue>({
                                 )}
                             </div>
 
-                            <Button className="w-full mt-4" onClick={handleSubmit}>
-                                Submit
+                            <Button className="w-full mt-4" onClick={handleSubmit} disabled={Boolean(tournamentId) && !round}>
+                                {tournamentId && !round ? "Choose the round first" : "Save match"}
                             </Button>
                         </div>
                     </DialogContent>
@@ -400,6 +435,10 @@ export function CustomMatchesTab<TData, TValue>({
                                 <div>
                                     <span className="text-muted-foreground">Match ID</span>
                                     <p className="font-mono text-xs text-primary">{(selectedMatch as any).matchId}</p>
+                                </div>
+                                <div className="col-span-2">
+                                    <span className="text-muted-foreground">Competition</span>
+                                    <p className="font-semibold">{(selectedMatch as any).tournament ? `${(selectedMatch as any).round} · ${(selectedMatch as any).tournament.name}` : "Friendly match"}</p>
                                 </div>
                                 <div>
                                     <span className="text-muted-foreground">Match Type</span>
@@ -475,7 +514,7 @@ export function CustomMatchesTab<TData, TValue>({
                                                 await deleteMatchCustom((selectedMatch as any).matchId)
                                                 queryClient.invalidateQueries({ queryKey: ['customMatches'] })
                                                 setViewOpen(false)
-                                                toast({ title: "Match deleted", description: "Its points are off the leaderboard." })
+                                                toast({ title: "Match deleted", description: "Its result is off the leaderboard." })
                                             } catch (err: any) {
                                                 toast({ variant: "destructive", title: "Couldn't delete the match", description: err.response?.data?.message || err.message })
                                             } finally {

@@ -2,6 +2,8 @@ import Elysia from "elysia";
 import mongoose from "mongoose";
 import { CustomMatch } from "../model";
 import User from "../../user/model";
+import Tournament from "../../tournament/model";
+import Match from "../../match/model";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
 import { sendNotifications } from "../../notifications/service";
 import { atpEmail, sendAtpMail } from "../../../middleware/sendMail";
@@ -74,7 +76,7 @@ const notifyParticipants = async (
                 content: `
               <p>Hi ${nameById.get(userId)},</p>
               <p>${body}</p>
-              <p>Your fixtures are on your ATP dashboard under <strong>Friendly matches</strong>.</p>
+              <p>Your fixtures are on your ATP dashboard under <strong>Matches</strong>.</p>
               <p>The ATP Team</p>
             `,
             }),
@@ -113,13 +115,43 @@ const validateMatch = (
     return null;
 };
 
+/** Rounds an admin can file a tournament match under. */
+export const ROUNDS = ["Group stage", "Round 1", "Round 2", "Round 3", "Round of 16", "Quarter-final", "Semi-final", "Third-place play-off", "Final"];
+
+type Competition = { tournament: mongoose.Types.ObjectId | null; round: string; name: string };
+
+/**
+ * Works out whether a match is a friendly or part of a tournament, and checks a tournament
+ * match makes sense: a real tournament, a known round, and only players who paid to enter it.
+ */
+const resolveCompetition = async (tournamentId: unknown, round: unknown, participantIds: string[]): Promise<Competition | { error: string }> => {
+    if (!tournamentId) return { tournament: null, round: "", name: "" };
+    if (!mongoose.isValidObjectId(tournamentId)) return { error: "Choose a valid tournament" };
+    const tour = await Tournament.findById(tournamentId).select("name").lean();
+    if (!tour) return { error: "That tournament no longer exists" };
+    const roundName = String(round || "").trim();
+    if (!ROUNDS.includes(roundName)) return { error: "Choose the round this match belongs to" };
+    const entrants = new Set((await Match.distinct("user", { tournament: tour._id })).map(String));
+    const outsiders = participantIds.filter(id => !entrants.has(String(id)));
+    if (outsiders.length) {
+        const names = await User.find({ _id: { $in: outsiders.filter(id => mongoose.isValidObjectId(id)) } }).select("fullName username").lean();
+        const list = names.map(n => n.fullName || n.username).join(", ") || "A player";
+        return { error: `${list} ${outsiders.length === 1 ? "isn't" : "aren't"} registered for ${tour.name}` };
+    }
+    return { tournament: tour._id as mongoose.Types.ObjectId, round: roundName, name: String(tour.name || "the tournament") };
+};
+
+/** How a match is described to players: "Quarter-final at ATP December Open" or "1v1 friendly". */
+const describe = (c: Competition, matchType: string) => c.tournament ? `${c.round} match at ${c.name}` : `${matchType} friendly`;
+const kind = (c: Competition) => c.tournament ? "tournament match" : "friendly match";
+
 const adminMatchCreate = new Elysia()
     .use(isAdmin_Authenticated)
     .post("/matchCustom/create", async ({ set, body }) => {
         try {
-            const { status, matchType, participants, scheduledAt, venue } = body as {
+            const { status, matchType, participants, scheduledAt, venue, tournament, round } = body as {
                 status: string; matchType: string; participants: Array<{ userId: string; winner?: boolean; score?: number }>;
-                scheduledAt?: string; venue?: string;
+                scheduledAt?: string; venue?: string; tournament?: string | null; round?: string;
             };
 
             const invalid = validateMatch(status, matchType, participants || []);
@@ -134,16 +166,22 @@ const adminMatchCreate = new Elysia()
                 return { error: "That date and time could not be read" };
             }
 
-            const match = new CustomMatch({ status, matchType, participants, scheduledAt: when, venue: venue?.trim() || "" });
+            const comp = await resolveCompetition(tournament, round, participants.map(participant => participant.userId));
+            if ("error" in comp) {
+                set.status = 400;
+                return { error: comp.error };
+            }
+
+            const match = new CustomMatch({ status, matchType, participants, scheduledAt: when, venue: venue?.trim() || "", tournament: comp.tournament, round: comp.round });
             await match.save();
 
             // Draft matches are not assignments yet — only tell players once the match is live.
             if (status !== "draft") {
                 await notifyParticipants(participants.map(participant => participant.userId), {
-                    title: status === "completed" ? "Your friendly match result is in" : "You have a new friendly match",
+                    title: status === "completed" ? `Your ${kind(comp)} result is in` : `You have a new ${kind(comp)}`,
                     message: opponents => status === "completed"
-                        ? `Your ${matchType} friendly match has been scored.${opponents}${venueLine(venue)}`
-                        : `You have been matched for a ${matchType} friendly.${opponents}${whenLine(when)}${venueLine(venue)}`,
+                        ? `Your ${describe(comp, matchType)} has been scored.${opponents}${venueLine(venue)}`
+                        : `You have been drawn for a ${describe(comp, matchType)}.${opponents}${whenLine(when)}${venueLine(venue)}`,
                 });
             }
 
@@ -166,7 +204,7 @@ const adminMatchCreate = new Elysia()
 
             const payload = body as {
                 status?: string; matchType?: string; participants?: Array<{ userId: string; winner?: boolean; score?: number }>;
-                scheduledAt?: string; venue?: string;
+                scheduledAt?: string; venue?: string; tournament?: string | null; round?: string;
             };
             const status = payload.status ?? existing.status;
             const matchType = payload.matchType ?? existing.matchType;
@@ -187,6 +225,17 @@ const adminMatchCreate = new Elysia()
             }
             const venue = payload.venue === undefined ? existing.venue : payload.venue.trim();
 
+            // Leaving tournament/round out keeps what the match already had; an empty tournament makes it a friendly.
+            const comp = await resolveCompetition(
+                payload.tournament === undefined ? existing.tournament : payload.tournament,
+                payload.round === undefined ? existing.round : payload.round,
+                participants.map(participant => participant.userId),
+            );
+            if ("error" in comp) {
+                set.status = 400;
+                return { error: comp.error };
+            }
+
             const becameFinal = existing.status !== "completed" && status === "completed";
             // A draft is not an assignment, so publishing one is the players' first word of
             // it — the same notification they would have had if it were never a draft.
@@ -197,23 +246,23 @@ const adminMatchCreate = new Elysia()
                 String(existing.scheduledAt ?? "") !== String(when ?? "") || (existing.venue ?? "") !== (venue ?? "")
             );
 
-            existing.set({ status, matchType, participants, scheduledAt: when, venue });
+            existing.set({ status, matchType, participants, scheduledAt: when, venue, tournament: comp.tournament, round: comp.round });
             await existing.save();
 
             if (becameFinal) {
                 await notifyParticipants(participants.map(participant => participant.userId), {
-                    title: "Your friendly match result is in",
-                    message: opponents => `Your ${matchType} friendly match has been scored.${opponents}${venueLine(venue)}`,
+                    title: `Your ${kind(comp)} result is in`,
+                    message: opponents => `Your ${describe(comp, matchType)} has been scored.${opponents}${venueLine(venue)}`,
                 });
             } else if (becamePublic) {
                 await notifyParticipants(participants.map(participant => participant.userId), {
-                    title: "You have a new friendly match",
-                    message: opponents => `You have been matched for a ${matchType} friendly.${opponents}${whenLine(when)}${venueLine(venue)}`,
+                    title: `You have a new ${kind(comp)}`,
+                    message: opponents => `You have been drawn for a ${describe(comp, matchType)}.${opponents}${whenLine(when)}${venueLine(venue)}`,
                 });
             } else if (rescheduled) {
                 await notifyParticipants(participants.map(participant => participant.userId), {
-                    title: "Your friendly match has moved",
-                    message: opponents => `Your ${matchType} friendly has been rescheduled.${opponents}${whenLine(when)}${venueLine(venue)}`,
+                    title: `Your ${kind(comp)} has moved`,
+                    message: opponents => `Your ${describe(comp, matchType)} has been rescheduled.${opponents}${whenLine(when)}${venueLine(venue)}`,
                 });
             }
 
@@ -238,10 +287,26 @@ const adminMatchCreate = new Elysia()
         }
         return { message: "Match deleted", matchId: id };
     })
+    // Tournaments an admin can file a match under, each with the players who paid to enter it.
+    .get("/matchCustom/tournaments", async () => {
+        const tours = await Tournament.find().select("name date").sort({ date: -1 }).lean();
+        const entries = await Match.find({ tournament: { $in: tours.map(t => t._id) } }).select("tournament user").populate("user", "fullName username").lean();
+        const byTour = new Map<string, Array<{ _id: string; name: string; username: string }>>();
+        for (const entry of entries as any[]) {
+            if (!entry.user) continue;
+            const list = byTour.get(String(entry.tournament)) || [];
+            if (!list.some(p => p._id === String(entry.user._id))) list.push({ _id: String(entry.user._id), name: entry.user.fullName || entry.user.username, username: entry.user.username });
+            byTour.set(String(entry.tournament), list);
+        }
+        return {
+            rounds: ROUNDS,
+            tournaments: tours.map(t => ({ id: String(t._id), name: t.name, date: t.date, entrants: (byTour.get(String(t._id)) || []).sort((a, b) => a.name.localeCompare(b.name)) })),
+        };
+    })
     .get("/matchCustom/all", async ({ set }) => {
         try {
             // Get all matches, most recent first
-            const matchesRaw = await CustomMatch.find().lean().sort({ createdAt: -1 });
+            const matchesRaw = await CustomMatch.find().populate("tournament", "name").lean().sort({ createdAt: -1 });
 
             // Step 1: Collect all userIds from all participants
             const allParticipantIds = [
@@ -276,6 +341,8 @@ const adminMatchCreate = new Elysia()
                 return {
                     matchId: match._id.toString(),
                     status: match.status,
+                    tournament: match.tournament ? { id: String((match.tournament as any)._id), name: (match.tournament as any).name || "Tournament" } : null,
+                    round: match.round || "",
                     matchType: match.matchType,
                     scheduledAt: match.scheduledAt ?? null,
                     venue: match.venue || "",

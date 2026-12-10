@@ -15,7 +15,7 @@ const userCMatches = new Elysia()
             // matches only, which is what a win rate means.
             const fixtures = await CustomMatch.find({ "participants.userId": userId })
                 .sort({ updatedAt: -1 })
-                .lean();
+                .populate("tournament", "name").lean();
 
             // Draft matches are not assignments yet; the player should not see them.
             const visible = fixtures.filter(fixture => fixture.status !== "draft");
@@ -83,6 +83,8 @@ const userCMatches = new Elysia()
                     matchId: fixture._id.toString(),
                     status: fixture.status,
                     matchType: fixture.matchType,
+                    // "Quarter-final · ATP December Open" for a tournament match; null for a friendly.
+                    competition: (fixture as any).tournament ? `${(fixture as any).round || "Match"} · ${(fixture as any).tournament?.name || "Tournament"}` : null,
                     createdAt: fixture.createdAt,
                     updatedAt: fixture.updatedAt,
                     participants,

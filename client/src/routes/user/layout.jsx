@@ -17,7 +17,7 @@ const nav = [
   { label: "Community", to: "/u/community", icon: "solar:chat-round-dots-linear" },
   { label: "My coach", to: "/u/coach", icon: "solar:user-heart-rounded-linear" },
   { label: "Tournaments", to: "/u/tournaments", icon: "solar:cup-star-linear" },
-  { label: "Friendly matches", to: "/u/matches", icon: "solar:tennis-2-linear" },
+  { label: "Matches", to: "/u/matches", icon: "solar:tennis-2-linear" },
   { label: "Tickets", to: "/u/tickets", icon: "solar:ticket-linear" },
   // Order history lives on the ATP ROYALE storefront, so this leaves the dashboard.
   { label: "Orders", shop: "/orders", icon: "solar:bag-3-linear", external: true },

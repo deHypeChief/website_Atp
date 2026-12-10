@@ -29,6 +29,7 @@ function FixtureMatch({ fixture }) {
   return (
     <article className={`liveTickerMatch liveTickerFriendly ${fixture.played ? "played" : "scheduled"}`}>
       <small>
+        {fixture.competition && <><b>{fixture.competition}</b> <span>·</span> </>}
         <b>{fixture.day}</b>
         {fixture.time && <> <span>·</span> {fixture.time}</>}
         {fixture.venue && <> <span>·</span> {fixture.venue}</>}

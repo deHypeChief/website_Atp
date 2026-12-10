@@ -43,7 +43,7 @@ const publicFixtures = new Elysia()
                     { scheduledAt: { $gte: historyFrom } },
                     { scheduledAt: { $in: [null, undefined] }, updatedAt: { $gte: historyFrom } },
                 ],
-            }).sort({ scheduledAt: -1, updatedAt: -1 }).limit(40).lean();
+            }).sort({ scheduledAt: -1, updatedAt: -1 }).limit(40).populate("tournament", "name").lean();
 
             const playerIds = [...new Set(fixtures.flatMap(fixture => fixture.participants.map(p => p.userId)))];
             const players = await User.find({ _id: { $in: playerIds.filter(id => mongoose.isValidObjectId(id)) } })
@@ -66,6 +66,8 @@ const publicFixtures = new Elysia()
                     id: fixture._id.toString(),
                     status: fixture.status,
                     matchType: fixture.matchType,
+                    // "Quarter-final · ATP December Open" for a tournament match; null for a friendly.
+                    competition: (fixture as any).tournament ? `${(fixture as any).round || "Match"} · ${(fixture as any).tournament?.name || "Tournament"}` : null,
                     venue: fixture.venue || "",
                     scheduledAt: when,
                     day: dayLabel(when, today),
