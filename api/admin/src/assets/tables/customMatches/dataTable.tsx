@@ -503,7 +503,7 @@ export function CustomMatchesTab<TData, TValue>({
 
                             {!confirmDelete
                                 ? <Button variant="ghost" className="w-full text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400" onClick={() => setConfirmDelete(true)}>Delete match</Button>
-                                : <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm">
+                                : <div ref={el => el?.scrollIntoView({ block: "nearest", behavior: "smooth" })} className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm">
                                     <p className="font-semibold">Delete this match for good?</p>
                                     <p className="mt-1 text-muted-foreground">Its result and any points it gave players come off the leaderboard. This can't be undone.</p>
                                     <div className="mt-3 flex gap-2">
