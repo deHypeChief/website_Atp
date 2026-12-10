@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 import type { ReactNode } from "react"
 import { AtSign, CalendarDays, CreditCard, Dumbbell, Mail, MapPin, Medal, Phone, Ticket, Trophy, UserRound, Users } from "lucide-react"
-import { getUserOverview } from "@/apis/endpoints"
+import { getUserOverview, updateUserLevel } from "@/apis/endpoints"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Users as UserRow } from "./colums"
 
@@ -57,6 +58,43 @@ function Field({ icon, label, value }: { icon: ReactNode, label: string, value: 
   </div>
 }
 
+const LEVELS: Array<[string, string]> = [
+  ["kids amatuer", "Junior foundation"], ["kids mid-level", "Junior developing"], ["kids professional", "Junior performance"],
+  ["adult amatuer", "Adult foundation"], ["adult mid-level", "Adult developing"], ["adult professional", "Adult performance"],
+]
+const levelName = (v?: string) => LEVELS.find(([value]) => value === v)?.[1] || cap(v) || "Not specified"
+
+// Playing level with an in-place editor, for players who picked the wrong level at sign-up.
+function LevelField({ userId, level }: { userId: string, level?: string }) {
+  const qc = useQueryClient()
+  const [current, setCurrent] = useState(level || "")
+  const [draft, setDraft] = useState(level || "")
+  const [editing, setEditing] = useState(false)
+  const save = useMutation({
+    mutationFn: () => updateUserLevel(userId, draft),
+    onSuccess: res => { setCurrent(res.level); setEditing(false); qc.invalidateQueries({ queryKey: ["user"] }); qc.invalidateQueries({ queryKey: ["userOverview", userId] }) },
+  })
+  return <div className="flex min-w-0 items-start gap-3 rounded-lg border bg-muted/25 p-3">
+    <span className="mt-0.5 text-[#2d719f] [&>svg]:h-4 [&>svg]:w-4"><Trophy /></span>
+    <div className="min-w-0 flex-1">
+      <p className="text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">Playing level</p>
+      {!editing
+        ? <div className="mt-0.5 flex items-center justify-between gap-2"><p className="text-sm font-semibold">{levelName(current)}</p><button type="button" className="text-xs font-bold text-[#2d719f] underline underline-offset-2" onClick={() => { setDraft(current); setEditing(true) }}>Change</button></div>
+        : <div className="mt-1.5 space-y-2">
+            <select aria-label="Playing level" className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" value={draft} onChange={e => setDraft(e.target.value)}>
+              <option value="" disabled>Select level</option>
+              {LEVELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <div className="flex gap-2">
+              <button type="button" disabled={!draft || draft === current || save.isPending} className="rounded-md bg-[#2d719f] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50" onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save"}</button>
+              <button type="button" className="rounded-md border px-3 py-1.5 text-xs font-bold" onClick={() => setEditing(false)}>Cancel</button>
+            </div>
+            {save.isError && <p className="text-xs text-red-600 dark:text-red-400">Couldn't save the level. Try again.</p>}
+          </div>}
+    </div>
+  </div>
+}
+
 export function UserDetails({ user }: { user: UserRow }) {
   const q = useQuery({ queryKey: ["userOverview", user._id], queryFn: () => getUserOverview(user._id), staleTime: 30_000 })
   const d = q.data
@@ -66,7 +104,7 @@ export function UserDetails({ user }: { user: UserRow }) {
       <Field icon={<Mail />} label="Email address" value={user.email || "Not provided"} />
       <Field icon={<Phone />} label="Phone number" value={user.phoneNumber || "Not provided"} />
       <Field icon={<AtSign />} label="Username" value={user.username ? `@${user.username}` : "Not provided"} />
-      <Field icon={<Trophy />} label="Playing level" value={cap(user.level) || "Not specified"} />
+      <LevelField userId={user._id} level={user.level} />
     </div>
 
     {q.isLoading && <div className="space-y-3 border-t pt-5"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /><Skeleton className="h-28 w-full" /></div>}

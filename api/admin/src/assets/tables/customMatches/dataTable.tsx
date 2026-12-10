@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { DataTablePagination } from "../components/pageination"
 import { useState } from "react"
+import { deleteMatchCustom } from "@/apis/endpoints"
 import "../../style/tables.css"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -95,6 +96,9 @@ export function CustomMatchesTab<TData, TValue>({
     const [scoreDraft, setScoreDraft] = useState<Array<{ userId: string; username: string; winner: boolean; score: number | undefined }>>([])
     const [scoreStatus, setScoreStatus] = useState("completed")
     const [saving, setSaving] = useState(false)
+    // Two-step delete: the first click asks, the second removes the match for good.
+    const [confirmDelete, setConfirmDelete] = useState(false)
+    const [deleting, setDeleting] = useState(false)
 
 
 
@@ -384,7 +388,7 @@ export function CustomMatchesTab<TData, TValue>({
             </div>
 
             {/* Table Pagination */}
-            <Dialog open={viewOpen} onOpenChange={setViewOpen}>
+            <Dialog open={viewOpen} onOpenChange={o => { setViewOpen(o); setConfirmDelete(false) }}>
                 <DialogContent className="max-w-lg p-6">
                     <DialogHeader>
                         <DialogTitle className="text-xl font-bold">📝 Match Details</DialogTitle>
@@ -457,6 +461,29 @@ export function CustomMatchesTab<TData, TValue>({
                             <Button className="w-full" onClick={() => openScoreEditor(selectedMatch)}>
                                 {(selectedMatch as any).status === "completed" ? "Edit result" : "Record result"}
                             </Button>
+
+                            {!confirmDelete
+                                ? <Button variant="ghost" className="w-full text-red-600 hover:bg-red-500/10 hover:text-red-700 dark:text-red-400" onClick={() => setConfirmDelete(true)}>Delete match</Button>
+                                : <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm">
+                                    <p className="font-semibold">Delete this match for good?</p>
+                                    <p className="mt-1 text-muted-foreground">Its result and any points it gave players come off the leaderboard. This can't be undone.</p>
+                                    <div className="mt-3 flex gap-2">
+                                        <Button variant="outline" className="flex-1" disabled={deleting} onClick={() => setConfirmDelete(false)}>Keep it</Button>
+                                        <Button variant="destructive" className="flex-1" disabled={deleting} onClick={async () => {
+                                            setDeleting(true)
+                                            try {
+                                                await deleteMatchCustom((selectedMatch as any).matchId)
+                                                queryClient.invalidateQueries({ queryKey: ['customMatches'] })
+                                                setViewOpen(false)
+                                                toast({ title: "Match deleted", description: "Its points are off the leaderboard." })
+                                            } catch (err: any) {
+                                                toast({ variant: "destructive", title: "Couldn't delete the match", description: err.response?.data?.message || err.message })
+                                            } finally {
+                                                setDeleting(false); setConfirmDelete(false)
+                                            }
+                                        }}>{deleting ? "Deleting…" : "Yes, delete"}</Button>
+                                    </div>
+                                </div>}
                         </div>
                     )}
                 </DialogContent>

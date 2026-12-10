@@ -275,3 +275,9 @@ export const getUserOverview = async (id: string) => {
 	const response = await api.get(`/admin/users/${id}/overview`);
 	return response.data;
 };
+
+// Removes a friendly match (e.g. a demo); its points leave the leaderboard with it.
+export const deleteMatchCustom = async (id: string) => (await api.delete(`/matchCustom/${id}`)).data;
+
+// Changes a player's playing level.
+export const updateUserLevel = async (id: string, level: string) => (await api.patch(`/admin/users/${id}/level`, { level })).data;

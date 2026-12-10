@@ -11,6 +11,9 @@ import StoreOrder from "../../store/order.model";
 import { parseNaira, referenceStream } from "./analytics";
 import { planState } from "../../../lib/planState";
 
+// The playing levels players pick from at sign-up (values kept exactly as stored).
+export const PLAYING_LEVELS = ["kids amatuer", "kids mid-level", "kids professional", "adult amatuer", "adult mid-level", "adult professional"];
+
 /*
  * Admin: everything one user has signed up for, in one read.
  *
@@ -25,6 +28,25 @@ import { planState } from "../../../lib/planState";
 
 const userDetails = new Elysia()
     .use(isAdmin_Authenticated)
+    // Change a player's playing level (e.g. they picked the wrong one at sign-up). Only the
+    // level field is written.
+    .patch("/users/:id/level", async ({ params, body, set }) => {
+        const level = String((body as any)?.level || "");
+        if (!mongoose.isValidObjectId(params.id)) {
+            set.status = 400;
+            return { message: "Invalid user id" };
+        }
+        if (!PLAYING_LEVELS.includes(level)) {
+            set.status = 400;
+            return { message: "Choose one of the playing levels" };
+        }
+        const user = await User.findByIdAndUpdate(params.id, { $set: { level } }, { new: true }).select("_id level").lean();
+        if (!user) {
+            set.status = 404;
+            return { message: "User not found" };
+        }
+        return { message: "Playing level updated", level: user.level };
+    })
     .get("/users/:id/overview", async ({ params, set }) => {
         if (!mongoose.isValidObjectId(params.id)) {
             set.status = 400;

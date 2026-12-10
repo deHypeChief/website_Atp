@@ -57,10 +57,17 @@ const rankings = new Elysia()
         return created;
       };
 
-      // Tournament entries. Every paid entry is a game played; a medal is a win.
-      const tournamentEntries = await Match.find().select("user medal _id").lean();
+      // Tournament entries only count once that tournament's results are in, i.e. its medals have
+      // been awarded. Before that, a paid registration is not a game played, and certainly not a
+      // loss. Once results are in, every entry is a game played and a medal is a win.
+      const tournamentEntries = await Match.find().select("user medal won tournament _id").lean();
+      const decided = new Set(
+        tournamentEntries
+          .filter(entry => entry.won || MEDAL_POINTS[entry.medal as string])
+          .map(entry => String(entry.tournament)),
+      );
       for (const entry of tournamentEntries) {
-        if (!entry.user) continue;
+        if (!entry.user || !decided.has(String(entry.tournament))) continue;
         const row = rowFor(entry.user.toString());
         row.gamesPlayed += 1;
         const medalPoints = MEDAL_POINTS[entry.medal as string];
@@ -97,7 +104,8 @@ const rankings = new Elysia()
 
       const standings = [...rows.values()]
         // A row can outlive its user (deleted account); those are dropped rather than shown blank.
-        .filter(row => playerById.has(row.userId))
+        // Nobody is ranked before they have actually played.
+        .filter(row => playerById.has(row.userId) && row.gamesPlayed > 0)
         .map(row => {
           const losses = Math.max(0, row.gamesPlayed - row.wins);
           return {

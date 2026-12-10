@@ -224,6 +224,20 @@ const adminMatchCreate = new Elysia()
             return { error: "Error while updating custom match" };
         }
     })
+    // Removes a friendly match for good, e.g. a demo or one entered by mistake. Its points
+    // leave the leaderboard with it, since standings are worked out from the matches on file.
+    .delete("/matchCustom/:id", async ({ set, params: { id } }) => {
+        if (!mongoose.isValidObjectId(id)) {
+            set.status = 400;
+            return { message: "Invalid match id" };
+        }
+        const removed = await CustomMatch.findByIdAndDelete(id).lean();
+        if (!removed) {
+            set.status = 404;
+            return { message: "Match not found" };
+        }
+        return { message: "Match deleted", matchId: id };
+    })
     .get("/matchCustom/all", async ({ set }) => {
         try {
             // Get all matches, most recent first
