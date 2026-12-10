@@ -11,17 +11,69 @@ function AuthShell({ mode, children }) {
   return <main className="authV3"><section><Link className="authBack" to="/"><Icon icon="solar:arrow-left-linear" /> ATP website</Link><div><p>ATP PLAYER ACCOUNT</p><h1>{mode === "login" ? "Welcome back." : "Join the club."}</h1><span>{mode === "login" ? "Your training, tournaments and tennis community are waiting." : "Create your player profile and put everything ATP in one place."}</span>{children}</div></section><aside><img src={heroImage} alt="Professional tennis player" /><span /><div><small>PLAY · TRAIN · BELONG</small><h2>Own your next point.</h2></div></aside></main>;
 }
 
+// Forms check themselves (noValidate) instead of relying on the browser's pop-up bubbles: the in-app
+// browsers in Instagram, WhatsApp and Facebook often show no bubble at all, so a missing or badly
+// formatted field made the button look dead. Every problem is now written under its field.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const USERNAME = /^[a-z0-9._]{3,30}$/;
+
+function Field({ label, error, children }) {
+  return <label className={error ? "hasError" : undefined}>{label}{children}{error && <small className="fieldError" role="alert">{error}</small>}</label>;
+}
+
+function networkMessage(err, fallback) {
+  if (!err.response) return "We couldn't reach the ATP server. Check your connection and try again.";
+  const data = err.response.data;
+  return (typeof data === "string" && data) || data?.message || fallback;
+}
+
+function focusFirstError(form, errors) {
+  const first = Object.keys(errors)[0];
+  const el = first && form.elements.namedItem(first);
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus({ preventScroll: true }); }
+}
+
 export function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, userLogin } = useAuth();
   const [payload, setPayload] = useState({ email: "", password: "" });
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   useEffect(() => { isAuthenticated().then(auth => auth && completeAuthRedirect(navigate, location.search)); }, []);
-  const login = useMutation({ mutationFn: userLogin, onSuccess: () => completeAuthRedirect(navigate, location.search), onError: err => setError(err.response?.data?.message || "We could not sign you in.") });
-  const submit = event => { event.preventDefault(); setError(""); login.mutate(payload); };
+  const login = useMutation({ mutationFn: userLogin, onSuccess: () => completeAuthRedirect(navigate, location.search), onError: err => setError(networkMessage(err, "We could not sign you in.")) });
+  const change = event => { const { name, value } = event.target; setPayload({ ...payload, [name]: name === "email" ? value.trim().toLowerCase() : value }); if (errors[name]) setErrors({ ...errors, [name]: "" }); };
+  const submit = event => {
+    event.preventDefault(); setError("");
+    const found = {};
+    if (!EMAIL.test(payload.email)) found.email = payload.email ? "That email address doesn't look right." : "Enter your email address.";
+    if (!payload.password) found.password = "Enter your password.";
+    setErrors(found);
+    if (Object.keys(found).length) return focusFirstError(event.currentTarget, found);
+    login.mutate(payload);
+  };
 
-  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit}><label>Email<input required type="email" value={payload.email} onChange={event => setPayload({ ...payload, email: event.target.value.toLowerCase() })} placeholder="you@example.com" /></label><label>Password<input required type="password" value={payload.password} onChange={event => setPayload({ ...payload, password: event.target.value })} placeholder="Your password" /></label>{error && <p className="formMessage error">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><Link to="/forgot-password">Forgot password?</Link><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span></div></AuthShell>;
+  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit} noValidate><Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field><Field label="Password" error={errors.password}><input name="password" type="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field>{error && <p className="formMessage error" role="alert">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><Link to="/forgot-password">Forgot password?</Link><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span></div></AuthShell>;
+}
+
+function checkSignUp(p) {
+  const e = {};
+  if (p.fullName.trim().length < 2) e.fullName = "Enter your full name.";
+  if (!p.username) e.username = "Choose a username.";
+  else if (p.username.length < 3) e.username = "Use at least 3 characters.";
+  else if (!USERNAME.test(p.username)) e.username = "Use only letters, numbers, dots (.) or underscores (_). No spaces or other symbols.";
+  if (!p.email) e.email = "Enter your email address.";
+  else if (!EMAIL.test(p.email)) e.email = "That email address doesn't look right.";
+  const digits = p.phoneNumber.replace(/\D/g, "");
+  if (!digits) e.phoneNumber = "Enter your phone number.";
+  else if (digits.length < 7 || digits.length > 15) e.phoneNumber = "Enter a valid phone number, e.g. 0803 123 4567.";
+  if (!p.password) e.password = "Create a password.";
+  else if (p.password.length < 6) e.password = "Use at least 6 characters.";
+  if (!p.dob) e.dob = "Enter your date of birth.";
+  else { const d = new Date(p.dob); if (Number.isNaN(d.getTime()) || d > new Date() || d.getFullYear() < 1900) e.dob = "Enter a real date of birth."; }
+  if (!p.role) e.role = "Choose player or coach.";
+  if (!p.level) e.level = "Choose your playing level.";
+  return e;
 }
 
 export function SignUp() {
@@ -29,11 +81,49 @@ export function SignUp() {
   const location = useLocation();
   const { isAuthenticated, userRegister } = useAuth();
   const [payload, setPayload] = useState({ fullName: "", email: "", username: "", password: "", dob: "", phoneNumber: "", role: "", level: "" });
+  const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   useEffect(() => { isAuthenticated().then(auth => auth && completeAuthRedirect(navigate, location.search)); }, []);
-  const signup = useMutation({ mutationFn: userRegister, onSuccess: () => navigate(`/login${location.search}`), onError: err => setError(err.response?.data?.message || "Your account could not be created.") });
-  const change = event => setPayload({ ...payload, [event.target.name]: event.target.name === "email" ? event.target.value.toLowerCase() : event.target.value });
-  const submit = event => { event.preventDefault(); setError(""); signup.mutate(payload); };
+  const signup = useMutation({
+    mutationFn: userRegister,
+    onSuccess: () => navigate(`/login${location.search}`),
+    onError: err => {
+      const msg = networkMessage(err, "Your account could not be created. Please try again.");
+      // Point "already taken" answers at the field they belong to.
+      const field = /taken/i.test(msg) ? (/username/i.test(msg) ? "username" : /email/i.test(msg) ? "email" : null) : null;
+      if (!field) return setError(msg);
+      setErrors({ [field]: field === "username" ? "That username is taken. Try another one." : "An account already uses this email. Sign in instead, or reset your password." });
+      const el = document.querySelector(`.authFormV3 [name="${field}"]`);
+      if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus({ preventScroll: true }); }
+    },
+  });
+  const change = event => {
+    const { name, value } = event.target;
+    // Phone keyboards add capitals and a trailing space after suggestions; clean those up as people type.
+    const clean = name === "email" ? value.trim().toLowerCase() : name === "username" ? value.toLowerCase().replace(/\s+/g, "") : value;
+    setPayload({ ...payload, [name]: clean });
+    if (errors[name]) setErrors({ ...errors, [name]: "" });
+  };
+  const submit = event => {
+    event.preventDefault(); setError("");
+    const found = checkSignUp(payload);
+    setErrors(found);
+    if (Object.keys(found).length) return focusFirstError(event.currentTarget, found);
+    signup.mutate({ ...payload, fullName: payload.fullName.trim(), phoneNumber: payload.phoneNumber.trim() });
+  };
+  const noFix = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false };
 
-  return <AuthShell mode="signup"><form className="authFormV3 signup" onSubmit={submit}><label>Full name<input required name="fullName" value={payload.fullName} onChange={change} /></label><label>Username<input required name="username" pattern="^[a-zA-Z0-9_]+$" value={payload.username} onChange={change} /></label><label>Email<input required type="email" name="email" value={payload.email} onChange={change} /></label><label>Phone<input required type="tel" name="phoneNumber" value={payload.phoneNumber} onChange={change} /></label><label>Password<input required type="password" name="password" value={payload.password} onChange={change} /></label><label>Date of birth<input required type="date" name="dob" value={payload.dob} onChange={change} /></label><label>Role<select required name="role" value={payload.role} onChange={change}><option value="">Select role</option><option value="student">Player</option><option value="coach">Coach</option></select></label><label>Playing level<select required name="level" value={payload.level} onChange={change}><option value="">Select level</option><option value="kids amatuer">Junior foundation</option><option value="kids mid-level">Junior developing</option><option value="kids professional">Junior performance</option><option value="adult amatuer">Adult foundation</option><option value="adult mid-level">Adult developing</option><option value="adult professional">Adult performance</option></select></label>{error && <p className="formMessage error">{error}</p>}<button disabled={signup.isPending}>{signup.isPending ? "Creating account…" : "Create player account"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><span>Already a member? <Link to={`/login${location.search}`}>Sign in</Link></span></div></AuthShell>;
+  return <AuthShell mode="signup"><form className="authFormV3 signup" onSubmit={submit} noValidate>
+    <Field label="Full name" error={errors.fullName}><input name="fullName" autoComplete="name" value={payload.fullName} onChange={change} /></Field>
+    <Field label="Username" error={errors.username}><input name="username" autoComplete="username" {...noFix} value={payload.username} onChange={change} placeholder="e.g. ada_obi" /></Field>
+    <Field label="Email" error={errors.email}><input type="email" name="email" inputMode="email" autoComplete="email" {...noFix} value={payload.email} onChange={change} /></Field>
+    <Field label="Phone" error={errors.phoneNumber}><input type="tel" name="phoneNumber" inputMode="tel" autoComplete="tel" value={payload.phoneNumber} onChange={change} /></Field>
+    <Field label="Password" error={errors.password}><input type="password" name="password" autoComplete="new-password" value={payload.password} onChange={change} placeholder="At least 6 characters" /></Field>
+    <Field label="Date of birth" error={errors.dob}><input type="date" name="dob" max={new Date().toISOString().slice(0, 10)} value={payload.dob} onChange={change} /></Field>
+    <Field label="Role" error={errors.role}><select name="role" value={payload.role} onChange={change}><option value="">Select role</option><option value="student">Player</option><option value="coach">Coach</option></select></Field>
+    <Field label="Playing level" error={errors.level}><select name="level" value={payload.level} onChange={change}><option value="">Select level</option><option value="kids amatuer">Junior foundation</option><option value="kids mid-level">Junior developing</option><option value="kids professional">Junior performance</option><option value="adult amatuer">Adult foundation</option><option value="adult mid-level">Adult developing</option><option value="adult professional">Adult performance</option></select></Field>
+    {Object.values(errors).some(Boolean) && <p className="formMessage error" role="alert">Please fix the highlighted fields above.</p>}
+    {error && <p className="formMessage error" role="alert">{error}</p>}
+    <button disabled={signup.isPending}>{signup.isPending ? "Creating account…" : "Create player account"}<Icon icon="solar:arrow-right-linear" /></button>
+  </form><div className="authLinks"><span>Already a member? <Link to={`/login${location.search}`}>Sign in</Link></span></div></AuthShell>;
 }
