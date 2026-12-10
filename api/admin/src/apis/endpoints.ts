@@ -275,3 +275,13 @@ export const getUserOverview = async (id: string) => {
 	const response = await api.get(`/admin/users/${id}/overview`);
 	return response.data;
 };
+
+// Removes a friendly match (e.g. a demo); its points leave the leaderboard with it.
+export const deleteMatchCustom = async (id: string) => (await api.delete(`/matchCustom/${id}`)).data;
+
+// Changes a player's playing level.
+export const updateUserLevel = async (id: string, level: string) => (await api.patch(`/admin/users/${id}/level`, { level })).data;
+
+// Tournaments a match can be filed under, each with its paid entrants, plus the round names.
+export const getMatchTournaments = async (): Promise<{ rounds: string[], tournaments: Array<{ id: string, name: string, date: string, entrants: Array<{ _id: string, name: string, username: string }> }> }> =>
+	(await api.get(`/matchCustom/tournaments`)).data;

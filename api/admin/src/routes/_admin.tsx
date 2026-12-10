@@ -94,7 +94,7 @@ function AdminLayout() {
             </svg>)
         },
         {
-            name: "Friendly Matches",
+            name: "Draw & Results",
             group: "Competition",
             link: "/customMatches",
             icon: (<svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20px" viewBox="0 0 24 24">

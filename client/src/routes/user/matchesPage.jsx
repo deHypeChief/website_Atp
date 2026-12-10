@@ -24,26 +24,26 @@ export default function FriendlyMatches() {
 
   return <main className="playerUtility">
     <PlayerPageHeader
-      eyebrow="FRIENDLY MATCHES"
+      eyebrow="YOUR MATCHES"
       title="Your fixtures"
-      text="Matches arranged for you outside the tournament calendar, with the score once you have played."
+      text="Your tournament matches and friendlies, with the score once you have played. Every result counts on the leaderboard."
     />
     <section className="metricRow">
       <PlayerMetric icon="solar:calendar-mark-linear" label="Scheduled" value={scheduled.length} />
       <PlayerMetric icon="solar:chart-2-linear" label="Played" value={data.totalMatches ?? played.length} />
       <PlayerMetric icon="solar:cup-star-linear" label="Wins" value={data.totalWins ?? 0} />
-      <PlayerMetric icon="solar:ranking-linear" label="Friendly tier" value={data.rank || "Unranked"} />
+      <PlayerMetric icon="solar:ranking-linear" label="Match tier" value={data.rank || "Unranked"} />
     </section>
 
     {isLoading ? <PlayerLoading text="Loading your fixtures…" /> : !assignments.length
-      ? <PlayerEmpty icon="solar:tennis-2-linear" title="No friendly matches yet." text="When an administrator pairs you for a friendly, the fixture and its score appear here." to="/u/tournaments" label="Find a tournament" />
+      ? <PlayerEmpty icon="solar:tennis-2-linear" title="No matches yet." text="When you are drawn for a tournament match or paired for a friendly, the fixture and its score appear here." to="/u/tournaments" label="Find a tournament" />
       : <>
         <div className="friendlyFilters" role="tablist" aria-label="Filter fixtures">
           {[["all", `All (${assignments.length})`], ["scheduled", `Scheduled (${scheduled.length})`], ["played", `Played (${played.length})`]].map(([id, label]) =>
             <button key={id} role="tab" aria-selected={filter === id} className={filter === id ? "active" : ""} onClick={() => setFilter(id)}>{label}</button>)}
         </div>
         {!visible.length
-          ? <PlayerEmpty icon="solar:calendar-minimalistic-linear" title="Nothing here yet." text={filter === "scheduled" ? "You have no upcoming friendly fixtures." : "You have not completed a friendly match yet."} />
+          ? <PlayerEmpty icon="solar:calendar-minimalistic-linear" title="Nothing here yet." text={filter === "scheduled" ? "You have no upcoming fixtures." : "You have not completed a match yet."} />
           : <section className="friendlyList">{visible.map(match => <MatchCard key={match.matchId} match={match} />)}</section>}
       </>}
   </main>;
@@ -53,7 +53,7 @@ function MatchCard({ match }) {
   const done = match.status === "completed";
   return <article className={`friendlyCard ${done ? (match.youWon ? "won" : "lost") : "scheduled"}`}>
     <header>
-      <span className="friendlyType"><Icon icon="solar:tennis-2-linear" />{match.matchType} friendly</span>
+      <span className="friendlyType"><Icon icon="solar:tennis-2-linear" />{match.competition || `${match.matchType} friendly`}</span>
       <time>{matchDate(done ? match.updatedAt : match.createdAt)}</time>
       <strong className="friendlyResult">{done ? (match.youWon ? "Won" : "Lost") : "Scheduled"}</strong>
     </header>

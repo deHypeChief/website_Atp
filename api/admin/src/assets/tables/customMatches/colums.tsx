@@ -7,6 +7,8 @@ interface Match {
     totalParticipants: number;
     winners: string[]; // array of userIds or names
     createdAt: string | Date;
+    tournament?: { id: string, name: string } | null;
+    round?: string;
 }
 
 const arrayIncludesText: FilterFn<any> = (row, columnId, filterValue) => {
@@ -21,6 +23,13 @@ export const columns: ColumnDef<Match>[] = [
     {
         accessorKey: "matchId",
         header: "Match ID",
+    },
+    {
+        id: "competition",
+        header: "Competition",
+        cell: ({ row }) => row.original.tournament
+            ? <span><span className="font-semibold">{row.original.round}</span> <span className="text-muted-foreground">· {row.original.tournament.name}</span></span>
+            : <span className="text-muted-foreground">Friendly</span>,
     },
     {
         accessorKey: "matchType",

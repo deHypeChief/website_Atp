@@ -6,9 +6,13 @@ import User from "../../user/model";
 /**
  * Player standings.
  *
- * Points come from the two places a player can score at ATP:
- *   - a tournament podium finish, worth the medal values below;
- *   - a friendly (custom) match, worth whatever score the admin recorded for that player.
+ * Every recorded match counts on its own, wherever it was played:
+ *   - a friendly or a tournament match (quarter-final, final, ...) is one game for each player,
+ *     a win or a loss, plus whatever score the admin recorded for that player;
+ *   - a tournament podium finish adds the medal values below on top.
+ *
+ * Tournaments run before matches were recorded individually only have medals. For those, each
+ * entry still counts as one game (a medal is the win), so old results keep their place.
  *
  * Adjust MEDAL_POINTS to re-weight tournaments against friendlies; nothing else in the file
  * assumes particular values.
@@ -57,26 +61,12 @@ const rankings = new Elysia()
         return created;
       };
 
-      // Tournament entries. Every paid entry is a game played; a medal is a win.
-      const tournamentEntries = await Match.find().select("user medal _id").lean();
-      for (const entry of tournamentEntries) {
-        if (!entry.user) continue;
-        const row = rowFor(entry.user.toString());
-        row.gamesPlayed += 1;
-        const medalPoints = MEDAL_POINTS[entry.medal as string];
-        if (!medalPoints) continue;
-        row.wins += 1;
-        row.points += medalPoints;
-        row.tournamentPoints += medalPoints;
-        row.medals[entry.medal as "gold" | "silver" | "bronze"] += 1;
-        // Match has no timestamps, but the ObjectId carries the moment it was created.
-        recordScoringEvent(row, entry._id.getTimestamp());
-      }
-
-      // Friendly matches only count once the result is in.
-      const friendlies = await CustomMatch.find({ status: "completed" }).select("participants updatedAt createdAt").lean();
-      for (const match of friendlies) {
+      // Recorded matches: friendlies and tournament matches alike. Only finished ones count.
+      const played = await CustomMatch.find({ status: "completed" }).select("participants tournament updatedAt createdAt").lean();
+      const toursWithMatches = new Set(played.filter(match => match.tournament).map(match => String(match.tournament)));
+      for (const match of played) {
         const at = (match.updatedAt || match.createdAt) as Date | undefined;
+        const isTournament = Boolean(match.tournament);
         for (const participant of match.participants || []) {
           if (!participant.userId) continue;
           const row = rowFor(String(participant.userId));
@@ -85,9 +75,35 @@ const rankings = new Elysia()
           const score = Number(participant.score) || 0;
           if (!score) continue;
           row.points += score;
-          row.friendlyPoints += score;
+          if (isTournament) row.tournamentPoints += score;
+          else row.friendlyPoints += score;
           recordScoringEvent(row, at);
         }
+      }
+
+      // Tournament entries. Registering alone counts for nothing: an entry only matters once
+      // the tournament's medals have been awarded. Medals add their points on top of the
+      // matches above. For a tournament with no recorded matches, the entry itself is the
+      // one game (a medal is the win), as it was before matches were recorded one by one.
+      const tournamentEntries = await Match.find().select("user medal won tournament _id").lean();
+      const decided = new Set(
+        tournamentEntries
+          .filter(entry => entry.won || MEDAL_POINTS[entry.medal as string])
+          .map(entry => String(entry.tournament)),
+      );
+      for (const entry of tournamentEntries) {
+        if (!entry.user || !decided.has(String(entry.tournament))) continue;
+        const row = rowFor(entry.user.toString());
+        const legacy = !toursWithMatches.has(String(entry.tournament));
+        const medalPoints = MEDAL_POINTS[entry.medal as string];
+        if (legacy) row.gamesPlayed += 1;
+        if (!medalPoints) continue;
+        if (legacy) row.wins += 1;
+        row.points += medalPoints;
+        row.tournamentPoints += medalPoints;
+        row.medals[entry.medal as "gold" | "silver" | "bronze"] += 1;
+        // Match has no timestamps, but the ObjectId carries the moment it was created.
+        recordScoringEvent(row, entry._id.getTimestamp());
       }
 
       const players = await User.find({ _id: { $in: [...rows.keys()] } })
@@ -97,7 +113,8 @@ const rankings = new Elysia()
 
       const standings = [...rows.values()]
         // A row can outlive its user (deleted account); those are dropped rather than shown blank.
-        .filter(row => playerById.has(row.userId))
+        // Nobody is ranked before they have actually played.
+        .filter(row => playerById.has(row.userId) && row.gamesPlayed > 0)
         .map(row => {
           const losses = Math.max(0, row.gamesPlayed - row.wins);
           return {

@@ -17,7 +17,7 @@ function CustomMatches() {
     })
     return (
         <div className="matches">
-            <Header title='Friendly Matches' subText='Arrange friendly fixtures and record their results'></Header>
+            <Header title='Draw & Results' subText='Record every tournament match round by round, plus friendlies. Each completed result counts on the player rankings.'></Header>
 
             <div className="userData">
                 <CustomMatchesTab data={data?.matches || []} columns={columns} />
