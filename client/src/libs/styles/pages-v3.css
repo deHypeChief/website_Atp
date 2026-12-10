@@ -52,3 +52,10 @@
 /* Sign-up / sign-in field errors */
 .authFormV3 label.hasError input,.authFormV3 label.hasError select{border-color:#c2410c;background:#fff7f4}
 .authFormV3 .fieldError{color:#9a2f12;font-size:.72rem;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.4}
+/* "Forgot password?" sits under the password box, right-aligned; the line under the button
+   ("New to ATP? Create an account" / "Already a member? Sign in") is one centred sentence. */
+.authFormV3 .authForgot{justify-self:end;margin-top:-6px;color:var(--atp-blue);font-size:.78rem;font-weight:800;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.authLinks,.authLinks:has(>span:only-child){justify-content:center;text-align:center;font-size:.85rem;line-height:1.5}
+.authLinks a{font-size:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;white-space:nowrap}
+.authLinks a:hover,.authFormV3 .authForgot:hover{text-decoration-thickness:2px}
+@media(max-width:600px){.authLinks{flex-direction:row}}
