@@ -52,3 +52,9 @@
 /* Sign-up / sign-in field errors */
 .authFormV3 label.hasError input,.authFormV3 label.hasError select{border-color:#c2410c;background:#fff7f4}
 .authFormV3 .fieldError{color:#9a2f12;font-size:.72rem;font-weight:600;letter-spacing:0;text-transform:none;line-height:1.4}
+/* Links under the sign-in / sign-up forms: one even type size, each link kept whole. When the
+   column is too narrow for both, the second line moves down as a unit instead of words breaking. */
+.authLinks{flex-wrap:wrap;align-items:baseline;row-gap:10px;column-gap:24px;font-size:.82rem;line-height:1.4}
+.authLinks>*{white-space:nowrap}
+.authLinks a{font-size:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.authLinks a:hover{text-decoration-thickness:2px}
