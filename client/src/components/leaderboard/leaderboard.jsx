@@ -24,7 +24,7 @@ export default function Leaderboard({ variant = "public", highlightId, limit }) 
 
   if (isLoading) return <div className="ledLoading"><i /><i /><i /></div>;
   if (isError) return <div className="ledEmpty"><Icon icon="solar:cloud-cross-linear" /><h2>Standings unavailable.</h2><p>Refresh the page to load the leaderboard again.</p></div>;
-  if (!rankings.length) return <div className="ledEmpty"><Icon icon="solar:ranking-linear" /><h2>No results yet.</h2><p>The board fills up as tournament medals and friendly match scores are recorded.</p></div>;
+  if (!rankings.length) return <div className="ledEmpty"><Icon icon="solar:ranking-linear" /><h2>No results yet.</h2><p>The board fills up as tournament and friendly match records are uploaded.</p></div>;
 
   return <div className={`ledBoard ${variant}`}>
     {variant === "public" && podium.length > 0 && <section className="ledPodium">
