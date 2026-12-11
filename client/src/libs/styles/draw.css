@@ -76,11 +76,3 @@
 .shareMenu a:hover,.shareMenu button:hover{background:var(--atp-mist)}
 .drawHeroActions .shareMenu{left:0;transform:none}
 /* uploaded draw */
-.drawFile{padding:22px var(--atp-gutter,48px) 10px;display:flex;flex-direction:column;align-items:center;gap:14px}
-.drawFilePages{width:min(1100px,100%);display:flex;flex-direction:column;gap:12px}
-.drawFilePages canvas,.drawFile img{width:min(1100px,100%);height:auto;background:#fff;border:1px solid var(--atp-line);box-shadow:0 10px 30px rgba(2,13,27,.08)}
-.drawFileNote{display:flex;align-items:center;gap:10px;color:var(--atp-muted);font-size:.8rem}
-.drawFileNote .revealSpinner{width:18px;height:18px;border-color:var(--atp-line);border-top-color:var(--atp-blue)}
-.drawFileOpen{display:inline-flex;align-items:center;gap:7px;color:var(--atp-blue);font-size:.7rem;font-weight:900;text-transform:uppercase;text-decoration:none}
-.drawResultsTitle{padding:26px var(--atp-gutter,48px) 0;font:900 1.8rem var(--atp-display);text-transform:uppercase}
-@media(max-width:700px){.drawFile,.drawResultsTitle{padding-left:14px;padding-right:14px}}

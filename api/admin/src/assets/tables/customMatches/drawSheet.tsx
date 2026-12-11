@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { getDrawAdmin, getMatchTournaments, releaseDraw, removeDrawFile, saveDraw, uploadDrawFile } from "@/apis/endpoints"
+import { getDrawAdmin, getMatchTournaments, releaseDraw, saveDraw } from "@/apis/endpoints"
+import { importDraw, readPdf, type DrawImport, type TextItem } from "@/lib/drawImport"
 import { Button } from "@/components/ui/button"
 
 const SITE = (import.meta.env.VITE_SITE_URL as string | undefined) || "https://atpinternational.org"
@@ -20,6 +21,10 @@ export function DrawSheet() {
   const [dirty, setDirty] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null)
   const [confirmRelease, setConfirmRelease] = useState(false)
+  // The organisers' PDF, read here only to fill in the lines. It isn't uploaded or shown to players.
+  const [pdf, setPdf] = useState<{ name: string, items: TextItem[], result: DrawImport } | null>(null)
+  const [reading, setReading] = useState(false)
+  useEffect(() => setPdf(null), [tid])
 
   useEffect(() => {
     if (!sheet.data) return
@@ -46,17 +51,31 @@ export function DrawSheet() {
     onError: e => setMsg({ ok: false, text: err(e) }),
   })
 
-  const upload = useMutation({
-    mutationFn: (file: File) => uploadDrawFile(tid, file),
-    onSuccess: r => { setMsg({ ok: true, text: r.message }); qc.invalidateQueries({ queryKey: ["drawAdmin", tid] }) },
-    onError: e => setMsg({ ok: false, text: err(e) }),
-  })
-  const unload = useMutation({
-    mutationFn: () => removeDrawFile(tid),
-    onSuccess: r => { setMsg({ ok: true, text: r.message }); qc.invalidateQueries({ queryKey: ["drawAdmin", tid] }) },
-    onError: e => setMsg({ ok: false, text: err(e) }),
-  })
-  const file = sheet.data?.draw?.file
+  const applyImport = (name: string, items: TextItem[], twoSided?: boolean) => {
+    const result = importDraw(items, sheet.data?.entrants || [], { twoSided })
+    setPdf({ name, items, result })
+    if (result.lines.some(Boolean)) {
+      if (!released) setSize(result.size)
+      const n = released ? size : result.size
+      setSlots([...result.lines.slice(0, n), ...Array(Math.max(0, n - result.lines.length)).fill(null)])
+      setDirty(true)
+    }
+    setMsg(null)
+  }
+  const readFile = async (file: File) => {
+    setReading(true); setMsg(null)
+    try {
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Choose the draw as a PDF file.")
+      applyImport(file.name, await readPdf(file))
+    } catch (e) {
+      setPdf(null)
+      setMsg({ ok: false, text: e instanceof Error && e.message.startsWith("Choose") ? e.message : "Couldn't read that PDF. Check it opens on your computer, or fill in the lines by hand." })
+    } finally { setReading(false) }
+  }
+  const imp = pdf?.result
+  const found = imp ? imp.lines.filter(Boolean).length : 0
+  // A name from the PDF that isn't registered leaves a hole; releasing then would hand their opponent a bye.
+  const holes = (imp?.unregistered || []).filter(u => u.line <= size && !slots[u.line - 1])
 
   const setLine = (i: number, v: string) => { const next = [...slots]; next[i] = v || null; setSlots(next); setDirty(true); setMsg(null) }
   const resize = (n: number) => { setSize(n); setSlots(prev => [...prev.slice(0, n), ...Array(Math.max(0, n - prev.length)).fill(null)]); setDirty(true) }
@@ -79,20 +98,38 @@ export function DrawSheet() {
       </div>
 
       {sheet.isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading the draw…</p> : <>
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3">
-          <div className="mr-auto min-w-0">
-            <p className="text-sm font-semibold">Draw file (PDF)</p>
-            <p className="text-xs text-muted-foreground">{file ? <>Showing <b>{file.name}</b> as the full draw on the public draw page.</> : "Upload your draw as a PDF. Players see it when they tap View full draw. Without a file they see the bracket built from the lines below."}</p>
+        <div className="mt-4 rounded-lg border border-dashed p-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="mr-auto min-w-0">
+              <p className="text-sm font-semibold">Import from your draw PDF</p>
+              <p className="text-xs text-muted-foreground">The names are read from the PDF and placed on the lines below, in the PDF's order. Players never see the PDF: they see the site's own draw page.</p>
+            </div>
+            <label className={`cursor-pointer rounded-md border bg-background px-3 py-1.5 text-xs font-bold ${reading ? "pointer-events-none opacity-50" : ""}`}>
+              {reading ? "Reading…" : pdf ? "Import another PDF" : "Import PDF"}
+              <input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={reading || !tid} onChange={e => { const f = e.target.files?.[0]; if (f) readFile(f); e.target.value = "" }} />
+            </label>
           </div>
-          <label className={`cursor-pointer rounded-md border bg-background px-3 py-1.5 text-xs font-bold ${upload.isPending ? "opacity-50" : ""}`}>
-            {upload.isPending ? "Uploading…" : file ? "Replace file" : "Upload PDF"}
-            <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="sr-only" disabled={upload.isPending || !tid} onChange={e => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = "" }} />
-          </label>
-          {file && released && <Button size="sm" variant="outline" onClick={() => window.open(`${SITE}/draw/${tid}`, "_blank", "noopener")}>View</Button>}
-          {file && <Button size="sm" variant="ghost" onClick={() => unload.mutate()} disabled={unload.isPending}>Remove</Button>}
+          {imp && pdf && (
+            <div className="mt-3 space-y-1.5 border-t pt-3 text-xs">
+              {found === 0
+                ? <p className="text-red-600 dark:text-red-400">No registered player's name was found in <b>{pdf.name}</b>. If it's a scanned picture there's no text to read, so fill in the lines by hand.</p>
+                : <p><b>{pdf.name}</b>: {found} registered player{found === 1 ? "" : "s"} placed on a {imp.size}-line draw.{released && imp.size !== size ? ` The draw is already released as ${size} lines, so only the first ${size} were used.` : ""}</p>}
+              {imp.unregistered.map(u => (
+                <p key={u.line} className="rounded-md bg-red-500/10 px-2 py-1.5 text-red-700 dark:text-red-300">Line {u.line} says <b>“{u.text}”</b>, but no one by that name has paid for this tournament, so the line is empty for now. Register them first (Users → View details), then import the PDF again.</p>
+              ))}
+              {imp.byes.length > 0 && <p className="text-muted-foreground">Bye on line{imp.byes.length > 1 ? "s" : ""} {imp.byes.join(", ")}.</p>}
+              {imp.missing.length > 0 && found > 0 && <p className="text-amber-700 dark:text-amber-400">Paid but not in the PDF: {imp.missing.map(e => e.name).join(", ")}.</p>}
+              {imp.tooMany && <p className="text-amber-700 dark:text-amber-400">The PDF has more than 32 names; only the first 32 were used.</p>}
+              <label className="flex items-center gap-2 text-muted-foreground">
+                <input type="checkbox" checked={imp.twoSided} onChange={e => applyImport(pdf.name, pdf.items, e.target.checked)} />
+                The draw is printed in two halves facing each other (left half first, then right half)
+              </label>
+              {found > 0 && <p className="font-semibold">Check each match-up below against the PDF, then click Save draw.</p>}
+            </div>
+          )}
         </div>
 
-        <p className="mt-4 text-xs text-muted-foreground">The lines decide who each player sees when they reveal their opponent, so they must match the PDF.</p>
+        <p className="mt-4 text-xs text-muted-foreground">These lines decide who each player sees when they reveal their opponent, and what the public draw page shows. You can change any line by hand.</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: size / 2 }, (_, m) => (
             <div key={m} className="rounded-lg border bg-muted/25 p-2.5">
@@ -123,7 +160,7 @@ export function DrawSheet() {
           <Button size="sm" onClick={() => save.mutate()} disabled={!tid || save.isPending || !dirty}>{save.isPending ? "Saving…" : dirty ? "Save draw" : "Saved"}</Button>
           {!released
             ? (!confirmRelease
-              ? <Button size="sm" variant="outline" onClick={() => setConfirmRelease(true)} disabled={dirty || !sheet.data?.draw}>Release to players…</Button>
+              ? <Button size="sm" variant="outline" onClick={() => setConfirmRelease(true)} disabled={dirty || !sheet.data?.draw || holes.length > 0}>Release to players…</Button>
               : <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#8bd000]/50 bg-[#8bd000]/10 px-3 py-2 text-xs">
                   <span>Every placed player gets “The draw is out” and can reveal their opponent. The {firstRound(size)} matches are added to the table below.</span>
                   <Button size="sm" onClick={() => release.mutate(true)} disabled={release.isPending}>{release.isPending ? "Releasing…" : "Yes, release"}</Button>
@@ -134,6 +171,7 @@ export function DrawSheet() {
                 <Button size="sm" variant="ghost" onClick={() => release.mutate(false)} disabled={release.isPending}>Hide from players</Button>
               </>}
           {dirty && <span className="text-xs text-amber-600 dark:text-amber-400">Unsaved changes</span>}
+          {holes.length > 0 && <span className="text-xs text-red-600 dark:text-red-400">Can't release yet: line {holes.map(h => h.line).join(", ")} still needs {holes.length > 1 ? "their players" : <>“{holes[0].text}”</>}. Register them and import again, or pick them on the line by hand.</span>}
         </div>
         {released && <p className="mt-2 text-xs text-muted-foreground">Changes you save now show straight away. Matches that already have a result are never changed. {sheet.data?.draw?.revealed || 0} player(s) have revealed their opponent.</p>}
         {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-[#4d7a00] dark:text-[#a6e22e]" : "text-red-600 dark:text-red-400"}`}>{msg.text}</p>}

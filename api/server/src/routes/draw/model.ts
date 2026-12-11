@@ -14,11 +14,8 @@ export interface ITournamentDraw extends Document {
     releasedAt?: Date | null;
     firstRoundMatches: Array<mongoose.Types.ObjectId | null>; // the Draw & Results match for each first-round pair
     revealedBy: mongoose.Types.ObjectId[];          // players who have revealed their opponent (they go straight to the full draw after)
-    file?: { url: string; key: string; type: string; name: string } | null; // the official draw document uploaded by admin (PDF or image)
 }
 
-// The uploaded draw document. "type" is a field here (the file's MIME type), so it's spelled out.
-const fileSchema = new Schema({ url: String, key: String, type: { type: String }, name: String }, { _id: false });
 
 const drawSchema = new Schema<ITournamentDraw>({
     tournament: { type: Schema.Types.ObjectId, ref: "Tournament", required: true, unique: true, index: true },
@@ -28,7 +25,6 @@ const drawSchema = new Schema<ITournamentDraw>({
     releasedAt: { type: Date, default: null },
     firstRoundMatches: { type: [{ type: Schema.Types.ObjectId, ref: "CustomMatch", default: null }], default: [] },
     revealedBy: { type: [{ type: Schema.Types.ObjectId, ref: "User" }], default: [] },
-    file: { type: fileSchema, default: null },
 }, { timestamps: true });
 
 const TournamentDraw = mongoose.model<ITournamentDraw>("TournamentDraw", drawSchema);

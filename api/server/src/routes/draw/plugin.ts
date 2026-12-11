@@ -8,17 +8,6 @@ import Match from "../match/model";
 import User from "../user/model";
 import Notify from "../notifications/model";
 import { CustomMatch } from "../customMatch/model";
-import { buildObjectKey, deleteFromR2, isR2Configured, uploadToR2 } from "../../config/r2.config";
-
-// The official draw document: a PDF, or a picture of the draw.
-const FILE_TYPES: Record<string, string> = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-const MAX_FILE_BYTES = 15 * 1024 * 1024;
-const looksLike = (buf: Buffer, type: string) =>
-    type === "application/pdf" ? buf.subarray(0, 5).toString() === "%PDF-"
-    : type === "image/png" ? buf[0] === 0x89 && buf[1] === 0x50
-    : type === "image/jpeg" ? buf[0] === 0xff && buf[1] === 0xd8
-    : type === "image/webp" ? buf.subarray(8, 12).toString() === "WEBP" : false;
-const publicFile = (f: any) => (f?.url ? { type: f.type, name: f.name } : null);
 
 const name = (u: any) => (u?.fullName || "").trim() || u?.username || "ATP player";
 const ids = (slots: Array<unknown>) => slots.map(s => (s ? String(s) : null));
@@ -73,7 +62,7 @@ const drawAdmin = new Elysia({ prefix: "/draws/admin" })
         return {
             tournament: { id: String(tour._id), name: tour.name, date: tour.date, location: tour.location },
             entrants: await entrants(tour._id),
-            draw: draw ? { size: draw.size, slots: ids(draw.slots), released: draw.released, releasedAt: draw.releasedAt, file: publicFile(draw.file), revealed: (draw.revealedBy || []).length } : null,
+            draw: draw ? { size: draw.size, slots: ids(draw.slots), released: draw.released, releasedAt: draw.releasedAt, revealed: (draw.revealedBy || []).length } : null,
         };
     })
     .put("/:tournamentId", async ({ params, body, set }) => {
@@ -117,57 +106,10 @@ const drawAdmin = new Elysia({ prefix: "/draws/admin" })
             })));
         }
         return { message: body.released ? "Draw released. Registered players can now reveal their opponent." : "Draw hidden from players again." };
-    }, { body: t.Object({ released: t.Boolean() }) })
-    .post("/:tournamentId/file", async ({ params, body, set }) => {
-        if (!mongoose.isValidObjectId(params.tournamentId)) { set.status = 400; return { message: "Invalid tournament" }; }
-        const file = (body as { file?: File })?.file;
-        if (!(file instanceof File)) { set.status = 400; return { message: "Choose the draw file to upload." }; }
-        const ext = FILE_TYPES[file.type];
-        if (!ext) { set.status = 415; return { message: "Upload the draw as a PDF (or a PNG/JPG picture)." }; }
-        if (file.size > MAX_FILE_BYTES) { set.status = 413; return { message: "The file must be 15 MB or smaller." }; }
-        const buf = Buffer.from(await file.arrayBuffer());
-        if (!looksLike(buf, file.type)) { set.status = 415; return { message: "That file doesn't look like a real PDF or image." }; }
-        if (!isR2Configured) { set.status = 503; return { message: "File storage isn't configured on the server." }; }
-        const tour: any = await Tournament.findById(params.tournamentId).select("_id").lean();
-        if (!tour) { set.status = 404; return { message: "Tournament not found" }; }
-        const draw: any = (await TournamentDraw.findOne({ tournament: tour._id })) || new TournamentDraw({ tournament: tour._id, slots: Array(16).fill(null) });
-        const key = buildObjectKey(ext, "draws");
-        try {
-            const url = await uploadToR2(key, buf, file.type);
-            const old = draw.file?.key;
-            draw.file = { url, key, type: file.type, name: file.name.slice(0, 120) };
-            await draw.save();
-            if (old) deleteFromR2(old).catch(err => console.error("Old draw file not removed:", err));
-            return { message: "Draw file uploaded.", file: publicFile(draw.file) };
-        } catch (err) {
-            console.error("Draw file upload failed:", err);
-            set.status = 502;
-            return { message: "Upload failed. Try again." };
-        }
-    })
-    .delete("/:tournamentId/file", async ({ params, set }) => {
-        const draw: any = mongoose.isValidObjectId(params.tournamentId) ? await TournamentDraw.findOne({ tournament: params.tournamentId }) : null;
-        if (!draw?.file?.key) { set.status = 404; return { message: "There's no draw file to remove." }; }
-        const key = draw.file.key;
-        draw.file = null;
-        await draw.save();
-        deleteFromR2(key).catch(err => console.error("Draw file not removed from storage:", err));
-        return { message: "Draw file removed." };
-    });
+    }, { body: t.Object({ released: t.Boolean() }) });
 
 /* ---------------- Public: the full draw, for the shareable link ---------------- */
 const drawPublic = new Elysia({ prefix: "/draws" })
-    .get("/:tournamentId/file", async ({ params, set }) => {
-        const draw: any = mongoose.isValidObjectId(params.tournamentId) ? await TournamentDraw.findOne({ tournament: params.tournamentId, released: true }).lean() : null;
-        if (!draw?.file?.url) { set.status = 404; return { message: "No draw file" }; }
-        const res = await fetch(draw.file.url);
-        if (!res.ok) { set.status = 502; return { message: "Couldn't load the draw file" }; }
-        return new Response(await res.arrayBuffer(), { headers: {
-            "content-type": draw.file.type,
-            "content-disposition": `inline; filename="${String(draw.file.name || "draw").replace(/[^\w. -]/g, "")}"`,
-            "cache-control": "public, max-age=300",
-        } });
-    })
     .get("/released", async () => {
         const draws = await TournamentDraw.find({ released: true }).select("tournament").lean();
         return { tournaments: draws.map(d => String(d.tournament)) };
@@ -178,7 +120,7 @@ const drawPublic = new Elysia({ prefix: "/draws" })
         if (!draw) { set.status = 404; return { message: "The draw for this tournament hasn't been released yet." }; }
         const tour: any = await Tournament.findById(draw.tournament).select("name date location category tournamentImgURL").lean();
         const slotIds = ids(draw.slots);
-        const users = await User.find({ _id: { $in: slotIds.filter(Boolean) } }).select("fullName username level").lean();
+        const users = await User.find({ _id: { $in: slotIds.filter(Boolean) } }).select("fullName username").lean();
         const byId = new Map(users.map(u => [String(u._id), u]));
         // Every recorded match in this tournament, so the bracket can carry results forward.
         const played = await CustomMatch.find({ tournament: draw.tournament }).select("status round participants scheduledAt venue").lean();
@@ -186,8 +128,7 @@ const drawPublic = new Elysia({ prefix: "/draws" })
             tournament: { id: String(tour?._id || draw.tournament), name: tour?.name || "ATP tournament", date: tour?.date, location: tour?.location || "", category: tour?.category || "" },
             size: draw.size,
             firstRound: firstRoundName(draw.size),
-            file: publicFile(draw.file),
-            slots: slotIds.map(id => (id && byId.has(id) ? { id, name: name(byId.get(id)), level: (byId.get(id) as any)?.level || "" } : null)),
+            slots: slotIds.map(id => (id && byId.has(id) ? { id, name: name(byId.get(id)) } : null)),
             matches: played.map((m: any) => ({
                 status: m.status, round: m.round || "", scheduledAt: m.scheduledAt || null, venue: m.venue || "",
                 players: (m.participants || []).map((p: any) => ({ id: String(p.userId), winner: !!p.winner, score: p.score ?? null })),
@@ -218,13 +159,13 @@ const drawMe = new Elysia({ prefix: "/draws" })
         if (line < 0) return { released: true, registered, inDraw: false };
         const pair = Math.floor(line / 2);
         const opponentId = slotIds[line % 2 === 0 ? line + 1 : line - 1];
-        const opponent: any = opponentId ? await User.findById(opponentId).select("fullName username level").lean() : null;
+        const opponent: any = opponentId ? await User.findById(opponentId).select("fullName username").lean() : null;
         const fixture: any = draw.firstRoundMatches?.[pair] ? await CustomMatch.findById(draw.firstRoundMatches[pair]).select("scheduledAt venue").lean() : null;
         return {
             released: true, registered, inDraw: true,
             revealed: (draw.revealedBy || []).some((id: any) => String(id) === String(user._id)),
             line: line + 1, match: pair + 1, round: firstRoundName(draw.size),
-            opponent: opponent ? { name: name(opponent), level: opponent.level || "" } : null, // null = a bye
+            opponent: opponent ? { name: name(opponent) } : null, // just the name; null = a bye
             scheduledAt: fixture?.scheduledAt || null, venue: fixture?.venue || "",
         };
     });

@@ -6,7 +6,6 @@ import { Icon } from "@iconify/react";
 import { getDraw } from "../libs/api/api.endpoints";
 import { buildBracket } from "../libs/draw";
 import ShareDraw from "../components/draw/shareDraw";
-import DrawFile from "../components/draw/drawFile";
 import "../libs/styles/draw.css";
 
 // Every match card is the same height, so each round can sit centred between the two it comes from.
@@ -62,9 +61,6 @@ export default function DrawPage() {
         </div>
       ) : (
         <>
-          {data.file && <DrawFile tournamentId={tournamentId} file={data.file} />}
-          {(!data.file || data.matches.some((m) => m.status === "completed")) && <>
-          {data.file && <h2 className="drawResultsTitle">Results so far</h2>}
           <div className="drawTools">
             <label><Icon icon="solar:magnifer-linear" /><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a player" aria-label="Find a player" /></label>
             {bracket.champion && <p className="drawChampion"><Icon icon="solar:cup-star-bold" />Champion: <b>{bracket.champion.name}</b></p>}
@@ -86,7 +82,6 @@ export default function DrawPage() {
             ))}
           </section>
           <p className="drawFoot">Line 1 plays line 2, 3 plays 4, and so on. Winners move right. This page updates as results come in.</p>
-          </>}
         </>
       )}
     </main>

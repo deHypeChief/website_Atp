@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { Link } from "react-router-dom";
 import { getDraw, getMyDraw, markDrawRevealed } from "../../libs/api/api.endpoints";
-import { levelName } from "../../libs/draw";
 import ShareDraw from "./shareDraw";
 import "../../libs/styles/draw.css";
 
@@ -77,7 +76,7 @@ export default function DrawReveal({ tournament, onClose }) {
               <span>VS</span>
               <div className={`revealOpp ${phase}`} aria-live="polite">
                 <b>{phase === "ready" ? "?" : phase === "spinning" ? shown : (d.opponent?.name || "BYE")}</b>
-                <em>{phase === "done" ? (d.opponent ? levelName(d.opponent.level) : "Straight through to the next round") : " "}</em>
+                <em>{phase === "done" && !d.opponent ? "Straight through to the next round" : " "}</em>
               </div>
             </div>
 

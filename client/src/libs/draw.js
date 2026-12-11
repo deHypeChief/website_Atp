@@ -62,8 +62,3 @@ export async function shareLink({ title, text, url }) {
 }
 
 export const drawUrl = (tournamentId) => `${window.location.origin}/draw/${tournamentId}`;
-
-export const levelName = (level) => ({
-  "adult professional": "Adult performance", "adult mid-level": "Adult developing", "adult amatuer": "Adult foundation",
-  "kids professional": "Junior performance", "kids mid-level": "Junior developing", "kids amatuer": "Junior foundation",
-}[level] || "");
