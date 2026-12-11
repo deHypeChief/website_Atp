@@ -75,7 +75,7 @@ export function DrawSheet() {
   const imp = pdf?.result
   const found = imp ? imp.lines.filter(Boolean).length : 0
   // A name from the PDF that isn't registered leaves a hole; releasing then would hand their opponent a bye.
-  const holes = (imp?.unregistered || []).filter(u => u.line <= size && !slots[u.line - 1])
+  const holes = [...(imp?.unregistered || []), ...(imp?.ambiguous || [])].filter(u => u.line <= size && !slots[u.line - 1]).sort((a, b) => a.line - b.line)
 
   const setLine = (i: number, v: string) => { const next = [...slots]; next[i] = v || null; setSlots(next); setDirty(true); setMsg(null) }
   const resize = (n: number) => { setSize(n); setSlots(prev => [...prev.slice(0, n), ...Array(Math.max(0, n - prev.length)).fill(null)]); setDirty(true) }
@@ -117,6 +117,17 @@ export function DrawSheet() {
               {imp.unregistered.map(u => (
                 <p key={u.line} className="rounded-md bg-red-500/10 px-2 py-1.5 text-red-700 dark:text-red-300">Line {u.line} says <b>“{u.text}”</b>, but no one by that name has paid for this tournament, so the line is empty for now. Register them first (Users → View details), then import the PDF again.</p>
               ))}
+              {imp.ambiguous.map(a => (
+                <p key={a.line} className="rounded-md bg-amber-500/10 px-2 py-1.5 text-amber-800 dark:text-amber-300">Line {a.line} says <b>“{a.text}”</b>, which could be {a.options.join(" or ")}. Pick the right one on line {a.line}.</p>
+              ))}
+              {imp.matchedAs.length > 0 && (
+                <details className="rounded-md bg-muted/40 px-2 py-1.5" open>
+                  <summary className="cursor-pointer font-semibold">How the PDF's names were matched ({imp.matchedAs.length})</summary>
+                  <ul className="mt-1.5 gap-x-6 sm:columns-2 [&>li]:break-inside-avoid">
+                    {imp.matchedAs.map(m => <li key={m.line}><span className="font-mono text-muted-foreground">{m.line}.</span> “{m.text}” → <b>{m.name}</b></li>)}
+                  </ul>
+                </details>
+              )}
               {imp.byes.length > 0 && <p className="text-muted-foreground">Bye on line{imp.byes.length > 1 ? "s" : ""} {imp.byes.join(", ")}.</p>}
               {imp.missing.length > 0 && found > 0 && <p className="text-amber-700 dark:text-amber-400">Paid but not in the PDF: {imp.missing.map(e => e.name).join(", ")}.</p>}
               {imp.tooMany && <p className="text-amber-700 dark:text-amber-400">The PDF has more than 32 names; only the first 32 were used.</p>}
@@ -171,7 +182,7 @@ export function DrawSheet() {
                 <Button size="sm" variant="ghost" onClick={() => release.mutate(false)} disabled={release.isPending}>Hide from players</Button>
               </>}
           {dirty && <span className="text-xs text-amber-600 dark:text-amber-400">Unsaved changes</span>}
-          {holes.length > 0 && <span className="text-xs text-red-600 dark:text-red-400">Can't release yet: line {holes.map(h => h.line).join(", ")} still needs {holes.length > 1 ? "their players" : <>“{holes[0].text}”</>}. Register them and import again, or pick them on the line by hand.</span>}
+          {holes.length > 0 && <span className="text-xs text-red-600 dark:text-red-400">Can't release yet: line {holes.map(h => h.line).join(", ")} still needs {holes.length > 1 ? "a player" : <>“{holes[0].text}”</>}. Register them and import again, or pick the player on the line by hand.</span>}
         </div>
         {released && <p className="mt-2 text-xs text-muted-foreground">Changes you save now show straight away. Matches that already have a result are never changed. {sheet.data?.draw?.revealed || 0} player(s) have revealed their opponent.</p>}
         {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-[#4d7a00] dark:text-[#a6e22e]" : "text-red-600 dark:text-red-400"}`}>{msg.text}</p>}

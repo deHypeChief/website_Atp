@@ -16,7 +16,7 @@ const ids = (slots: Array<unknown>) => slots.map(s => (s ? String(s) : null));
 async function entrants(tournamentId: mongoose.Types.ObjectId | string) {
     const userIds = await Match.distinct("user", { tournament: tournamentId });
     const users = await User.find({ _id: { $in: userIds } }).select("fullName username level").lean();
-    return users.map(u => ({ _id: String(u._id), name: name(u), level: (u as any).level || "" })).sort((a, b) => a.name.localeCompare(b.name));
+    return users.map(u => ({ _id: String(u._id), name: name(u), username: (u as any).username || "", level: (u as any).level || "" })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
