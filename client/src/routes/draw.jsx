@@ -6,6 +6,7 @@ import { Icon } from "@iconify/react";
 import { getDraw } from "../libs/api/api.endpoints";
 import { buildBracket } from "../libs/draw";
 import ShareDraw from "../components/draw/shareDraw";
+import { isSignedIn } from "../libs/membership-plans";
 import "../libs/styles/draw.css";
 
 // Every match card is the same height, so each round can sit centred between the two it comes from.
@@ -34,11 +35,14 @@ export default function DrawPage() {
   const data = q.data;
   const bracket = useMemo(() => (data ? buildBracket(data) : null), [data]);
   const highlight = find.trim().toLowerCase();
+  // Players go back to their dashboard (the tournaments page they came from); people opening a shared link go to the site.
+  const back = isSignedIn() ? { to: "/u/tournaments", label: "Back to dashboard" } : { to: "/", label: "ATP home" };
 
   return (
     <main className="drawPage">
       <header className="drawHero">
         <div>
+          <Link className="drawBack" to={back.to}><Icon icon="solar:arrow-left-linear" />{back.label}</Link>
           <span>Official draw</span>
           <h1>{data?.tournament?.name || "Tournament draw"}</h1>
           {data && <p><Icon icon="solar:calendar-linear" />{data.tournament.date ? new Date(data.tournament.date).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : ""}{data.tournament.location && <><Icon icon="solar:map-point-linear" />{data.tournament.location}</>}</p>}
@@ -82,6 +86,7 @@ export default function DrawPage() {
             ))}
           </section>
           <p className="drawFoot">Line 1 plays line 2, 3 plays 4, and so on. Winners move right. This page updates as results come in.</p>
+          <div className="drawFootBack"><Link to={back.to}><Icon icon="solar:arrow-left-linear" />{back.label}</Link></div>
         </>
       )}
     </main>
