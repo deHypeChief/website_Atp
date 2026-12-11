@@ -59,3 +59,8 @@
 .authLinks a{font-size:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;white-space:nowrap}
 .authLinks a:hover,.authFormV3 .authForgot:hover{text-decoration-thickness:2px}
 @media(max-width:600px){.authLinks{flex-direction:row}}
+/* tournament card footer: price on the left, a small "Ticket secured" tag on the right */
+.dashTournamentGrid footer{gap:16px;padding-top:16px}
+.dashTournamentGrid footer strong{font-size:1.05rem;letter-spacing:-.01em}
+.dashTournamentGrid footer .tournamentTicketAction.secured{gap:6px;padding:6px 10px;border-radius:6px;background:rgba(139,208,0,.16);color:#3d6600;font-size:.52rem;letter-spacing:.06em}
+.dashTournamentGrid footer .tournamentTicketAction.secured svg{font-size:.85rem}

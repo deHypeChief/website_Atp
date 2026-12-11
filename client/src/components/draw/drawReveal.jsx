@@ -80,7 +80,7 @@ export default function DrawReveal({ tournament, onClose }) {
               </div>
             </div>
 
-            {phase === "ready" && <button className="revealPrimary" onClick={reveal}>Reveal my opponent <Icon icon="solar:shuffle-linear" /></button>}
+            {phase === "ready" && <button className="revealPrimary" onClick={reveal}>Reveal my opponent</button>}
             {phase === "spinning" && <button className="revealPrimary" disabled aria-hidden="true" style={{ opacity: 0.55 }}>Drawing…</button>}
             {phase === "done" && (
               <>
