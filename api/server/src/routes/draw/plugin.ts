@@ -12,6 +12,13 @@ import { CustomMatch } from "../customMatch/model";
 const name = (u: any) => (u?.fullName || "").trim() || u?.username || "ATP player";
 const ids = (slots: Array<unknown>) => slots.map(s => (s ? String(s) : null));
 
+/** Each placed player's first-round opponent ("" for a bye). */
+function opponents(slots: Array<string | null>) {
+    const m = new Map<string, string>();
+    slots.forEach((id, i) => { if (id) m.set(id, slots[i % 2 === 0 ? i + 1 : i - 1] || ""); });
+    return m;
+}
+
 /** Players with a paid entry for this tournament: the only people who can be placed in its draw. */
 async function entrants(tournamentId: mongoose.Types.ObjectId | string) {
     const userIds = await Match.distinct("user", { tournament: tournamentId });
@@ -80,11 +87,36 @@ const drawAdmin = new Elysia({ prefix: "/draws/admin" })
             seen.add(s);
         }
         const draw: any = (await TournamentDraw.findOne({ tournament: tour._id })) || new TournamentDraw({ tournament: tour._id });
+        const before = opponents(ids(draw.slots || []));
         draw.size = size;
         draw.slots = slots.map(s => (s ? new mongoose.Types.ObjectId(s) : null));
-        if (draw.released) await syncFirstRound(draw);
+        // Editing a draw players can already see: anyone whose first-round opponent changed (or who
+        // was moved off the draw) is told, and can reveal their new opponent.
+        let changed: string[] = [], removed: string[] = [];
+        if (draw.released) {
+            const after = opponents(ids(draw.slots));
+            changed = [...after.keys()].filter(id => !before.has(id) || before.get(id) !== after.get(id));
+            removed = [...before.keys()].filter(id => !after.has(id));
+            const reset = new Set([...changed, ...removed]);
+            draw.revealedBy = (draw.revealedBy || []).filter((id: any) => !reset.has(String(id)));
+            await syncFirstRound(draw);
+        }
         await draw.save();
-        return { message: draw.released ? "Draw saved. Players see the change straight away." : "Draw saved. Players can't see it until you release it.", draw: { size: draw.size, slots: ids(draw.slots), released: draw.released } };
+        if (changed.length || removed.length) {
+            const t2: any = await Tournament.findById(tour._id).select("name").lean();
+            const tn = t2?.name || "the tournament";
+            await Notify.insertMany([
+                ...changed.map(userID => ({ userID, type: "info", category: "tournament", title: "Your draw has changed 🎾", message: `The draw for ${tn} has been updated and your first-round match has changed. Go to Tournaments to reveal your opponent.` })),
+                ...removed.map(userID => ({ userID, type: "alert", category: "tournament", title: "Draw updated", message: `The draw for ${tn} has been updated and you're not on it at the moment. Contact the ATP team if you think this is a mistake.` })),
+            ]);
+        }
+        const told = changed.length + removed.length;
+        return {
+            message: !draw.released ? "Draw saved. Players can't see it until you release it."
+                : told ? `Draw saved. ${told} player${told === 1 ? " whose match changed was" : "s whose matches changed were"} notified.`
+                : "Draw saved. No one's first-round match changed.",
+            draw: { size: draw.size, slots: ids(draw.slots), released: draw.released },
+        };
     }, { body: t.Object({ size: t.Number(), slots: t.Array(t.Union([t.String(), t.Null()])) }) })
     .post("/:tournamentId/release", async ({ params, body, set }) => {
         if (!mongoose.isValidObjectId(params.tournamentId)) { set.status = 400; return { message: "Invalid tournament" }; }
