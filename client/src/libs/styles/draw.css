@@ -1,0 +1,71 @@
+/* ---------- Tournament draw: reveal pop-up, button on the tournament card, public bracket ---------- */
+.drawRevealButton{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;margin:4px 0 16px;padding:14px 16px;border:0;background:var(--atp-navy);color:#fff;text-align:left;text-decoration:none;font-size:.7rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.drawRevealButton span{display:flex;align-items:center;gap:7px;color:var(--atp-lime);font-size:.55rem;letter-spacing:.14em}
+.drawRevealButton span i{width:7px;height:7px;border-radius:50%;background:var(--atp-lime);animation:drawPulse 1.4s ease-in-out infinite}
+.drawRevealButton svg{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.2rem}
+.drawRevealButton{position:relative}
+.drawRevealButton.quiet{background:var(--atp-mist);color:var(--atp-navy)}
+@keyframes drawPulse{50%{opacity:.25}}
+
+.revealLayer{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:18px}
+.revealScrim{position:absolute;inset:0;border:0;background:rgba(2,13,27,.82)}
+.revealCard{position:relative;width:min(520px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:var(--atp-navy);color:#fff;border-top:6px solid var(--atp-lime);padding:34px 30px 28px;text-align:center}
+.revealCard>small{display:block;color:#9fb3c2;font-size:.6rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+.revealClose{position:absolute;right:14px;top:14px;border:0;background:none;color:#c3ced7;font-size:1.6rem;cursor:pointer}
+.revealBody{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:18px}
+.revealBody>p{color:#b8c9d4;font-size:.8rem;line-height:1.6}
+.revealBody h2{font:900 clamp(1.7rem,5.4vw,2.5rem)/1 var(--atp-display);text-transform:uppercase;min-height:2em;display:flex;align-items:center;justify-content:center}
+.revealRound{background:var(--atp-lime);color:var(--atp-navy);padding:6px 10px;font-size:.58rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.revealVs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;width:100%;margin:10px 0 6px}
+.revealVs>span{font:900 1.4rem var(--atp-display);color:var(--atp-lime)}
+.revealVs>div{display:flex;flex-direction:column;justify-content:center;gap:4px;height:118px;min-width:0;padding:14px 10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.revealVs b{font-size:1.02rem;line-height:1.25;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.revealVs em{font-style:normal;color:#9fb3c2;font-size:.62rem;min-height:1em}
+.revealOpp.spinning b{color:#d8e2ea;filter:blur(.3px)}
+.revealOpp.done{border-color:var(--atp-lime);background:rgba(155,226,41,.1);animation:revealPop .45s cubic-bezier(.2,1.4,.4,1)}
+.revealOpp.ready b{font:900 2.6rem var(--atp-display);color:var(--atp-lime)}
+@keyframes revealPop{from{transform:scale(.92)}to{transform:scale(1)}}
+.revealPrimary,.revealSecondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:99px;padding:13px 18px;font-size:.66rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.revealPrimary{background:var(--atp-lime);color:var(--atp-navy)}
+.revealSecondary{background:rgba(255,255,255,.1);color:#fff}
+.revealSecondary.light{background:#fff;color:var(--atp-navy)}
+.revealActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+.revealWhen{display:flex;align-items:center;gap:6px;color:#d8e2ea!important}
+.revealNote{color:var(--atp-lime)!important;font-size:.7rem!important}
+.revealReplay{border:0;background:none;color:#9fb3c2;font-size:.65rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.revealSpinner{width:26px;height:26px;border:2px solid rgba(255,255,255,.2);border-top-color:var(--atp-lime);border-radius:50%;animation:clubSpin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){.revealOpp.done,.drawRevealButton span i{animation:none}}
+
+/* public draw page */
+.drawPage{background:var(--atp-chalk,#f4f6f8);min-height:70vh;color:var(--atp-navy)}
+.drawHero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;background:var(--atp-navy);color:#fff;padding:120px var(--atp-gutter,48px) 36px}
+.drawHero span{color:var(--atp-lime);font-size:.62rem;font-weight:900;letter-spacing:.15em;text-transform:uppercase}
+.drawHero h1{font:900 clamp(2.4rem,6vw,4.6rem)/.95 var(--atp-display);text-transform:uppercase;margin:10px 0}
+.drawHero p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;color:#b8c9d4;font-size:.8rem}
+.drawHero p svg{color:var(--atp-lime)}
+.drawHeroActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.drawHeroActions small{width:100%;color:var(--atp-lime);font-size:.7rem}
+.drawTools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:22px var(--atp-gutter,48px) 0}
+.drawTools label{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--atp-line);padding:10px 12px;min-width:min(280px,100%)}
+.drawTools input{border:0;outline:0;font:inherit;font-size:.8rem;width:100%;background:transparent}
+.drawChampion{display:flex;align-items:center;gap:6px;font-size:.85rem}.drawChampion svg{color:#c99a1c;font-size:1.3rem}
+.bracket{scroll-padding-inline:var(--atp-gutter,48px);display:grid;grid-template-columns:repeat(var(--rounds),minmax(220px,1fr));gap:22px;overflow-x:auto;padding:22px var(--atp-gutter,48px) 10px;scroll-snap-type:x proximity}
+.bkRound{scroll-snap-align:start}
+.bkRound>h2{font-size:.62rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--atp-blue);margin-bottom:12px}
+.bkGames{display:flex;flex-direction:column;gap:var(--gap);padding-top:var(--pad)}
+.bkGame{height:96px;display:flex;flex-direction:column;background:#fff;border:1px solid var(--atp-line);border-left:4px solid var(--atp-line)}
+.bkGame.completed{border-left-color:var(--atp-lime)}.bkGame.scheduled{border-left-color:var(--atp-blue)}
+.bkGame small{padding:6px 10px 2px;font-size:.55rem;font-weight:800;color:var(--atp-muted);text-transform:uppercase;letter-spacing:.06em}
+.bkSide{flex:1;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:.8rem;border-top:1px solid #eef1f4;min-width:0}
+.bkSide .bkName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkSide svg{flex:none}
+.bkSide b{font-variant-numeric:tabular-nums}
+.bkSide.won{font-weight:800}.bkSide.won svg{color:#4d8a00}
+.bkSide.lost{color:var(--atp-muted)}
+.bkSide.bye,.bkSide.tbd{color:var(--atp-muted);font-style:italic;font-size:.72rem}
+.bkSide.hit{background:#f1fbe1;box-shadow:inset 3px 0 0 var(--atp-lime)}
+.drawFoot{padding:6px var(--atp-gutter,48px) 48px;color:var(--atp-muted);font-size:.7rem}
+.drawEmpty{min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:40px}
+.drawEmpty>svg{font-size:2.6rem;color:var(--atp-blue)}.drawEmpty h2{font:900 2.2rem var(--atp-display);text-transform:uppercase}.drawEmpty p{color:var(--atp-muted)}
+.drawEmpty a{display:flex;align-items:center;gap:6px;color:var(--atp-blue);font-size:.7rem;font-weight:900;text-transform:uppercase}
+.drawEmpty .revealSpinner{border-color:var(--atp-line);border-top-color:var(--atp-blue)}
+@media(max-width:700px){.bracket{scroll-padding-inline:20px}.drawHero{padding:100px 20px 28px}.drawTools,.bracket,.drawFoot{padding-left:20px;padding-right:20px}.bracket{grid-template-columns:repeat(var(--rounds),78vw)}.revealCard{padding:30px 18px 22px}}

@@ -394,3 +394,8 @@ export const getRankings = async () => (await api.get('/leader/rankings')).data.
 
 
 export const getFriendlyFixtures = async () => (await api.get('/matchCustom/fixtures')).data.fixtures || [];
+
+// Tournament draws: which tournaments have released their draw, the full draw (public), and my opponent.
+export const getReleasedDraws = async () => (await api.get('/draws/released')).data.tournaments || [];
+export const getDraw = async (tournamentId) => (await api.get(`/draws/${tournamentId}`)).data;
+export const getMyDraw = async (tournamentId) => (await api.get(`/draws/${tournamentId}/me`)).data;
