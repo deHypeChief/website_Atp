@@ -13,7 +13,9 @@ export default function ShareDraw({ tournamentId, tournamentName, className = "r
 
   const share = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: `${tournamentName}: the draw`, text, url }); } catch { /* closed the share menu */ }
+      // The link goes inside the message: many apps (WhatsApp especially) keep only the text when
+      // a separate url is passed, and the link is lost.
+      try { await navigator.share({ title: `${tournamentName}: the draw`, text: `${text}\n${url}` }); } catch { /* closed the share menu */ }
       return;
     }
     setOpen((v) => !v);
