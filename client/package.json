@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-     "start": "bun run server.js"
+    "start": "bun run server.js"
   },
   "dependencies": {
     "@iconify/react": "^5.0.2",

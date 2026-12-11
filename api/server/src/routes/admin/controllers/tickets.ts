@@ -5,7 +5,7 @@ import { paystack } from "../../../middleware/paystack";
 import { sendMail } from "../../../middleware/sendMail";
 import { paystackError } from "../../../lib/paystackHelpers";
 import User from "../../user/model";
-import { issueTicket } from "../../match/issueTicket";
+import { issueManualTicket, issueTicket } from "../../match/issueTicket";
 
 /*
  * Admin: register a player from a Paystack payment reference, for a payment that went
@@ -60,6 +60,29 @@ const tickets = new Elysia()
                 set.status = 400;
                 return { message: `No ticket issued: ${result.problem}.` };
         }
-    }, { body: t.Object({ reference: t.String({ minLength: 5, maxLength: 120 }), userId: t.Optional(t.String()) }) });
+    }, { body: t.Object({ reference: t.String({ minLength: 5, maxLength: 120 }), userId: t.Optional(t.String()) }) })
+    // Exception for a player who has paid but whose payment reference can't be traced. Requires a
+    // written reason, which is stored on the entry; the ticket shows as "manual" in exports.
+    .post("/tickets/manual", async ({ body, set, mailConfig, generateAtpEmail }) => {
+        if (!mongoose.isValidObjectId(body.userId) || !mongoose.isValidObjectId(body.tournamentId)) {
+            set.status = 400;
+            return { message: "Choose a player and a tournament." };
+        }
+        const note = body.note.trim();
+        if (note.length < 5) {
+            set.status = 400;
+            return { message: "Add a short reason, e.g. \"Paid on Paystack 11 Dec, reference unavailable\"." };
+        }
+        const player: any = await User.findById(body.userId).lean();
+        if (!player) {
+            set.status = 404;
+            return { message: "Player not found." };
+        }
+        const result = await issueManualTicket({ user: player, tournamentId: body.tournamentId, note, mail: { mailConfig, generateAtpEmail } });
+        if (result.status === "created") return { message: `${player.fullName} is now registered for ${result.tournament.name} (manual entry). Ticket ${result.match.token} has been sent to them.`, ticket: result.match.token };
+        if (result.status === "already-registered") return { message: `${player.fullName} is already registered for this tournament (ticket ${result.match.token}).`, ticket: result.match.token };
+        set.status = 400;
+        return { message: result.status === "problem" ? `Not registered: ${result.problem}.` : "Not registered." };
+    }, { body: t.Object({ userId: t.String(), tournamentId: t.String(), note: t.String({ maxLength: 300 }) }) });
 
 export default tickets;

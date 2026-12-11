@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { AtSign, CalendarDays, CreditCard, Dumbbell, Mail, MapPin, Medal, Phone, Ticket, Trophy, UserRound, Users } from "lucide-react"
-import { getUserOverview, ticketFromReference, updateUserLevel } from "@/apis/endpoints"
+import { getMatchTournaments, getUserOverview, manualTicket, ticketFromReference, updateUserLevel } from "@/apis/endpoints"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Users as UserRow } from "./colums"
 
@@ -114,6 +114,41 @@ function AddPaidRegistration({ userId }: { userId: string }) {
     </div>
     {run.isSuccess && <p className="text-xs font-semibold text-[#4d7a00] dark:text-[#a6e22e]">{run.data.message}</p>}
     {run.isError && <p className="text-xs text-red-600 dark:text-red-400">{err || "Couldn't check that reference. Try again."}</p>}
+    <ManualRegistration userId={userId} />
+  </div>
+}
+
+// Exception for when the payment reference can't be traced at all. No payment check is possible,
+// so it needs a written reason, which is kept on the entry and shown as a manual registration.
+function ManualRegistration({ userId }: { userId: string }) {
+  const qc = useQueryClient()
+  const tours = useQuery({ queryKey: ["matchTournaments"], queryFn: getMatchTournaments })
+  const [open, setOpen] = useState(false)
+  const [tid, setTid] = useState("")
+  const [note, setNote] = useState("")
+  const [confirm, setConfirm] = useState(false)
+  const run = useMutation({
+    mutationFn: () => manualTicket(userId, tid, note.trim()),
+    onSuccess: () => { setConfirm(false); qc.invalidateQueries({ queryKey: ["userOverview", userId] }); qc.invalidateQueries({ queryKey: ["user"] }); qc.invalidateQueries({ queryKey: ["matchTournaments"] }) },
+  })
+  const err = (run.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message
+  if (!open) return <button type="button" className="text-[11px] text-muted-foreground underline underline-offset-2" onClick={() => setOpen(true)}>No reference at all? Register manually</button>
+  return <div className="space-y-2 border-t pt-2">
+    <p className="text-xs text-muted-foreground">Only for a player you know has paid. There's no Paystack check, so give the reason; it's saved with their entry and the ticket shows as a manual registration.</p>
+    <select aria-label="Tournament" className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" value={tid} onChange={e => { setTid(e.target.value); run.reset(); setConfirm(false) }}>
+      <option value="">Choose the tournament</option>
+      {tours.data?.tournaments.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+    </select>
+    <textarea aria-label="Reason" rows={2} maxLength={300} className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" placeholder="e.g. Paid ₦40,000 on Paystack on 11 Dec; checkout stalled and the reference couldn't be traced." value={note} onChange={e => { setNote(e.target.value); run.reset() }} />
+    {!confirm
+      ? <button type="button" disabled={!tid || note.trim().length < 5} className="rounded-md bg-[#2d719f] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50" onClick={() => setConfirm(true)}>Register manually</button>
+      : <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
+          <span>Register without a payment check and send their ticket?</span>
+          <button type="button" disabled={run.isPending} className="rounded-md bg-[#2d719f] px-3 py-1.5 font-bold text-white disabled:opacity-50" onClick={() => run.mutate()}>{run.isPending ? "Registering…" : "Yes, register"}</button>
+          <button type="button" className="rounded-md border px-3 py-1.5 font-bold" onClick={() => setConfirm(false)}>Cancel</button>
+        </div>}
+    {run.isSuccess && <p className="text-xs font-semibold text-[#4d7a00] dark:text-[#a6e22e]">{run.data.message}</p>}
+    {run.isError && <p className="text-xs text-red-600 dark:text-red-400">{err || "Couldn't register. Try again."}</p>}
   </div>
 }
 

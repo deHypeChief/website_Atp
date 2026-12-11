@@ -11,6 +11,7 @@ interface IMatch extends Document {
     won: boolean;
     medal: "gold" | "silver" | "bronze" | "null"; 
     token: string;
+    manualNote?: string;
 }
 
 
@@ -23,6 +24,9 @@ const matchSchema = new mongoose.Schema<IMatch>({
     won: { type: Boolean, default: false},
     medal: { type: String, enum: ["gold", "silver", "bronze", "null"], default: "null" },
     token: { type: String, unique: true },
+    // Set when an admin registered the player without a Paystack reference (e.g. the payment
+    // couldn't be traced). The reason is kept with the entry.
+    manualNote: { type: String, default: "" },
 });
 
 // Pre-save middleware to generate token

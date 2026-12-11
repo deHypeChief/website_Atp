@@ -32,6 +32,7 @@ import LeaderboardPage from "./leaderboard";
 import PlayerLeaderboard from "./user/leaderboardPage";
 import GalleryPage from "./gallery";
 import FriendlyMatches from "./user/matchesPage";
+import DrawPage from "./draw";
 import LiveScoreTicker from "../components/system/live-score-ticker";
 import { ScrollToTop } from "../libs/hooks/use-scrollTop";
 import "../libs/styles/routes-v2.css";
@@ -63,6 +64,7 @@ export default function App() {
                     <Route path="/shop/:slug" element={<ProductRedirect />} />
                     <Route path="/community" element={<Community />} />
                     <Route path="/leaderboard" element={<LeaderboardPage />} />
+                    <Route path="/draw/:tournamentId" element={<DrawPage />} />
                     <Route path="/gallery" element={<GalleryPage />} />
                     <Route path="/cart" element={<ShopRedirect path="/cart" />} />
                     <Route path="/store/payment/callback" element={<ShopRedirect path={`/payment/callback${window.location.search}`} />} />
