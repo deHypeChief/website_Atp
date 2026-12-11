@@ -162,7 +162,7 @@ export function DrawSheet() {
             ? (!confirmRelease
               ? <Button size="sm" variant="outline" onClick={() => setConfirmRelease(true)} disabled={dirty || !sheet.data?.draw || holes.length > 0}>Release to players…</Button>
               : <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#8bd000]/50 bg-[#8bd000]/10 px-3 py-2 text-xs">
-                  <span>Every placed player gets “The draw is out” and can reveal their opponent. The {firstRound(size)} matches are added to the table below.</span>
+                  <span>Every registered player for this tournament ({sheet.data?.entrants.length || 0}) gets a notification on their dashboard that the draw has been posted, and placed players can reveal their opponent. The {firstRound(size)} matches are added to the table below.</span>
                   <Button size="sm" onClick={() => release.mutate(true)} disabled={release.isPending}>{release.isPending ? "Releasing…" : "Yes, release"}</Button>
                   <Button size="sm" variant="ghost" onClick={() => setConfirmRelease(false)}>Not yet</Button>
                 </div>)

@@ -2,6 +2,7 @@ import Match from "./model";
 import Tournament from "../tournament/model";
 import Transaction from "../transactions/model";
 import Notify from "../notifications/model";
+import TournamentDraw, { drawPostedNotice } from "../draw/model";
 import { ticketPaymentProblem } from "../../lib/paystackHelpers";
 
 /*
@@ -81,6 +82,9 @@ async function announceTicket(match: any, tour: any, user: Player, mail: Mailer 
         message: `Hey ${user.fullName}, you've successfully registered for the ${tour.name}! Your unique registration code is: ${match.token}. Keep this code safe as it will be required to participate. Best of luck in the tournament! 🏆`,
         type: "info",
     });
+    // Registered after the draw was posted (e.g. a late or manual registration): tell them too.
+    const draw: any = await TournamentDraw.findOne({ tournament: tour._id, released: true }).select("_id").lean();
+    if (draw) await Notify.create(drawPostedNotice(user._id, tour.name));
     if (mail && user.email) {
         mail.mailConfig(
             user.email,

@@ -2,7 +2,7 @@ import Elysia, { t } from "elysia";
 import mongoose from "mongoose";
 import { isAdmin_Authenticated } from "../../middleware/isAdminAuth";
 import { isUser_Authenticated } from "../../middleware/isUserAuth";
-import TournamentDraw, { firstRoundName } from "./model";
+import TournamentDraw, { drawPostedNotice, firstRoundName } from "./model";
 import Tournament from "../tournament/model";
 import Match from "../match/model";
 import User from "../user/model";
@@ -92,20 +92,24 @@ const drawAdmin = new Elysia({ prefix: "/draws/admin" })
         if (!draw) { set.status = 404; return { message: "Save the draw first." }; }
         const filled = ids(draw.slots).filter(Boolean).length;
         if (body.released && filled < 2) { set.status = 400; return { message: "Put at least two players in the draw before releasing it." }; }
-        const firstRelease = body.released && !draw.released;
         draw.released = body.released;
         draw.releasedAt = body.released ? (draw.releasedAt || new Date()) : null;
         if (body.released) await syncFirstRound(draw);
+        // Every registered player for the tournament is told once, the first time it's posted
+        // (not again if it's hidden and released again). Players who register later are told
+        // when their ticket is issued.
+        const notify = body.released && !draw.notifiedAt;
+        if (notify) draw.notifiedAt = new Date();
         await draw.save();
-        if (firstRelease) {
+        let told = 0;
+        if (notify) {
             const tour: any = await Tournament.findById(draw.tournament).select("name").lean();
-            // No names here: players find out who they face by revealing the draw.
-            await Notify.insertMany(ids(draw.slots).filter(Boolean).map(userID => ({
-                userID, title: "The draw is out 🎾", type: "info", category: "tournament",
-                message: `The draw for ${tour?.name || "the tournament"} has been made. Open Tournaments to reveal your opponent.`,
-            })));
+            const registered = (await Match.distinct("user", { tournament: draw.tournament })).map(String);
+            const everyone = [...new Set([...registered, ...(ids(draw.slots).filter(Boolean) as string[])])];
+            if (everyone.length) await Notify.insertMany(everyone.map(id => drawPostedNotice(id, tour?.name)));
+            told = everyone.length;
         }
-        return { message: body.released ? "Draw released. Registered players can now reveal their opponent." : "Draw hidden from players again." };
+        return { message: !body.released ? "Draw hidden from players again." : notify ? `Draw released. ${told} registered player${told === 1 ? " was" : "s were"} notified and can now reveal their opponent.` : "Draw released again. Players were already notified, so no new notification was sent." };
     }, { body: t.Object({ released: t.Boolean() }) });
 
 /* ---------------- Public: the full draw, for the shareable link ---------------- */

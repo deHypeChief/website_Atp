@@ -12,6 +12,7 @@ export interface ITournamentDraw extends Document {
     slots: Array<mongoose.Types.ObjectId | null>;   // a player per line, null = bye
     released: boolean;
     releasedAt?: Date | null;
+    notifiedAt?: Date | null;                          // when registered players were told the draw is posted (once)
     firstRoundMatches: Array<mongoose.Types.ObjectId | null>; // the Draw & Results match for each first-round pair
     revealedBy: mongoose.Types.ObjectId[];          // players who have revealed their opponent (they go straight to the full draw after)
 }
@@ -23,6 +24,7 @@ const drawSchema = new Schema<ITournamentDraw>({
     slots: { type: [{ type: Schema.Types.ObjectId, ref: "User", default: null }], default: [] },
     released: { type: Boolean, default: false },
     releasedAt: { type: Date, default: null },
+    notifiedAt: { type: Date, default: null },
     firstRoundMatches: { type: [{ type: Schema.Types.ObjectId, ref: "CustomMatch", default: null }], default: [] },
     revealedBy: { type: [{ type: Schema.Types.ObjectId, ref: "User" }], default: [] },
 }, { timestamps: true });
@@ -32,3 +34,10 @@ export default TournamentDraw;
 
 /** The name of the first round for a draw of this size, matching the rounds used in Draw & Results. */
 export const firstRoundName = (size: number) => size === 8 ? "Quarter-final" : size === 16 ? "Round of 16" : "Round 1";
+
+/** The dashboard notification that the draw is posted. No names: players find out who they face by revealing it. */
+export const drawPostedNotice = (userID: unknown, tournamentName?: string) => ({
+    userID, type: "info", category: "tournament",
+    title: "The draw is out 🎾",
+    message: `The draw for ${tournamentName || "the tournament"} has been posted. Go to Tournaments to reveal your opponent and see the full draw.`,
+});
