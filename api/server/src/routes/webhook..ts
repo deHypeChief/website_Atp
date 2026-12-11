@@ -9,6 +9,7 @@ import Transaction from "./transactions/model";
 import TrainingPackage from "./subscriptions/trainingPackage.model";
 import Coach from "./coach/model";
 import mongoose from "mongoose";
+import { issueTicket } from "./match/issueTicket";
 
 /**
  * Gives a player who paid for training their coach.
@@ -236,6 +237,37 @@ async function handleChargeSuccess(data: any, mailConfig: any, generateAtpEmail:
         console.log(`DEBUG: Processing reference: "${reference}"`);
         const { paymentType, planType, duration } = parseReference(reference);
         console.log(`DEBUG: Parsed result - Type=${paymentType}, Plan=${planType}, Duration=${duration} months`);
+
+        // Tournament tickets: register the player here too. The browser normally does this when
+        // the player returns from Paystack, but if the checkout window stalls or is closed, this
+        // confirmation is the only thing that arrives, and the player must not end up paid but
+        // unregistered.
+        if (paymentType.toLowerCase() === 'ticket') {
+            const player: any = user || (data?.metadata?.userId ? await User.findById(data.metadata.userId).catch(() => null) : null);
+            if (!player) {
+                console.error(`[PAY-WEBHOOK] Ticket ${reference}: no player for ${customer?.email}`);
+                return;
+            }
+            const result = await issueTicket({ reference, payment: data, user: player, mail: { mailConfig, generateAtpEmail } });
+            if (result.status === "problem") {
+                console.error(`[PAY-WEBHOOK] Ticket not issued for ${reference}: ${result.problem}`, { amount: data?.amount, email: customer?.email, metadata: data?.metadata });
+                await Notify.create({
+                    userID: player._id,
+                    title: "Payment received: registration pending",
+                    message: `We received your payment of ₦${amountInNaira.toLocaleString()} but couldn't confirm your tournament registration automatically. The ATP team will sort it out. Your payment reference is ${reference}.`,
+                    type: "alert",
+                });
+            } else {
+                console.log(`[PAY-WEBHOOK] Ticket ${reference}: ${result.status}`);
+            }
+            // Keep the payment on the player's record (shown in admin). Not a second "Payment Successful" message.
+            const record = await Subscription.findOne({ user: player._id });
+            if (record && !record.paymentHistory.some((entry: any) => entry.transactionRef === reference)) {
+                record.paymentHistory.push({ type: 'ticket', date: new Date(), amount: amountInNaira, status: 'paid', transactionRef: reference });
+                await record.save();
+            }
+            return;
+        }
 
         if (!user) {
             console.error(`User not found for email: ${customer.email}`);

@@ -19,7 +19,7 @@ const matchSchema = new mongoose.Schema<IMatch>({
     tournament: { type: mongoose.Schema.Types.ObjectId, ref: "Tournament", required: true },
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     tourCheck: { type: Boolean, default: false },
-    flutterPaymentId: { type: String, required: true },
+    flutterPaymentId: { type: String, required: true, unique: true },
     won: { type: Boolean, default: false},
     medal: { type: String, enum: ["gold", "silver", "bronze", "null"], default: "null" },
     token: { type: String, unique: true },

@@ -6,7 +6,8 @@ import Notify from "../../notifications/model";
 import { sendMail } from "../../../middleware/sendMail";
 import { paystack } from "../../../middleware/paystack";
 import Transaction from "../../transactions/model";
-import { paystackError, ticketPaymentProblem } from "../../../lib/paystackHelpers";
+import { paystackError } from "../../../lib/paystackHelpers";
+import { issueTicket } from "../issueTicket";
 
 
 
@@ -106,16 +107,15 @@ const createMatch = new Elysia()
             }
 
             const payment = paystackResponse?.data;
-            const problem = ticketPaymentProblem(payment, {
-                reference,
-                tournamentId: String(tour._id),
-                userId: String(user._id),
-                email: user.email,
-                price: tour.price,
-            });
+            const result = await issueTicket({ reference, payment, user, tournamentId: String(tour._id), mail: { mailConfig, generateAtpEmail } });
 
-            if (problem) {
-                console.error(`[PAY-VERIFY] Ticket not issued for ${reference}: ${problem}`, {
+            if (result.status === "already-registered" || result.status === "exists") {
+                // Paystack's confirmation got here first (or the page was refreshed): the ticket is already issued.
+                set.status = 200;
+                return { message: "You have already registered for the tournament" };
+            }
+            if (result.status === "problem") {
+                console.error(`[PAY-VERIFY] Ticket not issued for ${reference}: ${result.problem}`, {
                     status: payment?.status,
                     amount: payment?.amount,
                     currency: payment?.currency,
@@ -129,50 +129,7 @@ const createMatch = new Elysia()
                         : "We couldn't match this payment to your ticket. Please contact ATP with your payment reference."
                 };
             }
-
-            const match = new Match({
-                tournament,
-                user,
-                flutterPaymentId: reference,
-            });
-
-            await match.save();
-
-            await Transaction.create({
-                amount: tour.price,
-                type: "Tournament Registration",
-                date: new Date(),
-                status: "Complete",
-                user: user._id
-            })
-            await Notify.create({
-                userID: user._id,
-                title: `Tournament Registration Successful 🎉`,
-                message: `Hey ${user.fullName}, you've successfully registered for the ${tour?.name}! Your unique registration code is: ${match.token}. Keep this code safe as it will be required to participate. Best of luck in the tournament! 🏆`,
-                type: "info"
-            });
-
-            mailConfig(
-                user.email,
-                `The ATP Tournament! 🏅: ${tour?.name}`,
-                generateAtpEmail({
-                    title: "You're Officially Registered for the ATP Tournament! 🏅",
-                    content: `
-                        <p>Hi ${user.fullName},</p>
-                        <p>We're excited to confirm that you've successfully registered for the <strong>${tour?.name}</strong> tournament! 🎉</p>
-                        <p>Your unique tournament code is:</p>
-                        <br/>
-                        <h1 style="color: #FFD60A; font-size: 4rem">${match.token}</h1>
-                        <br/>
-                        <p>Please keep this code safe as you'll need it to join the tournament and check your match updates.</p>
-                        <p>If you have any questions, feel free to reach out. We can't wait to see you in action! 💪</p>
-                        <br/>
-                        <p>Good luck and may the best player win!</p>
-                        <p>Best regards,</p>
-                        <p>The ATP Tournament Team</p>
-                    `
-                })
-            );
+            const match = result.match;
 
             set.status = 201;
             return {

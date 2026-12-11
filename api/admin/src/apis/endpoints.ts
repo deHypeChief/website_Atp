@@ -285,3 +285,7 @@ export const updateUserLevel = async (id: string, level: string) => (await api.p
 // Tournaments a match can be filed under, each with its paid entrants, plus the round names.
 export const getMatchTournaments = async (): Promise<{ rounds: string[], tournaments: Array<{ id: string, name: string, date: string, entrants: Array<{ _id: string, name: string, username: string }> }> }> =>
 	(await api.get(`/matchCustom/tournaments`)).data;
+
+// Registers a player from a Paystack ticket reference (a payment that went through without a ticket).
+export const ticketFromReference = async (reference: string, userId?: string) =>
+	(await api.post(`/admin/tickets/from-reference`, { reference, userId })).data as { message: string, ticket?: string };

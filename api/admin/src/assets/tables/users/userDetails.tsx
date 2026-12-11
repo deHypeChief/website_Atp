@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { AtSign, CalendarDays, CreditCard, Dumbbell, Mail, MapPin, Medal, Phone, Ticket, Trophy, UserRound, Users } from "lucide-react"
-import { getUserOverview, updateUserLevel } from "@/apis/endpoints"
+import { getUserOverview, ticketFromReference, updateUserLevel } from "@/apis/endpoints"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Users as UserRow } from "./colums"
 
@@ -95,6 +95,28 @@ function LevelField({ userId, level }: { userId: string, level?: string }) {
   </div>
 }
 
+// For a payment that went through on Paystack but never produced a ticket (e.g. the checkout stalled).
+function AddPaidRegistration({ userId }: { userId: string }) {
+  const qc = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [reference, setReference] = useState("")
+  const run = useMutation({
+    mutationFn: () => ticketFromReference(reference.trim(), userId),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["userOverview", userId] }); qc.invalidateQueries({ queryKey: ["user"] }) },
+  })
+  const err = (run.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message
+  if (!open) return <button type="button" className="mt-3 text-xs font-bold text-[#2d719f] underline underline-offset-2" onClick={() => setOpen(true)}>Paid but not registered? Add with a Paystack reference</button>
+  return <div className="mt-3 space-y-2 rounded-lg border bg-muted/25 p-3">
+    <p className="text-xs text-muted-foreground">Paste the reference from Paystack (or from the player's "Payment Successful" notification). It's checked with Paystack before the ticket is issued.</p>
+    <div className="flex flex-col gap-2 sm:flex-row">
+      <input aria-label="Paystack reference" className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1.5 font-mono text-sm" placeholder="name-ticket-1765400000000" value={reference} onChange={e => { setReference(e.target.value); run.reset() }} />
+      <button type="button" disabled={reference.trim().length < 5 || run.isPending} className="rounded-md bg-[#2d719f] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50" onClick={() => run.mutate()}>{run.isPending ? "Checking…" : "Check & register"}</button>
+    </div>
+    {run.isSuccess && <p className="text-xs font-semibold text-[#4d7a00] dark:text-[#a6e22e]">{run.data.message}</p>}
+    {run.isError && <p className="text-xs text-red-600 dark:text-red-400">{err || "Couldn't check that reference. Try again."}</p>}
+  </div>
+}
+
 export function UserDetails({ user }: { user: UserRow }) {
   const q = useQuery({ queryKey: ["userOverview", user._id], queryFn: () => getUserOverview(user._id), staleTime: 30_000 })
   const d = q.data
@@ -148,6 +170,7 @@ export function UserDetails({ user }: { user: UserRow }) {
                 </div>
               </li>)}
             </ul>}
+        <AddPaidRegistration userId={user._id} />
       </Section>
 
       <Section title="Payments" icon={<Users />} aside={<span className="text-xs text-muted-foreground">Plans: {naira(d.totals.subscriptionPayments)}{d.store.paidOrders ? ` · Store: ${naira(d.store.spent)} (${d.store.paidOrders})` : ""}</span>}>

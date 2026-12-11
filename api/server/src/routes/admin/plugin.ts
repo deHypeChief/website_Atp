@@ -3,6 +3,7 @@ import signAdmin from "./controllers/signAdmin";
 import createAdmin from "./controllers/createAdmin";
 import analytics from "./controllers/analytics";
 import userDetails from "./controllers/userDetails";
+import tickets from "./controllers/tickets";
 
 const admin = new Elysia({
     prefix: "/admin"
@@ -11,6 +12,7 @@ const admin = new Elysia({
     .use(createAdmin)
     .use(analytics)
     .use(userDetails)
+    .use(tickets)
 
 
 export default admin
