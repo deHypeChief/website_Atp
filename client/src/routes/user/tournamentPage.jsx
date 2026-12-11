@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { getLiveDraws, getMatches, getMe, getReleasedDraws, getTour } from "../../libs/api/api.endpoints";
+import { getLiveDraws, getMatches, getMe, getMyDraws, getReleasedDraws, getTour } from "../../libs/api/api.endpoints";
 import DrawReveal from "../../components/draw/drawReveal";
 import { BillingSummary } from "./billingSuport";
 import { PlayerEmpty, PlayerLoading, PlayerMetric, PlayerPageHeader } from "../../components/system/player-system";
@@ -109,6 +109,8 @@ export default function Tournaments() {
   const [revealFor, setRevealFor] = useState(null);
   const released = useQuery({ queryKey: ["released-draws"], queryFn: getReleasedDraws, staleTime: 60000 });
   const releasedSet = useMemo(() => new Set(released.data || []), [released.data]);
+  const myDraws = useQuery({ queryKey: ["my-draws"], queryFn: getMyDraws, staleTime: 60000 });
+  const revealedSet = useMemo(() => new Set((myDraws.data || []).filter((d) => d.revealed).map((d) => d.tournament)), [myDraws.data]);
   const location = useLocation();
   const navigate = useNavigate();
   const handledPayment = useRef("");
@@ -188,9 +190,9 @@ export default function Tournaments() {
                 <p><Icon icon="solar:calendar-linear" />{new Date(event.date).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
                 <p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p>
                 {releasedSet.has(String(event._id)) && (
-                  ticket
+                  ticket && !revealedSet.has(String(event._id))
                     ? <button className="drawRevealButton" onClick={() => setRevealFor(event)}><span><i /> The draw is out</span>Reveal your opponent <Icon icon="solar:shuffle-linear" /></button>
-                    : <Link className="drawRevealButton quiet" to={`/draw/${event._id}`}>View the draw <Icon icon="solar:arrow-right-linear" /></Link>
+                    : <Link className="drawRevealButton quiet" to={`/draw/${event._id}`}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
                 )}
                 <footer>
                   <strong>{money(event.price)}</strong>

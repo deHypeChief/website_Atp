@@ -399,3 +399,6 @@ export const getFriendlyFixtures = async () => (await api.get('/matchCustom/fixt
 export const getReleasedDraws = async () => (await api.get('/draws/released')).data.tournaments || [];
 export const getDraw = async (tournamentId) => (await api.get(`/draws/${tournamentId}`)).data;
 export const getMyDraw = async (tournamentId) => (await api.get(`/draws/${tournamentId}/me`)).data;
+export const getMyDraws = async () => (await api.get('/draws/mine')).data.draws || [];
+export const markDrawRevealed = async (tournamentId) => (await api.post(`/draws/${tournamentId}/me/revealed`)).data;
+export const drawFileUrl = (tournamentId) => `${import.meta.env.VITE_SERVER_API}/draws/${tournamentId}/file`;

@@ -4,7 +4,9 @@ import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { getDraw } from "../libs/api/api.endpoints";
-import { buildBracket, drawUrl, shareLink } from "../libs/draw";
+import { buildBracket } from "../libs/draw";
+import ShareDraw from "../components/draw/shareDraw";
+import DrawFile from "../components/draw/drawFile";
 import "../libs/styles/draw.css";
 
 // Every match card is the same height, so each round can sit centred between the two it comes from.
@@ -30,18 +32,9 @@ export default function DrawPage() {
   const { tournamentId } = useParams();
   const q = useQuery({ queryKey: ["draw", tournamentId], queryFn: () => getDraw(tournamentId), retry: false, refetchInterval: 60_000 });
   const [find, setFind] = useState("");
-  const [note, setNote] = useState("");
   const data = q.data;
   const bracket = useMemo(() => (data ? buildBracket(data) : null), [data]);
   const highlight = find.trim().toLowerCase();
-
-  const share = async () => {
-    const r = await shareLink({ title: `${data.tournament.name}: the draw`, text: `The draw for ${data.tournament.name} is out. See every match-up:`, url: drawUrl(tournamentId) });
-    if (r === "whatsapp") setNote("Opening WhatsApp…");
-  };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(drawUrl(tournamentId)); setNote("Link copied"); } catch { setNote(drawUrl(tournamentId)); }
-  };
 
   return (
     <main className="drawPage">
@@ -53,9 +46,7 @@ export default function DrawPage() {
         </div>
         {data && (
           <div className="drawHeroActions">
-            <button className="revealPrimary" onClick={share}><Icon icon="solar:share-linear" />Share draw</button>
-            <button className="revealSecondary light" onClick={copy}><Icon icon="solar:link-linear" />Copy link</button>
-            {note && <small>{note}</small>}
+            <ShareDraw tournamentId={tournamentId} tournamentName={data.tournament.name} className="revealPrimary" />
           </div>
         )}
       </header>
@@ -71,6 +62,9 @@ export default function DrawPage() {
         </div>
       ) : (
         <>
+          {data.file && <DrawFile tournamentId={tournamentId} file={data.file} />}
+          {(!data.file || data.matches.some((m) => m.status === "completed")) && <>
+          {data.file && <h2 className="drawResultsTitle">Results so far</h2>}
           <div className="drawTools">
             <label><Icon icon="solar:magnifer-linear" /><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a player" aria-label="Find a player" /></label>
             {bracket.champion && <p className="drawChampion"><Icon icon="solar:cup-star-bold" />Champion: <b>{bracket.champion.name}</b></p>}
@@ -92,6 +86,7 @@ export default function DrawPage() {
             ))}
           </section>
           <p className="drawFoot">Line 1 plays line 2, 3 plays 4, and so on. Winners move right. This page updates as results come in.</p>
+          </>}
         </>
       )}
     </main>

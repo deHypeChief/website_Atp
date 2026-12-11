@@ -68,7 +68,13 @@ export async function issueTicket(opts: {
         throw err;
     }
 
-    await Transaction.create({ amount: tour.price, type: "Tournament Registration", date: new Date(), status: "Complete", user: user._id });
+    await announceTicket(match, tour, user, mail, "Tournament Registration");
+    return { status: "created", match, tournament: tour };
+}
+
+/** Records the registration and tells the player: notification with their ticket code, and email. */
+async function announceTicket(match: any, tour: any, user: Player, mail: Mailer | undefined, transactionType: string) {
+    await Transaction.create({ amount: tour.price, type: transactionType, date: new Date(), status: "Complete", user: user._id });
     await Notify.create({
         userID: user._id,
         title: `Tournament Registration Successful 🎉`,
@@ -98,5 +104,23 @@ export async function issueTicket(opts: {
             })
         );
     }
+}
+
+/**
+ * Admin exception: register a player who has paid but whose Paystack reference can't be found.
+ * No payment check is possible, so the entry is marked as manual and keeps the admin's reason.
+ */
+export async function issueManualTicket(opts: { user: Player; tournamentId: string; note: string; mail?: Mailer }): Promise<TicketResult> {
+    const { user, note, mail } = opts;
+    const tour: any = await Tournament.findById(opts.tournamentId).catch(() => null);
+    if (!tour) return { status: "problem", problem: "tournament not found" };
+    const already = await Match.findOne({ tournament: tour._id, user: user._id }).lean();
+    if (already) return { status: "already-registered", match: already };
+    const match = await new Match({
+        tournament: tour._id, user: user._id,
+        flutterPaymentId: `manual-${Date.now()}-${String(user._id)}`,
+        manualNote: note,
+    }).save();
+    await announceTicket(match, tour, user, mail, "Tournament Registration (manual)");
     return { status: "created", match, tournament: tour };
 }

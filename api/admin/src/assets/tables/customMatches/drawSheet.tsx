@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { getDrawAdmin, getMatchTournaments, releaseDraw, saveDraw } from "@/apis/endpoints"
+import { getDrawAdmin, getMatchTournaments, releaseDraw, removeDrawFile, saveDraw, uploadDrawFile } from "@/apis/endpoints"
 import { Button } from "@/components/ui/button"
 
 const SITE = (import.meta.env.VITE_SITE_URL as string | undefined) || "https://atpinternational.org"
@@ -46,6 +46,18 @@ export function DrawSheet() {
     onError: e => setMsg({ ok: false, text: err(e) }),
   })
 
+  const upload = useMutation({
+    mutationFn: (file: File) => uploadDrawFile(tid, file),
+    onSuccess: r => { setMsg({ ok: true, text: r.message }); qc.invalidateQueries({ queryKey: ["drawAdmin", tid] }) },
+    onError: e => setMsg({ ok: false, text: err(e) }),
+  })
+  const unload = useMutation({
+    mutationFn: () => removeDrawFile(tid),
+    onSuccess: r => { setMsg({ ok: true, text: r.message }); qc.invalidateQueries({ queryKey: ["drawAdmin", tid] }) },
+    onError: e => setMsg({ ok: false, text: err(e) }),
+  })
+  const file = sheet.data?.draw?.file
+
   const setLine = (i: number, v: string) => { const next = [...slots]; next[i] = v || null; setSlots(next); setDirty(true); setMsg(null) }
   const resize = (n: number) => { setSize(n); setSlots(prev => [...prev.slice(0, n), ...Array(Math.max(0, n - prev.length)).fill(null)]); setDirty(true) }
 
@@ -67,7 +79,21 @@ export function DrawSheet() {
       </div>
 
       {sheet.isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading the draw…</p> : <>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3">
+          <div className="mr-auto min-w-0">
+            <p className="text-sm font-semibold">Draw file (PDF)</p>
+            <p className="text-xs text-muted-foreground">{file ? <>Showing <b>{file.name}</b> as the full draw on the public draw page.</> : "Upload your draw as a PDF. Players see it when they tap View full draw. Without a file they see the bracket built from the lines below."}</p>
+          </div>
+          <label className={`cursor-pointer rounded-md border bg-background px-3 py-1.5 text-xs font-bold ${upload.isPending ? "opacity-50" : ""}`}>
+            {upload.isPending ? "Uploading…" : file ? "Replace file" : "Upload PDF"}
+            <input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="sr-only" disabled={upload.isPending || !tid} onChange={e => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = "" }} />
+          </label>
+          {file && released && <Button size="sm" variant="outline" onClick={() => window.open(`${SITE}/draw/${tid}`, "_blank", "noopener")}>View</Button>}
+          {file && <Button size="sm" variant="ghost" onClick={() => unload.mutate()} disabled={unload.isPending}>Remove</Button>}
+        </div>
+
+        <p className="mt-4 text-xs text-muted-foreground">The lines decide who each player sees when they reveal their opponent, so they must match the PDF.</p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: size / 2 }, (_, m) => (
             <div key={m} className="rounded-lg border bg-muted/25 p-2.5">
               <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">{firstRound(size)} · Match {m + 1}</p>
@@ -109,7 +135,7 @@ export function DrawSheet() {
               </>}
           {dirty && <span className="text-xs text-amber-600 dark:text-amber-400">Unsaved changes</span>}
         </div>
-        {released && <p className="mt-2 text-xs text-muted-foreground">Changes you save now show straight away. Matches that already have a result are never changed.</p>}
+        {released && <p className="mt-2 text-xs text-muted-foreground">Changes you save now show straight away. Matches that already have a result are never changed. {sheet.data?.draw?.revealed || 0} player(s) have revealed their opponent.</p>}
         {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-[#4d7a00] dark:text-[#a6e22e]" : "text-red-600 dark:text-red-400"}`}>{msg.text}</p>}
       </>}
     </section>

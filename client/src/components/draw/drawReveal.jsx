@@ -1,26 +1,29 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { Link } from "react-router-dom";
-import { getDraw, getMyDraw } from "../../libs/api/api.endpoints";
-import { drawUrl, levelName, shareLink } from "../../libs/draw";
+import { getDraw, getMyDraw, markDrawRevealed } from "../../libs/api/api.endpoints";
+import { levelName } from "../../libs/draw";
+import ShareDraw from "./shareDraw";
 import "../../libs/styles/draw.css";
 
-const seenKey = (id) => `atp-draw-revealed-${id}`;
-const wasRevealed = (id) => { try { return localStorage.getItem(seenKey(id)) === "1"; } catch { return false; } };
-const markRevealed = (id) => { try { localStorage.setItem(seenKey(id), "1"); } catch { /* private mode: replays the reveal next time */ } };
-
 // The opponent comes from the draw the organisers set, so both players in a match always see each
-// other. The shuffle is only the reveal: it always lands on the same name.
+// other. The shuffle is only the reveal: it always lands on the same name, and it plays once. The
+// server remembers it, so afterwards the player goes straight to the full draw on any device.
 export default function DrawReveal({ tournament, onClose }) {
   const id = String(tournament._id);
   const me = useQuery({ queryKey: ["my-draw", id], queryFn: () => getMyDraw(id) });
   const full = useQuery({ queryKey: ["draw", id], queryFn: () => getDraw(id) });
-  const [phase, setPhase] = useState(wasRevealed(id) ? "done" : "ready"); // ready → spinning → done
+  const qc = useQueryClient();
+  const [phase, setPhase] = useState("ready"); // ready → spinning → done
   const [shown, setShown] = useState("");
-  const [shareNote, setShareNote] = useState("");
   const timer = useRef(null);
+  useEffect(() => { if (me.data?.revealed) setPhase("done"); }, [me.data?.revealed]);
+  const finish = () => {
+    setPhase("done");
+    markDrawRevealed(id).then(() => qc.invalidateQueries({ queryKey: ["my-draws"] })).catch(() => {});
+  };
 
   const pool = useMemo(() => (full.data?.slots || []).filter(Boolean).map((p) => p.name).filter((n) => n !== me.data?.opponent?.name), [full.data, me.data]);
 
@@ -35,7 +38,7 @@ export default function DrawReveal({ tournament, onClose }) {
   const reveal = () => {
     const landing = me.data?.opponent?.name || "BYE";
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || pool.length < 2) { setShown(landing); setPhase("done"); markRevealed(id); return; }
+    if (reduced || pool.length < 2) { setShown(landing); finish(); return; }
     setPhase("spinning");
     // Fast at first, easing out over about 3.5 seconds, then the real opponent.
     let delay = 55; let i = Math.floor(Math.random() * pool.length);
@@ -43,18 +46,10 @@ export default function DrawReveal({ tournament, onClose }) {
       i = (i + 1 + Math.floor(Math.random() * 2)) % pool.length;
       setShown(pool[i]);
       delay *= 1.13;
-      if (delay > 420) { timer.current = setTimeout(() => { setShown(landing); setPhase("done"); markRevealed(id); }, 520); return; }
+      if (delay > 420) { timer.current = setTimeout(() => { setShown(landing); finish(); }, 520); return; }
       timer.current = setTimeout(tick, delay);
     };
     tick();
-  };
-
-  const share = async () => {
-    const result = await shareLink({ title: `${tournament.name}: the draw`, text: `The draw for ${tournament.name} is out. See every match-up:`, url: drawUrl(id) });
-    if (result === "whatsapp") setShareNote("Opening WhatsApp…");
-  };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(drawUrl(id)); setShareNote("Link copied"); } catch { setShareNote(drawUrl(id)); }
   };
 
   const d = me.data;
@@ -93,11 +88,8 @@ export default function DrawReveal({ tournament, onClose }) {
                 {(d.scheduledAt || d.venue) && <p className="revealWhen"><Icon icon="solar:calendar-linear" />{[d.scheduledAt && new Date(d.scheduledAt).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), d.venue].filter(Boolean).join(" · ")}</p>}
                 <div className="revealActions">
                   <Link className="revealPrimary" to={`/draw/${id}`} onClick={onClose}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
-                  <button className="revealSecondary" onClick={share}><Icon icon="solar:share-linear" />Share draw</button>
-                  <button className="revealSecondary" onClick={copy}><Icon icon="solar:link-linear" />Copy link</button>
+                  <ShareDraw tournamentId={id} tournamentName={tournament.name} />
                 </div>
-                {shareNote && <p className="revealNote">{shareNote}</p>}
-                <button className="revealReplay" onClick={() => { setPhase("ready"); setShown(""); }}>Watch the reveal again</button>
               </>
             )}
           </div>

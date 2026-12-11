@@ -297,7 +297,16 @@ export async function getSignupList({ from, to }: { from: string; to: string }) 
 }
 
 // Tournament draw sheet: the lines set by the organisers, and releasing it to players.
-export type DrawAdmin = { tournament: { id: string, name: string, date: string, location: string }, entrants: Array<{ _id: string, name: string, level: string }>, draw: { size: number, slots: Array<string | null>, released: boolean, releasedAt?: string } | null }
+export type DrawAdmin = { tournament: { id: string, name: string, date: string, location: string }, entrants: Array<{ _id: string, name: string, level: string }>, draw: { size: number, slots: Array<string | null>, released: boolean, releasedAt?: string, file?: { type: string, name: string } | null, revealed?: number } | null }
 export const getDrawAdmin = async (tournamentId: string): Promise<DrawAdmin> => (await api.get(`/draws/admin/${tournamentId}`)).data;
 export const saveDraw = async (tournamentId: string, size: number, slots: Array<string | null>) => (await api.put(`/draws/admin/${tournamentId}`, { size, slots })).data as { message: string };
 export const releaseDraw = async (tournamentId: string, released: boolean) => (await api.post(`/draws/admin/${tournamentId}/release`, { released })).data as { message: string };
+export const uploadDrawFile = async (tournamentId: string, file: File) => {
+	const form = new FormData(); form.append('file', file);
+	return (await api.post(`/draws/admin/${tournamentId}/file`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data as { message: string };
+};
+export const removeDrawFile = async (tournamentId: string) => (await api.delete(`/draws/admin/${tournamentId}/file`)).data as { message: string };
+
+// Exception: register a player who has paid but whose Paystack reference can't be traced.
+export const manualTicket = async (userId: string, tournamentId: string, note: string) =>
+	(await api.post(`/admin/tickets/manual`, { userId, tournamentId, note })).data as { message: string, ticket?: string };
