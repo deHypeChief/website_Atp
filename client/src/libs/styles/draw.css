@@ -5,6 +5,7 @@
 .drawRevealButton svg{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.2rem}
 .drawRevealButton{position:relative}
 .drawRevealButton.quiet{background:var(--atp-mist);color:var(--atp-navy)}
+.drawRevealButton.centered{align-items:center;text-align:center}
 .dashTournamentGrid footer+.drawRevealButton{margin:16px 0 0}
 /* after the reveal: View full draw, with Share as its own button beside it */
 .drawCardActions{display:flex;gap:8px;margin-top:16px}
