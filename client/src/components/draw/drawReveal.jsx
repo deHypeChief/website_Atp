@@ -13,7 +13,8 @@ import "../../libs/styles/draw.css";
 export default function DrawReveal({ tournament, onClose }) {
   const id = String(tournament._id);
   const me = useQuery({ queryKey: ["my-draw", id], queryFn: () => getMyDraw(id) });
-  const full = useQuery({ queryKey: ["draw", id], queryFn: () => getDraw(id) });
+  // The full draw (for the shuffle) only exists once it's released.
+  const full = useQuery({ queryKey: ["draw", id], queryFn: () => getDraw(id), enabled: !!me.data?.released, retry: false });
   const qc = useQueryClient();
   const [phase, setPhase] = useState("ready"); // ready → spinning → done
   const [shown, setShown] = useState("");
@@ -21,7 +22,7 @@ export default function DrawReveal({ tournament, onClose }) {
   useEffect(() => { if (me.data?.revealed) setPhase("done"); }, [me.data?.revealed]);
   const finish = () => {
     setPhase("done");
-    markDrawRevealed(id).then(() => qc.invalidateQueries({ queryKey: ["my-draws"] })).catch(() => {});
+    markDrawRevealed(id).then(() => { qc.invalidateQueries({ queryKey: ["my-draws"] }); qc.invalidateQueries({ queryKey: ["released-draws"] }); }).catch(() => {});
   };
 
   const pool = useMemo(() => (full.data?.slots || []).filter(Boolean).map((p) => p.name).filter((n) => n !== me.data?.opponent?.name), [full.data, me.data]);
@@ -52,7 +53,7 @@ export default function DrawReveal({ tournament, onClose }) {
   };
 
   const d = me.data;
-  const loading = me.isLoading || full.isLoading;
+  const loading = me.isLoading || (!!me.data?.released && full.isLoading);
   return (
     <div className="revealLayer" role="dialog" aria-modal="true" aria-labelledby="reveal-title">
       <button className="revealScrim" aria-label="Close" onClick={onClose} />
