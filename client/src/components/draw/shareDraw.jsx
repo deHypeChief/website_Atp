@@ -9,11 +9,14 @@ export default function ShareDraw({ tournamentId, tournamentName, className = "r
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const url = drawUrl(tournamentId);
-  const text = `The draw for ${tournamentName} is out. See every match-up:`;
+  const message = `The draw for ${tournamentName} is out 🎾\n${url}`;
 
   const share = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: `${tournamentName}: the draw`, text, url }); } catch { /* closed the share menu */ }
+      // A short line with the link on its own line below it: chat apps turn the link into a tappable
+      // preview card (see the page's link-preview tags). Passing the link separately from the text
+      // makes some apps (WhatsApp especially) keep only one of them.
+      try { await navigator.share({ title: `${tournamentName}: the draw`, text: message }); } catch { /* closed the share menu */ }
       return;
     }
     setOpen((v) => !v);
@@ -27,7 +30,7 @@ export default function ShareDraw({ tournamentId, tournamentName, className = "r
       <button className={className} onClick={share} aria-expanded={open} aria-label="Share the draw" title="Share the draw"><Icon icon="solar:share-linear" />{label}</button>
       {open && (
         <span className="shareMenu" role="menu">
-          <a role="menuitem" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><Icon icon="logos:whatsapp-icon" />WhatsApp</a>
+          <a role="menuitem" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><Icon icon="logos:whatsapp-icon" />WhatsApp</a>
           <button role="menuitem" onClick={copy}><Icon icon="solar:link-linear" />{copied ? "Link copied" : "Copy link"}</button>
         </span>
       )}
