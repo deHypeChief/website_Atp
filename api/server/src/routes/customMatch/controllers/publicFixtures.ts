@@ -2,6 +2,8 @@ import Elysia from "elysia";
 import mongoose from "mongoose";
 import { CustomMatch } from "../model";
 import User from "../../user/model";
+import Tournament from "../../tournament/model";
+import { startOfTomorrowLagos } from "../../../lib/tournamentDay";
 
 /**
  * Friendly fixtures for the public score ticker.
@@ -37,8 +39,11 @@ const publicFixtures = new Elysia()
 
             // A fixture counts as "recent" by when it was played, falling back to when it
             // was last touched for older records that never got a scheduled date.
+            // A tournament's matches (its draw) only show from the tournament day.
+            const notYet = await Tournament.find({ date: { $gte: startOfTomorrowLagos() } }).distinct("_id");
             const fixtures = await CustomMatch.find({
                 status: { $ne: "draft" },
+                tournament: { $nin: notYet },
                 $or: [
                     { scheduledAt: { $gte: historyFrom } },
                     { scheduledAt: { $in: [null, undefined] }, updatedAt: { $gte: historyFrom } },
