@@ -187,7 +187,7 @@ export default function Tournaments() {
             // Registered players always have the draw button under their card. Before release it opens
             // "the draw isn't out yet"; once released it's the reveal; after revealing, the full draw.
             const drawButton = ticket && drawOut && !revealedSet.has(id)
-              ? <button className="drawRevealButton quiet" onClick={() => setRevealFor(event)}>Reveal your opponent</button>
+              ? <button className="drawRevealButton quiet centered" onClick={() => setRevealFor(event)}>Reveal your opponent</button>
               : drawOut
                 ? <div className="drawCardActions">
                     <Link className="drawRevealButton quiet" to={`/draw/${id}`}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
