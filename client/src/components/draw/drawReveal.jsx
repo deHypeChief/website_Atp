@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { Link } from "react-router-dom";
 import { getDraw, getMyDraw, markDrawRevealed } from "../../libs/api/api.endpoints";
-import ShareDraw from "./shareDraw";
 import "../../libs/styles/draw.css";
 
 // The opponent comes from the draw the organisers set, so both players in a match always see each
@@ -88,7 +87,6 @@ export default function DrawReveal({ tournament, onClose }) {
                 {(d.scheduledAt || d.venue) && <p className="revealWhen"><Icon icon="solar:calendar-linear" />{[d.scheduledAt && new Date(d.scheduledAt).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), d.venue].filter(Boolean).join(" · ")}</p>}
                 <div className="revealActions">
                   <Link className="revealPrimary" to={`/draw/${id}`} onClick={onClose}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
-                  <ShareDraw tournamentId={id} tournamentName={tournament.name} />
                 </div>
               </>
             )}
