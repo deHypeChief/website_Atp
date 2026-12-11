@@ -5,6 +5,8 @@
 .drawRevealButton svg{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.2rem}
 .drawRevealButton{position:relative}
 .drawRevealButton.quiet{background:var(--atp-mist);color:var(--atp-navy)}
+.dashTournamentGrid footer+.drawRevealButton{margin:16px 0 0}
+.drawRevealButton.waiting span{color:rgba(255,255,255,.6)}
 @keyframes drawPulse{50%{opacity:.25}}
 
 .revealLayer{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:18px}

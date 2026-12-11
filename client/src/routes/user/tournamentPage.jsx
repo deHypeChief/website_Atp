@@ -180,6 +180,18 @@ export default function Tournaments() {
         <section className="dashTournamentGrid">
           {items.map((event) => {
             const ticket = ticketByTournament.get(String(event._id));
+            const id = String(event._id);
+            const drawOut = releasedSet.has(id);
+            const upcoming = new Date(event.date).getTime() > Date.now() - 2 * 864e5;
+            // Registered players always have the draw button under their card. Before release it opens
+            // "the draw isn't out yet"; once released it's the reveal; after revealing, the full draw.
+            const drawButton = ticket && drawOut && !revealedSet.has(id)
+              ? <button className="drawRevealButton" onClick={() => setRevealFor(event)}><span><i /> The draw is out</span>Reveal your opponent <Icon icon="solar:shuffle-linear" /></button>
+              : drawOut
+                ? <Link className="drawRevealButton quiet" to={`/draw/${id}`}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
+                : ticket && upcoming
+                  ? <button className="drawRevealButton waiting" onClick={() => setRevealFor(event)}><span>Draw not out yet</span>View draw <Icon icon="solar:arrow-right-linear" /></button>
+                  : null;
             return <article className={ticket ? "hasTicket" : ""} key={event._id}>
               <div>
                 {event.tournamentImgURL ? <img src={event.tournamentImgURL} alt={event.name} /> : <span>ATP</span>}
@@ -189,11 +201,6 @@ export default function Tournaments() {
                 <h2>{event.name}</h2>
                 <p><Icon icon="solar:calendar-linear" />{new Date(event.date).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
                 <p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p>
-                {releasedSet.has(String(event._id)) && (
-                  ticket && !revealedSet.has(String(event._id))
-                    ? <button className="drawRevealButton" onClick={() => setRevealFor(event)}><span><i /> The draw is out</span>Reveal your opponent <Icon icon="solar:shuffle-linear" /></button>
-                    : <Link className="drawRevealButton quiet" to={`/draw/${event._id}`}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
-                )}
                 <footer>
                   <strong>{money(event.price)}</strong>
                   {ticket ? (
@@ -206,6 +213,7 @@ export default function Tournaments() {
                     </button>
                   )}
                 </footer>
+                {drawButton}
               </section>
             </article>;
           })}
