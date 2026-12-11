@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getLiveDraws, getMatches, getMe, getMyDraws, getReleasedDraws, getTour } from "../../libs/api/api.endpoints";
 import DrawReveal from "../../components/draw/drawReveal";
+import ShareDraw from "../../components/draw/shareDraw";
 import { BillingSummary } from "./billingSuport";
 import { PlayerEmpty, PlayerLoading, PlayerMetric, PlayerPageHeader } from "../../components/system/player-system";
 import "../../libs/styles/tournament-live-draw.css";
@@ -188,7 +189,10 @@ export default function Tournaments() {
             const drawButton = ticket && drawOut && !revealedSet.has(id)
               ? <button className="drawRevealButton" onClick={() => setRevealFor(event)}><span><i /> The draw is out</span>Reveal your opponent <Icon icon="solar:shuffle-linear" /></button>
               : drawOut
-                ? <Link className="drawRevealButton quiet" to={`/draw/${id}`}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
+                ? <div className="drawCardActions">
+                    <Link className="drawRevealButton quiet" to={`/draw/${id}`}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
+                    <ShareDraw tournamentId={id} tournamentName={event.name} className="drawShareSide" label="Share" />
+                  </div>
                 : ticket && upcoming
                   ? <button className="drawRevealButton waiting" onClick={() => setRevealFor(event)}><span>Draw not out yet</span>View draw <Icon icon="solar:arrow-right-linear" /></button>
                   : null;

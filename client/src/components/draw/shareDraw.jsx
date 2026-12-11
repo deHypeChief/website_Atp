@@ -5,7 +5,7 @@ import { drawUrl } from "../../libs/draw";
 
 // One "Share draw" button. On phones it opens the phone's own share menu (WhatsApp, Copy link,
 // Instagram, ...). Where there's no share menu (most computers), it offers WhatsApp and Copy link.
-export default function ShareDraw({ tournamentId, tournamentName, className = "revealSecondary" }) {
+export default function ShareDraw({ tournamentId, tournamentName, className = "revealSecondary", label = "Share draw" }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const url = drawUrl(tournamentId);
@@ -24,7 +24,7 @@ export default function ShareDraw({ tournamentId, tournamentName, className = "r
 
   return (
     <span className="shareDraw">
-      <button className={className} onClick={share} aria-expanded={open}><Icon icon="solar:share-linear" />Share draw</button>
+      <button className={className} onClick={share} aria-expanded={open}><Icon icon="solar:share-linear" />{label}</button>
       {open && (
         <span className="shareMenu" role="menu">
           <a role="menuitem" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><Icon icon="logos:whatsapp-icon" />WhatsApp</a>

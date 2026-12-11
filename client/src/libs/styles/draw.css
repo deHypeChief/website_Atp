@@ -6,6 +6,14 @@
 .drawRevealButton{position:relative}
 .drawRevealButton.quiet{background:var(--atp-mist);color:var(--atp-navy)}
 .dashTournamentGrid footer+.drawRevealButton{margin:16px 0 0}
+/* after the reveal: View full draw, with Share as its own button beside it */
+.drawCardActions{display:flex;gap:8px;margin-top:16px}
+.drawCardActions .drawRevealButton{flex:1;margin:0}
+.drawCardActions .shareDraw{display:flex}
+.drawShareSide{display:flex;align-items:center;gap:7px;padding:0 18px;border:1px solid var(--atp-line);background:#fff;color:var(--atp-navy);font-size:.66rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.drawShareSide:hover{border-color:var(--atp-navy)}
+.drawShareSide svg{font-size:1.05rem;color:var(--atp-blue)}
+.drawCardActions .shareMenu{left:auto;right:0;transform:none}
 .drawRevealButton.waiting span{color:rgba(255,255,255,.6)}
 @keyframes drawPulse{50%{opacity:.25}}
 
