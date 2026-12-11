@@ -24,7 +24,7 @@ export default function ShareDraw({ tournamentId, tournamentName, className = "r
 
   return (
     <span className="shareDraw">
-      <button className={className} onClick={share} aria-expanded={open}><Icon icon="solar:share-linear" />{label}</button>
+      <button className={className} onClick={share} aria-expanded={open} aria-label="Share the draw" title="Share the draw"><Icon icon="solar:share-linear" />{label}</button>
       {open && (
         <span className="shareMenu" role="menu">
           <a role="menuitem" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}><Icon icon="logos:whatsapp-icon" />WhatsApp</a>

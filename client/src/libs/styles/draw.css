@@ -10,9 +10,9 @@
 .drawCardActions{display:flex;gap:8px;margin-top:16px}
 .drawCardActions .drawRevealButton{flex:1;margin:0}
 .drawCardActions .shareDraw{display:flex}
-.drawShareSide{display:flex;align-items:center;gap:7px;padding:0 18px;border:1px solid var(--atp-line);background:#fff;color:var(--atp-navy);font-size:.66rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+.drawShareSide{display:grid;place-items:center;width:48px;padding:0;border:1px solid var(--atp-line);background:#fff;color:var(--atp-navy);cursor:pointer}
 .drawShareSide:hover{border-color:var(--atp-navy)}
-.drawShareSide svg{font-size:1.05rem;color:var(--atp-blue)}
+.drawShareSide svg{font-size:1.25rem;color:var(--atp-navy)}
 .drawCardActions .shareMenu{left:auto;right:0;transform:none}
 .drawRevealButton.waiting span{color:rgba(255,255,255,.6)}
 @keyframes drawPulse{50%{opacity:.25}}

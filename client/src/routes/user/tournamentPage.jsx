@@ -191,7 +191,7 @@ export default function Tournaments() {
               : drawOut
                 ? <div className="drawCardActions">
                     <Link className="drawRevealButton quiet" to={`/draw/${id}`}>View full draw <Icon icon="solar:arrow-right-linear" /></Link>
-                    <ShareDraw tournamentId={id} tournamentName={event.name} className="drawShareSide" label="Share" />
+                    <ShareDraw tournamentId={id} tournamentName={event.name} className="drawShareSide" label="" />
                   </div>
                 : ticket && upcoming
                   ? <button className="drawRevealButton waiting" onClick={() => setRevealFor(event)}><span>Draw not out yet</span>View draw <Icon icon="solar:arrow-right-linear" /></button>
