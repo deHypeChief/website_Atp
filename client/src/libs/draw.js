@@ -53,11 +53,11 @@ export function buildBracket({ size, slots, matches = [] }) {
 }
 
 // Share a link: the phone's share sheet when there is one (WhatsApp, Instagram, ...), otherwise WhatsApp.
-export async function shareLink({ title, text, url }) {
+export async function shareLink({ title, url }) {
   if (navigator.share) {
-    try { await navigator.share({ title, text: text ? `${text}\n${url}` : url }); return "shared"; } catch { return "cancelled"; }
+    try { await navigator.share({ title, url }); return "shared"; } catch { return "cancelled"; }
   }
-  window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+  window.open(`https://wa.me/?text=${encodeURIComponent(url)}`, "_blank", "noopener");
   return "whatsapp";
 }
 
