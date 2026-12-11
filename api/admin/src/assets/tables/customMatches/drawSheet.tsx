@@ -24,14 +24,14 @@ export function DrawSheet() {
   // The organisers' PDF, read here only to fill in the lines. It isn't uploaded or shown to players.
   const [pdf, setPdf] = useState<{ name: string, items: TextItem[], result: DrawImport } | null>(null)
   const [reading, setReading] = useState(false)
-  useEffect(() => setPdf(null), [tid])
+  useEffect(() => { setPdf(null); setMsg(null) }, [tid])
 
   useEffect(() => {
     if (!sheet.data) return
     const d = sheet.data.draw
     setSize(d?.size || 16)
     setSlots(d ? [...d.slots] : Array(16).fill(null))
-    setDirty(false); setMsg(null); setConfirmRelease(false)
+    setDirty(false); setConfirmRelease(false)
   }, [sheet.data])
 
   const byId = useMemo(() => new Map((sheet.data?.entrants || []).map(e => [e._id, e])), [sheet.data])
@@ -77,7 +77,17 @@ export function DrawSheet() {
   // A name from the PDF that isn't registered leaves a hole; releasing then would hand their opponent a bye.
   const holes = [...(imp?.unregistered || []), ...(imp?.ambiguous || [])].filter(u => u.line <= size && !slots[u.line - 1]).sort((a, b) => a.line - b.line)
 
-  const setLine = (i: number, v: string) => { const next = [...slots]; next[i] = v || null; setSlots(next); setDirty(true); setMsg(null) }
+  // Picking a player who's already on another line swaps the two.
+  const setLine = (i: number, v: string) => {
+    const next = [...slots]
+    const from = v ? next.findIndex((s, k) => s === v && k !== i) : -1
+    if (from >= 0) next[from] = next[i]
+    next[i] = v || null
+    setSlots(next); setDirty(true)
+    setMsg(from >= 0 ? { ok: true, text: `Swapped lines ${i + 1} and ${from + 1}. Save the draw to keep it.` } : null)
+  }
+  const saved = sheet.data?.draw?.slots || []
+  const changedLine = (i: number) => !!sheet.data?.draw && (saved[i] || null) !== (slots[i] || null)
   const resize = (n: number) => { setSize(n); setSlots(prev => [...prev.slice(0, n), ...Array(Math.max(0, n - prev.length)).fill(null)]); setDirty(true) }
 
   if (!tours.data?.tournaments.length) return null
@@ -86,7 +96,7 @@ export function DrawSheet() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <h2 className="text-base font-bold">Tournament draw</h2>
-          <p className="text-xs text-muted-foreground">Place each paid player on a line. Line 1 plays line 2, 3 plays 4, and so on; an empty line is a bye.</p>
+          <p className="text-xs text-muted-foreground">Place each paid player on a line. Line 1 plays line 2, 3 plays 4, and so on; an empty line is a bye. Pick a player who is already on another line to swap the two.</p>
         </div>
         <select aria-label="Tournament" className="rounded-md border bg-background px-2 py-1.5 text-sm" value={tid} onChange={e => setTid(e.target.value)}>
           {tours.data.tournaments.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -150,9 +160,9 @@ export function DrawSheet() {
                   {k === 1 && <p className="my-0.5 text-center text-[10px] font-bold text-muted-foreground">vs</p>}
                   <label className="flex items-center gap-2 text-xs">
                     <span className="w-6 shrink-0 text-right font-mono text-muted-foreground">{line + 1}</span>
-                    <select aria-label={`Line ${line + 1}`} className="min-w-0 flex-1 rounded-md border bg-background px-1.5 py-1 text-xs" value={slots[line] || ""} onChange={e => setLine(line, e.target.value)}>
+                    <select aria-label={`Line ${line + 1}`} className={`min-w-0 flex-1 rounded-md border bg-background px-1.5 py-1 text-xs ${changedLine(line) ? "border-amber-500 ring-1 ring-amber-500/40" : ""}`} value={slots[line] || ""} onChange={e => setLine(line, e.target.value)}>
                       <option value="">Empty (bye)</option>
-                      {(sheet.data?.entrants || []).map(e => <option key={e._id} value={e._id} disabled={placed.has(e._id) && slots[line] !== e._id}>{e.name}{e.level ? ` · ${LEVEL[e.level] || e.level}` : ""}</option>)}
+                      {(sheet.data?.entrants || []).map(e => { const at = slots.indexOf(e._id); return <option key={e._id} value={e._id}>{e.name}{e.level ? ` · ${LEVEL[e.level] || e.level}` : ""}{at >= 0 && at !== line ? ` (line ${at + 1}, swap)` : ""}</option> })}
                     </select>
                   </label>
                 </div>
@@ -184,7 +194,7 @@ export function DrawSheet() {
           {dirty && <span className="text-xs text-amber-600 dark:text-amber-400">Unsaved changes</span>}
           {holes.length > 0 && <span className="text-xs text-red-600 dark:text-red-400">Can't release yet: line {holes.map(h => h.line).join(", ")} still needs {holes.length > 1 ? "a player" : <>“{holes[0].text}”</>}. Register them and import again, or pick the player on the line by hand.</span>}
         </div>
-        {released && <p className="mt-2 text-xs text-muted-foreground">Changes you save now show straight away. Matches that already have a result are never changed. {sheet.data?.draw?.revealed || 0} player(s) have revealed their opponent.</p>}
+        {released && <p className="mt-2 text-xs text-muted-foreground">Changes you save show straight away, and players whose first-round match changes are notified and can reveal their new opponent. Matches that already have a result are never changed. Changed lines are outlined until you save. {sheet.data?.draw?.revealed || 0} player(s) have revealed their opponent.</p>}
         {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-[#4d7a00] dark:text-[#a6e22e]" : "text-red-600 dark:text-red-400"}`}>{msg.text}</p>}
       </>}
     </section>
