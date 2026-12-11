@@ -289,3 +289,9 @@ export const getMatchTournaments = async (): Promise<{ rounds: string[], tournam
 // Registers a player from a Paystack ticket reference (a payment that went through without a ticket).
 export const ticketFromReference = async (reference: string, userId?: string) =>
 	(await api.post(`/admin/tickets/from-reference`, { reference, userId })).data as { message: string, ticket?: string };
+
+// Everyone who signed up in a date range, with the tournaments they hold a paid entry for.
+export async function getSignupList({ from, to }: { from: string; to: string }) {
+	const response = await api.get(`/admin/analytics/signups`, { params: { from, to } });
+	return response.data as { players: Array<{ name: string; username: string; email: string; phone: string; level: string; signedUpAt: string; entries: Array<{ tournamentId: string; code: string }> }> };
+}

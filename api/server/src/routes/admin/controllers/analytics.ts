@@ -391,6 +391,33 @@ const analytics = new Elysia()
         }
     })
     // Who is registered for one tournament, for the drill-down and CSV export.
+    // Everyone who signed up in the range (sign-up time is read from the account id), and each
+    // tournament they hold a paid entry for. Powers the "New sign-ups" list in the export.
+    .get("/analytics/signups", async ({ query, set }) => {
+        try {
+            const { from, to } = readRange(query as Record<string, string | undefined>);
+            const users: any[] = await User.find({
+                _id: { $gte: mongoose.Types.ObjectId.createFromTime(Math.floor(from.getTime() / 1000)), $lte: mongoose.Types.ObjectId.createFromTime(Math.floor(to.getTime() / 1000)) },
+            }).select("fullName username email phoneNumber level").sort({ _id: 1 }).lean();
+            const entries: any[] = await Match.find({ user: { $in: users.map(u => u._id) } }).select("user tournament token").lean();
+            const byUser = new Map<string, Array<{ tournamentId: string; code: string }>>();
+            for (const e of entries) {
+                const list = byUser.get(String(e.user)) || [];
+                list.push({ tournamentId: String(e.tournament), code: e.token || "" });
+                byUser.set(String(e.user), list);
+            }
+            return {
+                players: users.map(u => ({
+                    name: personName(u), username: u.username || "", email: u.email || "", phone: u.phoneNumber || "", level: u.level || "",
+                    signedUpAt: (u._id as mongoose.Types.ObjectId).getTimestamp(), entries: byUser.get(String(u._id)) || [],
+                })),
+            };
+        } catch (err) {
+            console.error("Error building sign-up list:", err);
+            set.status = 500;
+            return { message: "Couldn't build the sign-up list." };
+        }
+    })
     .get("/analytics/tournaments/:id", async ({ params, set }) => {
         if (!mongoose.isValidObjectId(params.id)) { set.status = 400; return { message: "Invalid tournament." }; }
         const tour: any = await Tournament.findById(params.id).lean();
@@ -399,12 +426,13 @@ const analytics = new Elysia()
             .populate("user", "fullName username email phoneNumber level")
             .sort({ _id: 1 })
             .lean();
+        const fee = parseNaira(tour.price);
         const userIds = matches.map(m => m.user?._id).filter(Boolean);
         const subs: any[] = await Subscription.find({ user: { $in: userIds } }, { user: 1, membership: 1 }).lean();
         const memberOf = new Map(subs.map(s => [String(s.user), s.membership]));
         const now = new Date();
         return {
-            tournament: { id: String(tour._id), name: tour.name, date: tour.date, fee: parseNaira(tour.price), location: tour.location },
+            tournament: { id: String(tour._id), name: tour.name, date: tour.date, fee, location: tour.location },
             registrants: matches.map(m => {
                 const membership: any = memberOf.get(String(m.user?._id));
                 const member = membership?.status === "Paid" && membership?.endDate && new Date(membership.endDate) > now ? membership.plan : "";
@@ -412,6 +440,9 @@ const analytics = new Elysia()
                     name: personName(m.user), username: m.user?.username || "", email: m.user?.email || "", phone: m.user?.phoneNumber || "",
                     level: m.user?.level || "", registeredAt: (m._id as mongoose.Types.ObjectId).getTimestamp(),
                     code: m.token || "", checkedIn: !!m.tourCheck, medal: m.medal && m.medal !== "null" ? m.medal : "", member,
+                    // An entry only exists once Paystack confirmed the payment, so every row has paid the fee.
+                    signedUpAt: m.user?._id ? (m.user._id as mongoose.Types.ObjectId).getTimestamp() : null,
+                    paid: fee, reference: m.flutterPaymentId || "",
                 };
             }),
         };

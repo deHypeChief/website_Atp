@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { getAnalytics, getTournamentRegistrants } from '../../apis/endpoints'
+import { getAnalytics, getSignupList, getTournamentRegistrants } from '../../apis/endpoints'
 import '../../assets/style/routes/analytics.css'
 
 export const Route = createFileRoute('/_admin/dashboard')({
@@ -43,7 +43,7 @@ type AnalyticsData = {
   store: { paidOrdersInRange: number; revenueInRange: number; byStatus: Record<string, number>; topProducts: { name: string; quantity: number; revenue: number }[] }
   community: { newsletter: { total: number; newInRange: number }; publishedTopics: number; commentsInRange: number; engagement: { items: number; responses: number }; customMatches: Record<string, number> }
 }
-type Registrant = { name: string; username: string; email: string; phone: string; level: string; registeredAt: string; code: string; checkedIn: boolean; medal: string; member: string }
+type Registrant = { name: string; username: string; email: string; phone: string; level: string; registeredAt: string; code: string; checkedIn: boolean; medal: string; member: string; signedUpAt?: string | null; paid?: number | null; reference?: string }
 
 /* ---------- Formatting ---------- */
 const DAY = 86_400_000
@@ -111,8 +111,33 @@ function Analytics() {
   const data = query.data
   const periodLabel = `previous ${PRESETS.find(p => p.id === preset)!.label}`
 
-  const exportSummary = () => {
+  const [exporting, setExporting] = useState(false)
+  const exportSummary = async () => {
     if (!data) return
+    setExporting(true)
+    // The people behind the numbers: each tournament's paid players, and every new sign-up with
+    // whether they've paid for each tournament. Fetched now so the file matches the database.
+    let people: (string | number)[][] = []
+    try {
+      const [regs, signups] = await Promise.all([
+        Promise.all(data.tournaments.list.map(t => getTournamentRegistrants(t.id).then(r => ({ t, r })))),
+        getSignupList({ from: data.range.from, to: data.range.to }),
+      ])
+      for (const { t, r } of regs) {
+        people.push([], [`Paid registrations: ${t.name} (${shortDate(t.date)})`, `${r.registrants.length} players`],
+          ['Name', 'Username', 'Email', 'Phone', 'Level', 'Signed up', 'Registered', 'Paid', 'Ticket', 'Paystack reference', 'Checked in'],
+          ...r.registrants.map((p: Registrant) => [p.name, p.username, p.email, p.phone, p.level, p.signedUpAt ? shortDate(p.signedUpAt) : '', shortDate(p.registeredAt), p.paid ?? '', p.code, p.reference || '', p.checkedIn ? 'Yes' : 'No']))
+      }
+      const tours = data.tournaments.list
+      people.push([], ['New sign-ups in range', `${signups.players.length} players`],
+        ['Name', 'Username', 'Email', 'Phone', 'Level', 'Signed up', ...tours.map(t => `${t.name} (${shortDate(t.date)})`)],
+        ...signups.players.map(p => [p.name, p.username, p.email, p.phone, p.level, shortDate(p.signedUpAt),
+          ...tours.map(t => { const e = p.entries.find(x => x.tournamentId === t.id); return e ? `Paid (ticket ${e.code})` : 'Not paid' })]))
+    } catch {
+      people = [[], ['Player lists could not be loaded. Try the export again.']]
+    } finally {
+      setExporting(false)
+    }
     const rows: (string | number)[][] = [
       ['ATP analytics', `${shortDate(data.range.from)} to ${shortDate(data.range.to)}`],
       [],
@@ -138,6 +163,7 @@ function Analytics() {
       ['Revenue stream', 'This period', 'Previous period'],
       ...STREAMS.map(s => [s.label, data.revenue.byStream[s.key], data.revenue.prevByStream[s.key]]),
       ['Total', data.revenue.total, data.revenue.prevTotal],
+      ...people,
     ]
     downloadCsv(`atp-analytics-${data.range.from.slice(0, 10)}-to-${data.range.to.slice(0, 10)}.csv`, rows)
   }
@@ -145,7 +171,7 @@ function Analytics() {
   return (
     <div className="analytics">
       <Header title="Analytics" subText="Players, memberships, coaching, tournaments and revenue in one place">
-        <button className="vzButton" onClick={exportSummary} disabled={!data}><Download size={16} />Export CSV</button>
+        <button className="vzButton" onClick={exportSummary} disabled={!data || exporting}><Download size={16} />{exporting ? 'Preparing…' : 'Export CSV'}</button>
       </Header>
 
       {/* Filters: one row, above everything they scope. */}
@@ -558,8 +584,8 @@ function RegistrantsDialog({ tournament, onClose }: { tournament: TournamentRow 
   const checked = all.filter(r => r.checkedIn).length
 
   const exportRows = () => downloadCsv(`${(tournament?.name || 'tournament').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-registrants.csv`, [
-    ['Name', 'Username', 'Email', 'Phone', 'Level', 'Membership', 'Registered', 'Code', 'Checked in', 'Medal'],
-    ...all.map(r => [r.name, r.username, r.email, r.phone, r.level, r.member || 'Free', shortDate(r.registeredAt), r.code, r.checkedIn ? 'Yes' : 'No', r.medal]),
+    ['Name', 'Username', 'Email', 'Phone', 'Level', 'Membership', 'Signed up', 'Registered', 'Paid', 'Ticket', 'Paystack reference', 'Checked in', 'Medal'],
+    ...all.map(r => [r.name, r.username, r.email, r.phone, r.level, r.member || 'Free', r.signedUpAt ? shortDate(r.signedUpAt) : '', shortDate(r.registeredAt), r.paid ?? '', r.code, r.reference || '', r.checkedIn ? 'Yes' : 'No', r.medal]),
   ])
 
   return (
