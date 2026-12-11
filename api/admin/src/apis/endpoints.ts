@@ -297,7 +297,7 @@ export async function getSignupList({ from, to }: { from: string; to: string }) 
 }
 
 // Tournament draw sheet: the lines set by the organisers, and releasing it to players.
-export type DrawAdmin = { tournament: { id: string, name: string, date: string, location: string }, entrants: Array<{ _id: string, name: string, level: string }>, draw: { size: number, slots: Array<string | null>, released: boolean, releasedAt?: string, revealed?: number } | null }
+export type DrawAdmin = { tournament: { id: string, name: string, date: string, location: string }, entrants: Array<{ _id: string, name: string, username?: string, level: string }>, draw: { size: number, slots: Array<string | null>, released: boolean, releasedAt?: string, revealed?: number } | null }
 export const getDrawAdmin = async (tournamentId: string): Promise<DrawAdmin> => (await api.get(`/draws/admin/${tournamentId}`)).data;
 export const saveDraw = async (tournamentId: string, size: number, slots: Array<string | null>) => (await api.put(`/draws/admin/${tournamentId}`, { size, slots })).data as { message: string };
 export const releaseDraw = async (tournamentId: string, released: boolean) => (await api.post(`/draws/admin/${tournamentId}/release`, { released })).data as { message: string };
