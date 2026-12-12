@@ -397,6 +397,9 @@ export const getFriendlyFixtures = async () => (await api.get('/matchCustom/fixt
 
 // Tournament draws: which tournaments have released their draw, the full draw (public), and my opponent.
 export const getReleasedDraws = async () => (await api.get('/draws/released')).data.tournaments || [];
+// Closed tournaments (their draws stay public) and the champion cards with both photos added.
+export const getPastTournaments = async () => (await api.get('/draws/past')).data.tournaments || [];
+export const getHonours = async () => (await api.get('/honours')).data.honours || [];
 export const getDraw = async (tournamentId) => (await api.get(`/draws/${tournamentId}`)).data;
 export const getMyDraw = async (tournamentId) => (await api.get(`/draws/${tournamentId}/me`)).data;
 export const getMyDraws = async () => (await api.get('/draws/mine')).data.draws || [];

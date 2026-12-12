@@ -9,7 +9,7 @@ import MatchCentre from "./model";
 import { tournamentDayReached } from "../../lib/tournamentDay";
 
 const populateDraw = (query: any) => query
-  .populate("tournament", "name category location date time")
+  .populate("tournament", "name category location date time closedAt")
   .populate("matches.playerOne", "fullName username level")
   .populate("matches.playerTwo", "fullName username level");
 
@@ -103,7 +103,7 @@ const publicMatchCentre = new Elysia()
         MatchCentre.find({ published: true, "matches.0": { $exists: true } }).sort({ updatedAt: -1 }),
       ).lean();
       // A tournament's draw only shows from the tournament day (Lagos time).
-      return { draws: draws.filter((d: any) => tournamentDayReached(d.tournament?.date)) };
+      return { draws: draws.filter((d: any) => tournamentDayReached(d.tournament?.date) && !d.tournament?.closedAt) };
     } catch (error) {
       console.error("Error loading match centre:", error);
       set.status = 500;

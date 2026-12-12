@@ -132,6 +132,19 @@ function AdminLayout() {
             )
         },
         {
+            name: "Champions",
+            group: "Competition",
+            link: "/champions",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width="20px" height="20px" viewBox="0 0 24 24">
+                    <g fill="none" stroke="white" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7}>
+                        <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" />
+                        <path d="M17 5h2.5a1.5 1.5 0 0 1 1.5 1.5v.5a4 4 0 0 1-4 4M7 5H4.5A1.5 1.5 0 0 0 3 6.5V7a4 4 0 0 0 4 4" />
+                    </g>
+                </svg>
+            )
+        },
+        {
             name: "Tournament Leaderboard",
             group: "Competition",
             link: "/leaderboard",

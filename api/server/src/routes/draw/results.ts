@@ -225,3 +225,16 @@ const drawResults = new Elysia({ prefix: "/draws/admin" })
     });
 
 export default drawResults;
+
+/** The final's result, once it's recorded: champion and finalist. null until then. */
+export async function finalOf(tournamentId: string) {
+    const loaded = await loadDraw(tournamentId);
+    if ("error" in loaded) return null;
+    const final = loaded.rounds[loaded.rounds.length - 1]?.games[0];
+    if (!final?.record || final.record.status !== "completed") return null;
+    const won = final.record.participants.find(p => p.winner)?.userId;
+    const lost = [final.a, final.b].find(id => id && id !== won);
+    if (!won || !lost) return null;
+    const person = (id: string) => ({ id, name: loaded.people.get(id)?.name || "ATP player" });
+    return { champion: person(won), finalist: person(lost) };
+}

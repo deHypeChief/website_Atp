@@ -32,6 +32,7 @@ import { Route as AdminContentImport } from './routes/_admin/content'
 import { Route as AdminCommunityImport } from './routes/_admin/community'
 import { Route as AdminCoachesImport } from './routes/_admin/coaches'
 import { Route as AdminCmsImport } from './routes/_admin/cms'
+import { Route as AdminChampionsImport } from './routes/_admin/champions'
 import { Route as AdminBillingsImport } from './routes/_admin/billings'
 import { Route as AdminCmsNewImport } from './routes/_admin/cms_.new'
 
@@ -142,6 +143,11 @@ const AdminCmsRoute = AdminCmsImport.update({
   getParentRoute: () => AdminRoute,
 } as any)
 
+const AdminChampionsRoute = AdminChampionsImport.update({
+  path: '/champions',
+  getParentRoute: () => AdminRoute,
+} as any)
+
 const AdminBillingsRoute = AdminBillingsImport.update({
   path: '/billings',
   getParentRoute: () => AdminRoute,
@@ -175,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/billings'
       fullPath: '/billings'
       preLoaderRoute: typeof AdminBillingsImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/champions': {
+      id: '/_admin/champions'
+      path: '/champions'
+      fullPath: '/champions'
+      preLoaderRoute: typeof AdminChampionsImport
       parentRoute: typeof AdminImport
     }
     '/_admin/cms': {
@@ -324,6 +337,7 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminBillingsRoute: typeof AdminBillingsRoute
+  AdminChampionsRoute: typeof AdminChampionsRoute
   AdminCmsRoute: typeof AdminCmsRoute
   AdminCoachesRoute: typeof AdminCoachesRoute
   AdminCommunityRoute: typeof AdminCommunityRoute
@@ -346,6 +360,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBillingsRoute: AdminBillingsRoute,
+  AdminChampionsRoute: AdminChampionsRoute,
   AdminCmsRoute: AdminCmsRoute,
   AdminCoachesRoute: AdminCoachesRoute,
   AdminCommunityRoute: AdminCommunityRoute,
@@ -372,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '': typeof AdminRouteWithChildren
   '/billings': typeof AdminBillingsRoute
+  '/champions': typeof AdminChampionsRoute
   '/cms': typeof AdminCmsRoute
   '/coaches': typeof AdminCoachesRoute
   '/community': typeof AdminCommunityRoute
@@ -398,6 +414,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '': typeof AdminRouteWithChildren
   '/billings': typeof AdminBillingsRoute
+  '/champions': typeof AdminChampionsRoute
   '/cms': typeof AdminCmsRoute
   '/coaches': typeof AdminCoachesRoute
   '/community': typeof AdminCommunityRoute
@@ -425,6 +442,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_admin': typeof AdminRouteWithChildren
   '/_admin/billings': typeof AdminBillingsRoute
+  '/_admin/champions': typeof AdminChampionsRoute
   '/_admin/cms': typeof AdminCmsRoute
   '/_admin/coaches': typeof AdminCoachesRoute
   '/_admin/community': typeof AdminCommunityRoute
@@ -453,6 +471,7 @@ export interface FileRouteTypes {
     | '/'
     | ''
     | '/billings'
+    | '/champions'
     | '/cms'
     | '/coaches'
     | '/community'
@@ -478,6 +497,7 @@ export interface FileRouteTypes {
     | '/'
     | ''
     | '/billings'
+    | '/champions'
     | '/cms'
     | '/coaches'
     | '/community'
@@ -503,6 +523,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_admin'
     | '/_admin/billings'
+    | '/_admin/champions'
     | '/_admin/cms'
     | '/_admin/coaches'
     | '/_admin/community'
@@ -565,6 +586,7 @@ export const routeTree = rootRoute
       "filePath": "_admin.tsx",
       "children": [
         "/_admin/billings",
+        "/_admin/champions",
         "/_admin/cms",
         "/_admin/coaches",
         "/_admin/community",
@@ -587,6 +609,10 @@ export const routeTree = rootRoute
     },
     "/_admin/billings": {
       "filePath": "_admin/billings.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/champions": {
+      "filePath": "_admin/champions.tsx",
       "parent": "/_admin"
     },
     "/_admin/cms": {
