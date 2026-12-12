@@ -62,7 +62,7 @@ function MatchCard({ match }) {
       {match.participants.map(participant => <div className={`friendlyPlayer ${participant.isYou ? "isYou" : ""} ${participant.winner ? "isWinner" : ""}`} key={participant.userId}>
         <span className="friendlyAvatar">{participant.picture ? <img src={participant.picture} alt="" /> : initials(participant.name)}</span>
         <span className="friendlyName">{participant.isYou ? "You" : participant.name}{participant.winner && <Icon icon="solar:cup-star-bold" aria-label="Winner" />}</span>
-        <strong className="friendlyScore">{participant.score ?? "–"}</strong>
+        <strong className="friendlyScore">{participant.sets?.length ? participant.sets.join(" ") : participant.score ?? "–"}</strong>
       </div>)}
     </div>
 

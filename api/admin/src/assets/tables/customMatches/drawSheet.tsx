@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { getDrawAdmin, getMatchTournaments, releaseDraw, saveDraw } from "@/apis/endpoints"
 import { importDraw, readPdf, type DrawImport, type TextItem } from "@/lib/drawImport"
+import { PasteResults } from "./pasteResults"
 import { Button } from "@/components/ui/button"
 
 const SITE = (import.meta.env.VITE_SITE_URL as string | undefined) || "https://atpinternational.org"
@@ -196,6 +197,7 @@ export function DrawSheet() {
         </div>
         {released && <p className="mt-2 text-xs text-muted-foreground">Changes you save show straight away, and players whose first-round match changes are notified and can reveal their new opponent. Matches that already have a result are never changed. Changed lines are outlined until you save. {sheet.data?.draw?.revealed || 0} player(s) have revealed their opponent.</p>}
         {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-[#4d7a00] dark:text-[#a6e22e]" : "text-red-600 dark:text-red-400"}`}>{msg.text}</p>}
+        {sheet.data?.draw && <PasteResults tournamentId={tid} />}
       </>}
     </section>
   )

@@ -8,6 +8,7 @@ import Match from "../match/model";
 import User from "../user/model";
 import Notify from "../notifications/model";
 import { CustomMatch } from "../customMatch/model";
+import drawResults from "./results";
 
 const name = (u: any) => (u?.fullName || "").trim() || u?.username || "ATP player";
 const ids = (slots: Array<unknown>) => slots.map(s => (s ? String(s) : null));
@@ -167,7 +168,7 @@ const drawPublic = new Elysia({ prefix: "/draws" })
             slots: slotIds.map(id => (id && byId.has(id) ? { id, name: name(byId.get(id)) } : null)),
             matches: played.map((m: any) => ({
                 status: m.status, round: m.round || "", scheduledAt: m.scheduledAt || null, venue: m.venue || "",
-                players: (m.participants || []).map((p: any) => ({ id: String(p.userId), winner: !!p.winner, score: p.score ?? null })),
+                players: (m.participants || []).map((p: any) => ({ id: String(p.userId), winner: !!p.winner, score: p.score ?? null, sets: p.sets?.length ? p.sets : null })),
             })),
         };
     });
@@ -206,5 +207,5 @@ const drawMe = new Elysia({ prefix: "/draws" })
         };
     });
 
-const drawPlugin = new Elysia().use(drawAdmin).use(drawPublic).use(drawMe);
+const drawPlugin = new Elysia().use(drawAdmin).use(drawResults).use(drawPublic).use(drawMe);
 export default drawPlugin;

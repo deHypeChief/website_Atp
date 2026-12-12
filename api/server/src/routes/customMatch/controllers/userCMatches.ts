@@ -72,6 +72,7 @@ const userCMatches = new Elysia()
                     return {
                         userId: participant.userId,
                         score: participant.score ?? null,
+                        sets: participant.sets?.length ? participant.sets : null,
                         winner: Boolean(participant.winner),
                         isYou: String(participant.userId) === userId,
                         name: player?.fullName || player?.username || "ATP player",

@@ -37,6 +37,8 @@ export function buildBracket({ size, slots, matches = [] }) {
           const pb = rec.players.find((p) => p.id === b);
           game.a.score = pa?.score;
           game.b.score = pb?.score;
+          game.a.sets = pa?.sets || null;   // games per set, e.g. [6, 4, 7]
+          game.b.sets = pb?.sets || null;
           if (game.status === "completed") game.winner = pa?.winner ? a : pb?.winner ? b : null;
         }
       } else if (a && a !== BYE && b === BYE) game.winner = a;

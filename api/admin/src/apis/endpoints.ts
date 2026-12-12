@@ -302,6 +302,22 @@ export const getDrawAdmin = async (tournamentId: string): Promise<DrawAdmin> => 
 export const saveDraw = async (tournamentId: string, size: number, slots: Array<string | null>) => (await api.put(`/draws/admin/${tournamentId}`, { size, slots })).data as { message: string };
 export const releaseDraw = async (tournamentId: string, released: boolean) => (await api.post(`/draws/admin/${tournamentId}/release`, { released })).data as { message: string };
 
+// Results pasted the way they're posted in the WhatsApp group ("Rilwan Idris 6 4 7" / "Joseph 3 6 5").
+export type ResultPreviewItem = {
+  written: [string, string]
+  sets: [number[], number[]]
+  match?: number
+  players?: Array<{ id: string, name: string, how: "name" | "opponent" }>
+  winner?: string | null
+  already?: string | null
+  error?: string | null
+}
+export type ResultPreview = { round: string, rounds: string[], items: ResultPreviewItem[], leftover: string | null }
+export const previewResults = async (tournamentId: string, text: string, round?: string) =>
+  (await api.post(`/draws/admin/${tournamentId}/results/preview`, { text, round })).data as ResultPreview
+export const saveResults = async (tournamentId: string, round: string, results: Array<{ players: [string, string], sets: [number[], number[]] }>) =>
+  (await api.post(`/draws/admin/${tournamentId}/results`, { round, results })).data as { message: string, created: number, updated: number }
+
 // Exception: register a player who has paid but whose Paystack reference can't be traced.
 export const manualTicket = async (userId: string, tournamentId: string, note: string) =>
 	(await api.post(`/admin/tickets/manual`, { userId, tournamentId, note })).data as { message: string, ticket?: string };

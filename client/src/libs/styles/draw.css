@@ -72,6 +72,7 @@
 .bkSide{flex:1;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:.8rem;border-top:1px solid #eef1f4;min-width:0}
 .bkSide .bkName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkSide svg{flex:none}
 .bkSide b{font-variant-numeric:tabular-nums}
+.bkSets{display:flex;gap:7px;flex:none}.bkSets b{min-width:.7em;text-align:center}.bkSide.lost .bkSets b{font-weight:600}
 .bkSide.won{font-weight:800}.bkSide.won svg{color:#4d8a00}
 .bkSide.lost{color:var(--atp-muted)}
 .bkSide.bye,.bkSide.tbd{color:var(--atp-muted);font-style:italic;font-size:.72rem}
