@@ -489,7 +489,7 @@ export function CustomMatchesTab<TData, TValue>({
                                         <li key={i} className="flex items-center justify-between px-3 py-2 rounded bg-muted/50">
                                             <span className="font-medium text-primary">{p.username}</span>
                                             <div className="flex items-center gap-3 text-sm">
-                                                <span>🎯 {p.score ?? "N/A"}</span>
+                                                <span>🎯 {p.sets?.length ? p.sets.join(" ") : p.score ?? "N/A"}</span>
                                                 {p.winner && <span className="text-yellow-500 font-bold">🏆</span>}
                                             </div>
                                         </li>

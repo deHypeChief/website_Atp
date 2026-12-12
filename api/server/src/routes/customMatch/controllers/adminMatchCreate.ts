@@ -32,7 +32,7 @@ const readSchedule = (value?: string): Date | undefined | "invalid" => {
     return Number.isNaN(when.getTime()) ? "invalid" : when;
 };
 
-const notifyParticipants = async (
+export const notifyParticipants = async (
     participantIds: string[],
     { title, message }: { title: string; message: (opponents: string) => string },
 ) => {
@@ -209,7 +209,7 @@ const adminMatchCreate = new Elysia()
             const status = payload.status ?? existing.status;
             const matchType = payload.matchType ?? existing.matchType;
             const participants = payload.participants ?? existing.participants.map(participant => ({
-                userId: participant.userId, winner: participant.winner, score: participant.score,
+                userId: participant.userId, winner: participant.winner, score: participant.score, sets: participant.sets,
             }));
 
             const invalid = validateMatch(status, matchType, participants);

@@ -3,7 +3,8 @@ import { Schema, model, Document, Types } from 'mongoose';
 // Base participant interface
 interface IParticipant {
     userId: string;
-    score?: number;
+    score?: number;          // sets won (or the single score of a friendly)
+    sets?: number[];         // games in each set, e.g. [6, 4, 7]
     winner?: boolean;
 }
 
@@ -32,6 +33,7 @@ const ParticipantSchema = new Schema<IParticipant>(
     {
         userId: { type: String, required: true },
         score: { type: Number },
+        sets: { type: [Number], default: undefined },
         winner: { type: Boolean }
     },
     { _id: false } // prevent auto-generating _id for subdocs

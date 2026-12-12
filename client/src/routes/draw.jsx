@@ -22,7 +22,9 @@ function Side({ side, winner, highlight }) {
   return (
     <div className={`bkSide${won ? " won" : ""}${lost ? " lost" : ""}${hit ? " hit" : ""}`}>
       <span className="bkName">{side.name}</span>
-      {side.score !== undefined && side.score !== null && <b>{side.score}</b>}
+      {side.sets?.length
+        ? <span className="bkSets">{side.sets.map((g, i) => <b key={i}>{g}</b>)}</span>
+        : side.score !== undefined && side.score !== null && <b>{side.score}</b>}
       {won && <Icon icon="solar:check-circle-bold" />}
     </div>
   );
