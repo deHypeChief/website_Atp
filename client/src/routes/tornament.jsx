@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
-import { getTour } from "../libs/api/api.endpoints";
+import { Link } from "react-router-dom";
+import { getHonours, getPastTournaments, getTour } from "../libs/api/api.endpoints";
 import { tourCategory, tourName, tournamentRegisterPath, upcomingTournaments } from "../libs/tournaments";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
 import { AtpButton, PageHero, Reveal, SectionHeading } from "../components/system/system";
@@ -35,6 +36,14 @@ export default function Tournament() {
   const { data: tournaments = [], isLoading } = useQuery({ queryKey: ["tTour"], queryFn: getTour });
   // Only events still to be played can be registered for.
   const upcoming = upcomingTournaments(tournaments);
+  // Closed tournaments: their champion cards (once both photos are added) lead the archive,
+  // and every closed tournament is listed with a link to its draw.
+  const { data: honours = [] } = useQuery({ queryKey: ["honours"], queryFn: getHonours });
+  const { data: past = [] } = useQuery({ queryKey: ["past-tournaments"], queryFn: getPastTournaments });
+  const archive = [
+    ...honours.map(h => ({ key: h.id, year: h.year, edition: h.edition, division: h.division, champion: h.champion.photo, finalist: h.finalist.photo, championName: h.champion.name, finalistName: h.finalist.name, drawId: h.drawId })),
+    ...championArchive.map(item => ({ ...item, key: `${item.year}-${item.edition}-${item.division}` })),
+  ];
   const copy = useCopy();
 
   return <main className="editorialPage tournamentsV3">
@@ -49,18 +58,26 @@ export default function Tournament() {
     <section className="championWall pagePad">
       <SectionHeading light eyebrow={copy("tournaments.archive.eyebrow","Championship archive")} title={copy("tournaments.archive.title","Earned on court.")} text={copy("tournaments.archive.text","Every draw leaves a record. Meet the champions and finalists who raised the standard.")} />
       <div className="championArchive">
-        {championArchive.map((item, index) => <Reveal key={`${item.year}-${item.edition}`} delay={(index % 3) * 70}>
+        {archive.map((item, index) => <Reveal key={item.key} delay={(index % 3) * 70}>
           <article className="championArchiveCard">
             <header><span>{item.year}</span><div><small>{item.edition}</small><h3>{item.division}</h3></div></header>
             <div className="championPair">
-              <figure className="championGold"><img src={item.champion} alt={`${item.year} ${item.division} champion`} /><figcaption><b>Champion</b><span>Gold</span></figcaption></figure>
-              <figure className="championSilver"><img src={item.finalist} alt={`${item.year} ${item.division} finalist`} /><figcaption><b>Finalist</b><span>Silver</span></figcaption></figure>
+              <figure className="championGold"><img src={item.champion} alt={item.championName ? `${item.championName}, ${item.year} ${item.division} champion` : `${item.year} ${item.division} champion`} /><figcaption><b>Champion</b><span>{item.championName || "Gold"}</span></figcaption></figure>
+              <figure className="championSilver"><img src={item.finalist} alt={item.finalistName ? `${item.finalistName}, ${item.year} ${item.division} finalist` : `${item.year} ${item.division} finalist`} /><figcaption><b>Finalist</b><span>{item.finalistName || "Silver"}</span></figcaption></figure>
             </div>
-            <footer><span>ATP honours</span><Icon icon="solar:medal-ribbons-star-linear" /></footer>
+            {item.drawId
+              ? <footer><Link className="championDrawLink" to={`/draw/${item.drawId}`}><span>View the draw</span><Icon icon="solar:arrow-right-linear" /></Link></footer>
+              : <footer><span>ATP honours</span><Icon icon="solar:medal-ribbons-star-linear" /></footer>}
           </article>
         </Reveal>)}
       </div>
     </section>
+    {past.length > 0 && <section className="eventCalendar pastTournaments pagePad">
+      <SectionHeading eyebrow={copy("tournaments.past.eyebrow","Past tournaments")} title={copy("tournaments.past.title","Every draw, round by round.")} text={copy("tournaments.past.text","See how each tournament unfolded, from the first round to the final.")} />
+      <div className="eventList">
+        {past.map((event, index) => <Reveal key={event.id}><article><span>{String(index + 1).padStart(2, "0")}</span><div><small>{tourCategory(event)}</small><h2>{event.name}</h2></div><p><Icon icon="solar:calendar-linear" />{formatDate(event.date)}</p><p><Icon icon="solar:cup-star-linear" />{event.champion ? `Champion: ${event.champion}` : event.location}</p><AtpButton to={`/draw/${event.id}`} variant="ghost">View draw</AtpButton></article></Reveal>)}
+      </div>
+    </section>}
     <section className="registrationSteps pagePad"><SectionHeading eyebrow={copy("tournaments.entry.eyebrow","How to enter")} title={copy("tournaments.entry.title","Four steps to match day.")} /><div>{[["01", copy("tournaments.entry.stepOne","Create your account")], ["02", copy("tournaments.entry.stepTwo","Choose membership")], ["03", copy("tournaments.entry.stepThree","Book your tournament")], ["04", copy("tournaments.entry.stepFour","Show up ready")]].map((step) => <article key={step[0]}><span>{step[0]}</span><h3>{step[1]}</h3></article>)}</div></section>
   </main>;
 }

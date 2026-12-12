@@ -9,6 +9,7 @@ interface ITour extends Document{
     time: string;
     tournamentImgURL: string;
     price: string;
+    closedAt?: Date | null;   // set when the admin closes it: off the match centre, into past tournaments
 }
 
 const tourSchema = new mongoose.Schema<ITour>({
@@ -19,6 +20,7 @@ const tourSchema = new mongoose.Schema<ITour>({
   time: { type: String, default: "9:00 AM"},
   tournamentImgURL: { type: String, required: true },
   price: { type: String, required: true },
+  closedAt: { type: Date, default: null },
 })
 
 const Tournament = mongoose.model<ITour>('Tournament', tourSchema)

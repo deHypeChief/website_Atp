@@ -40,7 +40,8 @@ const publicFixtures = new Elysia()
             // A fixture counts as "recent" by when it was played, falling back to when it
             // was last touched for older records that never got a scheduled date.
             // A tournament's matches (its draw) only show from the tournament day.
-            const notYet = await Tournament.find({ date: { $gte: startOfTomorrowLagos() } }).distinct("_id");
+            // …and leave once the tournament is closed.
+            const notYet = await Tournament.find({ $or: [{ date: { $gte: startOfTomorrowLagos() } }, { closedAt: { $ne: null } }] }).distinct("_id");
             const fixtures = await CustomMatch.find({
                 status: { $ne: "draft" },
                 tournament: { $nin: notYet },

@@ -8,7 +8,8 @@ import Match from "../match/model";
 import User from "../user/model";
 import Notify from "../notifications/model";
 import { CustomMatch } from "../customMatch/model";
-import drawResults from "./results";
+import drawResults, { finalOf } from "./results";
+import { drawClose, drawPast } from "./close";
 
 const name = (u: any) => (u?.fullName || "").trim() || u?.username || "ATP player";
 const ids = (slots: Array<unknown>) => slots.map(s => (s ? String(s) : null));
@@ -64,11 +65,12 @@ const drawAdmin = new Elysia({ prefix: "/draws/admin" })
     .use(isAdmin_Authenticated)
     .get("/:tournamentId", async ({ params, set }) => {
         if (!mongoose.isValidObjectId(params.tournamentId)) { set.status = 400; return { message: "Invalid tournament" }; }
-        const tour: any = await Tournament.findById(params.tournamentId).select("name date location").lean();
+        const tour: any = await Tournament.findById(params.tournamentId).select("name date location closedAt").lean();
         if (!tour) { set.status = 404; return { message: "Tournament not found" }; }
         const draw: any = await TournamentDraw.findOne({ tournament: tour._id }).lean();
         return {
-            tournament: { id: String(tour._id), name: tour.name, date: tour.date, location: tour.location },
+            tournament: { id: String(tour._id), name: tour.name, date: tour.date, location: tour.location, closedAt: tour.closedAt || null },
+            final: draw?.released ? await finalOf(String(tour._id)) : null,
             entrants: await entrants(tour._id),
             draw: draw ? { size: draw.size, slots: ids(draw.slots), released: draw.released, releasedAt: draw.releasedAt, revealed: (draw.revealedBy || []).length } : null,
         };
@@ -207,5 +209,5 @@ const drawMe = new Elysia({ prefix: "/draws" })
         };
     });
 
-const drawPlugin = new Elysia().use(drawAdmin).use(drawResults).use(drawPublic).use(drawMe);
+const drawPlugin = new Elysia().use(drawAdmin).use(drawResults).use(drawClose).use(drawPast).use(drawPublic).use(drawMe);
 export default drawPlugin;

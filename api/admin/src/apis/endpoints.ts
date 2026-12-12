@@ -297,10 +297,29 @@ export async function getSignupList({ from, to }: { from: string; to: string }) 
 }
 
 // Tournament draw sheet: the lines set by the organisers, and releasing it to players.
-export type DrawAdmin = { tournament: { id: string, name: string, date: string, location: string }, entrants: Array<{ _id: string, name: string, username?: string, level: string }>, draw: { size: number, slots: Array<string | null>, released: boolean, releasedAt?: string, revealed?: number } | null }
+export type DrawAdmin = { tournament: { id: string, name: string, date: string, location: string, closedAt?: string | null }, final?: { champion: { id: string, name: string }, finalist: { id: string, name: string } } | null, entrants: Array<{ _id: string, name: string, username?: string, level: string }>, draw: { size: number, slots: Array<string | null>, released: boolean, releasedAt?: string, revealed?: number } | null }
 export const getDrawAdmin = async (tournamentId: string): Promise<DrawAdmin> => (await api.get(`/draws/admin/${tournamentId}`)).data;
 export const saveDraw = async (tournamentId: string, size: number, slots: Array<string | null>) => (await api.put(`/draws/admin/${tournamentId}`, { size, slots })).data as { message: string };
 export const releaseDraw = async (tournamentId: string, released: boolean) => (await api.post(`/draws/admin/${tournamentId}/release`, { released })).data as { message: string };
+
+// Closing a tournament: off the match centre, into past tournaments, champion and finalist into Champions.
+export const closeTournament = async (tournamentId: string) => (await api.post(`/draws/admin/${tournamentId}/close`)).data as { message: string, honourId: string }
+export const reopenTournament = async (tournamentId: string) => (await api.post(`/draws/admin/${tournamentId}/reopen`)).data as { message: string }
+
+// The championship archive on the website ("Earned on court").
+export type Honour = {
+  id: string, tournament: string | null, year: string, edition: string, division: string,
+  champion: { name: string, photo: string | null }, finalist: { name: string, photo: string | null }, onWebsite: boolean,
+}
+export const getHonours = async () => ((await api.get('/honours/admin')).data.honours || []) as Honour[]
+export const updateHonour = async (id: string, patch: Partial<{ year: string, edition: string, division: string, championName: string, finalistName: string }>) =>
+  (await api.patch(`/honours/admin/${id}`, patch)).data as { message: string, honour: Honour }
+export const uploadHonourPhoto = async (id: string, role: "champion" | "finalist", file: File) => {
+  const form = new FormData(); form.append('image', file)
+  return (await api.post(`/honours/admin/${id}/photo/${role}`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data as { message: string, honour: Honour }
+}
+export const removeHonourPhoto = async (id: string, role: "champion" | "finalist") => (await api.delete(`/honours/admin/${id}/photo/${role}`)).data as { message: string, honour: Honour }
+export const deleteHonour = async (id: string) => (await api.delete(`/honours/admin/${id}`)).data as { message: string }
 
 // Results pasted the way they're posted in the WhatsApp group ("Rilwan Idris 6 4 7" / "Joseph 3 6 5").
 export type ResultPreviewItem = {
