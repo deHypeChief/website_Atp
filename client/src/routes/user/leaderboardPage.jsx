@@ -30,9 +30,9 @@ export default function PlayerLeaderboard() {
       <PlayerMetric icon="solar:ranking-linear" label="Your rank" value={ordinal(you?.rank)} />
       <PlayerMetric icon="solar:medal-ribbons-star-linear" label="Points" value={you?.points ?? 0} />
       <PlayerMetric icon="solar:cup-star-linear" label="Won" value={you?.wins ?? 0} />
-      <PlayerMetric icon="solar:chart-2-linear" label="Average points" value={you?.averagePoints ?? 0} />
+      <PlayerMetric icon="solar:chart-2-linear" label="Game difference" value={you?.gameDifference > 0 ? `+${you.gameDifference}` : you?.gameDifference ?? 0} />
     </section>
     <Leaderboard variant="dashboard" highlightId={player._id} />
-    <p className="ledFootnote">Ranked on total points. Wins, losses, games played and average points break a tie, in that order — and if players are still level, whoever reached the total first stays ahead.</p>
+    <p className="ledFootnote">Points come from how far you go. A tournament match won earns 10 in the Round of 16, 20 in a quarter-final, 35 in a semi-final and 50 in the final, plus 25 for the champion. A friendly won earns 5. Players level on points are split by wins, then game difference (games won minus games lost).</p>
   </main>;
 }

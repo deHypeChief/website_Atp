@@ -4,20 +4,26 @@ import { CustomMatch } from "../../customMatch/model";
 import User from "../../user/model";
 
 /**
- * Player standings.
+ * Player standings: points for how far players go.
  *
- * Every recorded match counts on its own, wherever it was played:
- *   - a friendly or a tournament match (quarter-final, final, ...) is one game for each player,
- *     a win or a loss, plus whatever score the admin recorded for that player;
- *   - a tournament podium finish adds the medal values below on top.
+ *   - Each tournament match won earns points for its round (ROUND_WIN_POINTS). Winning the
+ *     final adds the champion bonus. Losing earns nothing, so a player's tournament points are
+ *     the rounds they won their way through.
+ *   - Each friendly won earns FRIENDLY_WIN_POINTS.
+ *   - Every completed match is a game played, and a win or a loss.
+ *   - Ties: most wins, then the best game difference (games won minus games lost, across every
+ *     set), then most games won, then fewest losses.
  *
- * Tournaments run before matches were recorded individually only have medals. For those, each
- * entry still counts as one game (a medal is the win), so old results keep their place.
- *
- * Adjust MEDAL_POINTS to re-weight tournaments against friendlies; nothing else in the file
- * assumes particular values.
+ * Tournaments run before matches were recorded one by one only have medals. For those, a medal
+ * is worth what its run would have earned (LEGACY_MEDAL_POINTS) and each entry counts as one game.
+ * Medals awarded for a tournament whose matches are recorded add no points: the matches already
+ * carry them. They still show in the medal count.
  */
-const MEDAL_POINTS: Record<string, number> = { gold: 100, silver: 70, bronze: 50 };
+export const ROUND_WIN_POINTS: Record<string, number> = { "Round 1": 5, "Round of 16": 10, "Quarter-final": 20, "Semi-final": 35, "Final": 50 };
+export const OTHER_ROUND_WIN_POINTS = 10;    // a tournament match filed without a round
+export const CHAMPION_BONUS = 25;
+export const FRIENDLY_WIN_POINTS = 5;
+const LEGACY_MEDAL_POINTS: Record<string, number> = { gold: 140, silver: 65, bronze: 30 };
 
 type Row = {
   userId: string;
@@ -26,6 +32,8 @@ type Row = {
   friendlyPoints: number;
   wins: number;
   gamesPlayed: number;
+  gamesWon: number;
+  gamesLost: number;
   medals: { gold: number; silver: number; bronze: number };
   /** When the player arrived at their current total — the final tie-breaker. */
   reachedAt: Date | null;
@@ -38,6 +46,8 @@ const blankRow = (userId: string): Row => ({
   friendlyPoints: 0,
   wins: 0,
   gamesPlayed: 0,
+  gamesWon: 0,
+  gamesLost: 0,
   medals: { gold: 0, silver: 0, bronze: 0 },
   reachedAt: null,
 });
@@ -62,21 +72,27 @@ const rankings = new Elysia()
       };
 
       // Recorded matches: friendlies and tournament matches alike. Only finished ones count.
-      const played = await CustomMatch.find({ status: "completed" }).select("participants tournament updatedAt createdAt").lean();
+      const played = await CustomMatch.find({ status: "completed" }).select("participants tournament round updatedAt createdAt").lean();
       const toursWithMatches = new Set(played.filter(match => match.tournament).map(match => String(match.tournament)));
       for (const match of played) {
         const at = (match.updatedAt || match.createdAt) as Date | undefined;
         const isTournament = Boolean(match.tournament);
+        const winPoints = isTournament
+          ? (ROUND_WIN_POINTS[match.round || ""] ?? OTHER_ROUND_WIN_POINTS) + (match.round === "Final" ? CHAMPION_BONUS : 0)
+          : FRIENDLY_WIN_POINTS;
         for (const participant of match.participants || []) {
           if (!participant.userId) continue;
           const row = rowFor(String(participant.userId));
           row.gamesPlayed += 1;
-          if (participant.winner) row.wins += 1;
-          const score = Number(participant.score) || 0;
-          if (!score) continue;
-          row.points += score;
-          if (isTournament) row.tournamentPoints += score;
-          else row.friendlyPoints += score;
+          const games = (sets?: number[]) => (sets || []).reduce((sum: number, g: number) => sum + (Number(g) || 0), 0);
+          const opponent = (match.participants || []).find(other => other.userId && String(other.userId) !== String(participant.userId) && Boolean(other.winner) !== Boolean(participant.winner));
+          row.gamesWon += games(participant.sets);
+          row.gamesLost += games(opponent?.sets);
+          if (!participant.winner) continue;
+          row.wins += 1;
+          row.points += winPoints;
+          if (isTournament) row.tournamentPoints += winPoints;
+          else row.friendlyPoints += winPoints;
           recordScoringEvent(row, at);
         }
       }
@@ -88,20 +104,21 @@ const rankings = new Elysia()
       const tournamentEntries = await Match.find().select("user medal won tournament _id").lean();
       const decided = new Set(
         tournamentEntries
-          .filter(entry => entry.won || MEDAL_POINTS[entry.medal as string])
+          .filter(entry => entry.won || LEGACY_MEDAL_POINTS[entry.medal as string])
           .map(entry => String(entry.tournament)),
       );
       for (const entry of tournamentEntries) {
         if (!entry.user || !decided.has(String(entry.tournament))) continue;
         const row = rowFor(entry.user.toString());
         const legacy = !toursWithMatches.has(String(entry.tournament));
-        const medalPoints = MEDAL_POINTS[entry.medal as string];
+        const medal = entry.medal as "gold" | "silver" | "bronze" | undefined;
         if (legacy) row.gamesPlayed += 1;
-        if (!medalPoints) continue;
-        if (legacy) row.wins += 1;
-        row.points += medalPoints;
-        row.tournamentPoints += medalPoints;
-        row.medals[entry.medal as "gold" | "silver" | "bronze"] += 1;
+        if (!medal || !LEGACY_MEDAL_POINTS[medal]) continue;
+        row.medals[medal] += 1;
+        if (!legacy) continue;            // recorded matches already earned this run's points
+        row.wins += 1;
+        row.points += LEGACY_MEDAL_POINTS[medal];
+        row.tournamentPoints += LEGACY_MEDAL_POINTS[medal];
         // Match has no timestamps, but the ObjectId carries the moment it was created.
         recordScoringEvent(row, entry._id.getTimestamp());
       }
@@ -120,6 +137,7 @@ const rankings = new Elysia()
           return {
             ...row,
             losses,
+            gameDifference: row.gamesWon - row.gamesLost,
             // Rounded to one decimal so the column stays readable; ordering uses this value.
             averagePoints: row.gamesPlayed ? Math.round((row.points / row.gamesPlayed) * 10) / 10 : 0,
             player: playerById.get(row.userId),
@@ -129,8 +147,9 @@ const rankings = new Elysia()
         .sort((a, b) =>
           b.points - a.points ||
           b.wins - a.wins ||
+          b.gameDifference - a.gameDifference ||
+          b.gamesWon - a.gamesWon ||
           a.losses - b.losses ||
-          b.averagePoints - a.averagePoints ||
           b.gamesPlayed - a.gamesPlayed ||
           (a.reachedAt?.getTime() ?? Infinity) - (b.reachedAt?.getTime() ?? Infinity) ||
           String(a.player?.fullName || a.player?.username || "").localeCompare(String(b.player?.fullName || b.player?.username || "")),
@@ -142,7 +161,7 @@ const rankings = new Elysia()
           medal: row.points > 0 && index < 3 ? (["gold", "silver", "bronze"][index] as string) : null,
         }));
 
-      return { message: "Rankings found", rankings: standings, medalPoints: MEDAL_POINTS };
+      return { message: "Rankings found", rankings: standings, pointsFor: { roundWins: ROUND_WIN_POINTS, championBonus: CHAMPION_BONUS, friendlyWin: FRIENDLY_WIN_POINTS } };
     } catch (err) {
       console.error("Error building rankings", err);
       set.status = 500;

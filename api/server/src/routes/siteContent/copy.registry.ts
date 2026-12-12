@@ -245,7 +245,7 @@ export const COPY_GROUPS: CopyGroup[] = [
             { key: "leaderboard.hero.eyebrow", label: "Hero eyebrow", type: "heading", default: "ATP standings" },
             { key: "leaderboard.hero.title", label: "Hero title", type: "heading", default: "The leaderboard." },
             { key: "leaderboard.hero.text", label: "Hero text", type: "text", default: "Every ATP player ranked on the points they have won. Medals go to the top three." },
-            { key: "leaderboard.note", label: "Ranking note", type: "text", default: "Players are ranked on total points. Wins, losses, games played and average points break a tie, in that order — and if players are still level, whoever reached the total first stays ahead." },
+            { key: "leaderboard.note", label: "Ranking note", type: "text", default: "Points come from how far you go. A tournament match won earns 10 in the Round of 16, 20 in a quarter-final, 35 in a semi-final and 50 in the final, plus 25 for the champion. A friendly won earns 5. Players level on points are split by wins, then game difference (games won minus games lost)." },
         ],
     },
     {
