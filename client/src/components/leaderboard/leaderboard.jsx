@@ -11,7 +11,7 @@ const initials = player => playerName(player).split(" ").map(part => part[0]).sl
 /**
  * The player standings, shared by the public /leaderboard page and the player dashboard.
  *
- * Order is decided by the API: points, then wins, losses, average points and games played,
+ * Order is decided by the API: points, then wins, game difference, games won and losses,
  * and finally whoever reached the total first. `highlightId` marks the viewing player's row.
  */
 export default function Leaderboard({ variant = "public", highlightId, limit }) {
@@ -45,7 +45,7 @@ export default function Leaderboard({ variant = "public", highlightId, limit }) 
 
     <div className="ledTableWrap">
       <table className="ledTable">
-        <caption className="srOnly">Player standings ordered by points, then wins, losses, average points and games played</caption>
+        <caption className="srOnly">Player standings ordered by points, then wins and game difference</caption>
         <thead>
           <tr>
             <th scope="col">#</th>
@@ -54,7 +54,7 @@ export default function Leaderboard({ variant = "public", highlightId, limit }) 
             <th scope="col" className="ledNum">Won</th>
             <th scope="col" className="ledNum">Lost</th>
             <th scope="col" className="ledNum">Played</th>
-            <th scope="col" className="ledNum">Avg</th>
+            <th scope="col" className="ledNum"><abbr title="Game difference: games won minus games lost">+/−</abbr></th>
           </tr>
         </thead>
         <tbody>
@@ -89,6 +89,6 @@ function Row({ row, isYou, separated }) {
     <td className="ledNum">{row.wins}</td>
     <td className="ledNum">{row.losses}</td>
     <td className="ledNum">{row.gamesPlayed}</td>
-    <td className="ledNum">{row.averagePoints}</td>
+    <td className="ledNum">{row.gameDifference > 0 ? `+${row.gameDifference}` : row.gameDifference ?? 0}</td>
   </tr>;
 }

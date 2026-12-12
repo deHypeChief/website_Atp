@@ -16,7 +16,7 @@ export default function LeaderboardPage() {
     />
     <section className="ledSection atpShell">
       <Leaderboard variant="public" />
-      <p className="ledFootnote">{copy("leaderboard.note", "Players are ranked on total points. Wins, losses, games played and average points break a tie, in that order — and if players are still level, whoever reached the total first stays ahead.")}</p>
+      <p className="ledFootnote">{copy("leaderboard.note", "Points come from how far you go. A tournament match won earns 10 in the Round of 16, 20 in a quarter-final, 35 in a semi-final and 50 in the final, plus 25 for the champion. A friendly won earns 5. Players level on points are split by wins, then game difference (games won minus games lost).")}</p>
     </section>
   </main>;
 }
