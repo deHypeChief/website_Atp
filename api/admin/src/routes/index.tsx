@@ -15,6 +15,7 @@ import {
     FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Header3, Paragraph } from '@/components/typography'
 import { Fingerprint } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
@@ -100,7 +101,7 @@ function Login() {
                                     <FormItem>
                                         <FormLabel>AdminPin</FormLabel>
                                         <FormControl>
-                                            <Input placeholder="Enter your pin" {...field} type='password' />
+                                            <PasswordInput placeholder="Enter your pin" autoComplete="current-password" {...field} />
                                         </FormControl>
                                         <FormMessage />
                                     </FormItem>
