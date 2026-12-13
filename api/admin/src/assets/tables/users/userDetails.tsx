@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { AtSign, CalendarDays, CreditCard, Dumbbell, Mail, MapPin, Medal, Phone, Ticket, Trophy, UserRound, Users } from "lucide-react"
-import { getMatchTournaments, getUserOverview, manualTicket, ticketFromReference, updateUserLevel } from "@/apis/endpoints"
+import { getMatchTournaments, getUserOverview, manualTicket, ticketFromReference, updateUserEmail, updateUserLevel } from "@/apis/endpoints"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Users as UserRow } from "./colums"
 
@@ -63,6 +63,42 @@ const LEVELS: Array<[string, string]> = [
   ["adult amatuer", "Adult foundation"], ["adult mid-level", "Adult developing"], ["adult professional", "Adult performance"],
 ]
 const levelName = (v?: string) => LEVELS.find(([value]) => value === v)?.[1] || cap(v) || "Not specified"
+
+// Email with an in-place editor, for a typo at sign-up or a player's new address.
+function EmailField({ userId, email }: { userId: string, email?: string }) {
+  const qc = useQueryClient()
+  const [current, setCurrent] = useState(email || "")
+  const [draft, setDraft] = useState(email || "")
+  const [editing, setEditing] = useState(false)
+  const [done, setDone] = useState("")
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(draft.trim())
+  const save = useMutation({
+    mutationFn: () => updateUserEmail(userId, draft.trim()),
+    onSuccess: res => { setCurrent(res.email); setEditing(false); setDone(res.message); qc.invalidateQueries({ queryKey: ["user"] }); qc.invalidateQueries({ queryKey: ["users"] }); qc.invalidateQueries({ queryKey: ["userOverview", userId] }) },
+  })
+  const err = (save.error as { response?: { data?: { message?: string } } } | null)?.response?.data?.message
+  return <div className="flex min-w-0 items-start gap-3 rounded-lg border bg-muted/25 p-3">
+    <span className="mt-0.5 text-[#2d719f] [&>svg]:h-4 [&>svg]:w-4"><Mail /></span>
+    <div className="min-w-0 flex-1">
+      <p className="text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">Email address</p>
+      {!editing
+        ? <>
+            <div className="mt-0.5 flex items-center justify-between gap-2"><p className="truncate text-sm font-semibold">{current || "Not provided"}</p><button type="button" className="shrink-0 text-xs font-bold text-[#2d719f] underline underline-offset-2" onClick={() => { setDraft(current); setDone(""); save.reset(); setEditing(true) }}>Change</button></div>
+            {done && <p className="mt-1 text-xs text-[#4d7a00] dark:text-[#a6e22e]">{done}</p>}
+          </>
+        : <div className="mt-1.5 space-y-2">
+            <input type="email" aria-label="New email address" autoComplete="off" autoCapitalize="none" className="w-full rounded-md border bg-background px-2 py-1.5 text-sm" value={draft} onChange={e => { setDraft(e.target.value); if (save.isError) save.reset() }} placeholder="name@example.com" />
+            <p className="text-[11px] text-muted-foreground">The player signs in with the new email from now on. Their password stays the same, and both addresses get an email about the change.</p>
+            <div className="flex gap-2">
+              <button type="button" disabled={!valid || draft.trim().toLowerCase() === current.toLowerCase() || save.isPending} className="rounded-md bg-[#2d719f] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50" onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save"}</button>
+              <button type="button" className="rounded-md border px-3 py-1.5 text-xs font-bold" onClick={() => setEditing(false)}>Cancel</button>
+            </div>
+            {draft.trim() && !valid && <p className="text-xs text-amber-700 dark:text-amber-400">That email address doesn't look right.</p>}
+            {save.isError && <p className="text-xs text-red-600 dark:text-red-400">{err || "Couldn't save the email. Try again."}</p>}
+          </div>}
+    </div>
+  </div>
+}
 
 // Playing level with an in-place editor, for players who picked the wrong level at sign-up.
 function LevelField({ userId, level }: { userId: string, level?: string }) {
@@ -158,7 +194,7 @@ export function UserDetails({ user }: { user: UserRow }) {
 
   return <div className="space-y-5 p-6 sm:p-7">
     <div className="grid gap-3 sm:grid-cols-2">
-      <Field icon={<Mail />} label="Email address" value={user.email || "Not provided"} />
+      <EmailField userId={user._id} email={user.email} />
       <Field icon={<Phone />} label="Phone number" value={user.phoneNumber || "Not provided"} />
       <Field icon={<AtSign />} label="Username" value={user.username ? `@${user.username}` : "Not provided"} />
       <LevelField userId={user._id} level={user.level} />
