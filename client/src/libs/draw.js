@@ -52,18 +52,7 @@ export function buildBracket({ size, slots, matches = [] }) {
     current = next;
   });
   const final = rounds[rounds.length - 1]?.games[0];
-  const champion = final?.winner && final.winner !== BYE ? { ...byId.get(final.winner), id: final.winner } : null;
-  let finalResult = null;
-  if (champion && final.status === "completed") {
-    const [won, lost] = final.a.id === champion.id ? [final.a, final.b] : [final.b, final.a];
-    finalResult = {
-      runnerUp: lost?.name ? { id: lost.id, name: lost.name } : null,
-      walkover: Boolean(final.walkover),
-      // "6-3 6-4", from the champion's side
-      score: !final.walkover && won.sets?.length ? won.sets.map((g, i) => `${g}-${lost.sets?.[i] ?? 0}`).join(" ") : "",
-    };
-  }
-  return { rounds, champion, finalResult };
+  return { rounds, champion: final?.winner && final.winner !== BYE ? { ...byId.get(final.winner), id: final.winner } : null };
 }
 
 // Share a link: the phone's share sheet when there is one (WhatsApp, Instagram, ...), otherwise WhatsApp.
