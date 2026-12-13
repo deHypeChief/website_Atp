@@ -2,9 +2,16 @@ import Elysia from "elysia";
 import { jwtUser } from "../../../middleware/jwt";
 import { userSchemas } from "../setup";
 import User from "../model";
-import ResetToken from "../resetToken.model";
+import ResetToken, { RESET_CODE_MINUTES } from "../resetToken.model";
+import { findUserByEmail } from "../findByEmail";
+import { createHash, randomInt } from "crypto";
+import { atpEmail, sendAtpMail } from "../../../middleware/sendMail";
 import { sendMail } from "../../../middleware/sendMail";
 import NewsletterSubscriber from "../../newsletterSubscriber.model";
+
+const MAX_TRIES = 5;
+/** Codes are stored hashed, tied to the account, so a stolen database copy doesn't reveal live codes. */
+const hashCode = (code: string, userId: unknown) => createHash("sha256").update(`${String(userId)}:${code}`).digest("hex");
 
 const signUser = new Elysia()
     .use(sendMail)
@@ -15,7 +22,7 @@ const signUser = new Elysia()
 
         try {
             // Fetch user data from database
-            const userData = await User.findOne({ email });
+            const userData = await findUserByEmail(email);
 
             // Check for user existence and password match
             if (!userData || !(await userData.comparePassword(password))) {
@@ -30,7 +37,7 @@ const signUser = new Elysia()
             });
 
             // Fetch user details without the password
-            const user = await User.findOne({ email }).select("-password");
+            const user = await User.findById(userData._id).select("-password");
 
             // Send email notification
             mailConfig(
@@ -115,104 +122,82 @@ const signUser = new Elysia()
             };
         }
     })
-    .post('/forgot-password', async ({ body, set, mailConfig, generateAtpEmail }) => {
-        const { email } = body;
-
-        if (!email) {
-            set.status = 400; // Bad Request
-            return { message: "Email is required" };
-        }
-
+    // Step 1: email a 6-digit code. The answer is the same whether or not the email has an account,
+    // so this can't be used to find out who is a member.
+    .post('/forgot-password', async ({ body, set }) => {
+        const email = String((body as any)?.email || "").trim();
+        if (!email) { set.status = 400; return { message: "Enter your email address." }; }
+        const sent = { message: `If ${email} has an ATP account, a 6-digit code is on its way. It works for ${RESET_CODE_MINUTES} minutes. Check your spam folder if it doesn't arrive.` };
         try {
-            // Check if user exists
-            const user = await User.findOne({ email });
-
-            if (!user) {
-                set.status = 404; // Not Found
-                return { message: "User not found" };
+            const user: any = await findUserByEmail(email);
+            if (!user) return sent;
+            // Once a minute at most, so the form can't be used to flood an inbox.
+            const recent = await ResetToken.findOne({ userId: user._id, createdAt: { $gt: new Date(Date.now() - 60_000) } }).lean();
+            if (recent) return sent;
+            const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+            await ResetToken.deleteMany({ userId: user._id });          // only the newest code works
+            await ResetToken.create({ userId: user._id, token: hashCode(code, user._id) });
+            const link = `${process.env.ACTIVE_ORIGIN || "https://atpinternational.org"}/reset-password?email=${encodeURIComponent(user.email)}`;
+            const ok = await sendAtpMail(user.email, "Your ATP password reset code", atpEmail({
+                title: "Reset your password",
+                content: `
+                    <p>Hi ${user.fullName || "there"},</p>
+                    <p>Use this code to choose a new password for your ATP account:</p>
+                    <h2 style="letter-spacing:6px;font-size:32px">${code}</h2>
+                    <p>It works for ${RESET_CODE_MINUTES} minutes, once. Enter it on the <a href="${link}">reset page</a>.</p>
+                    <p>If you didn't ask for this, ignore this email: your password stays the same.</p>`,
+            }));
+            if (!ok) {
+                await ResetToken.deleteMany({ userId: user._id });
+                set.status = 503;
+                return { message: "We couldn't send the email just now. Please try again in a few minutes." };
             }
-
-            // Generate a reset token (example: random string or JWT)
-            const resetToken = Math.random().toString(36).substr(2, 8); // Example token
-
-            // Save the reset token to the user (optional: with expiration)
-            user.resetToken = resetToken;
-            await user.save();
-
-            // Save the reset token in the ResetToken model
-            const resetTokenRecord = new ResetToken({
-                userId: user._id,
-                token: resetToken,
-            });
-            await resetTokenRecord.save();
-
-            // Send email with reset instructions
-            mailConfig(
-                email,
-                "Password Reset Request",
-                generateAtpEmail({
-                    title: "Password Reset",
-                    content: `
-                        <p>Hi ${user.fullName},</p>
-                        <p>You requested to reset your password. Use the code below to reset it:</p>
-                        <h3>${resetToken}</h3>
-                        <p>If you did not request this, please ignore this email.</p>
-                        <br/>
-                        <p>Best regards,</p>
-                        <p>Your Security Team</p>
-                    `
-                })
-            );
-
-            set.status = 200;
-            return { message: "Password reset email sent" };
+            return sent;
         } catch (error) {
             console.error(error);
-            set.status = 500; // Internal Server Error
-            return { message: "An error occurred", error: error.message };
+            set.status = 500;
+            return { message: "Something went wrong. Please try again." };
         }
     })
+    // Step 2: the email, the code and the new password.
     .post('/reset-password', async ({ body, set }) => {
-        const { resetCode, newPassword } = body;
-
-        if (!resetCode || !newPassword) {
-            set.status = 400; // Bad Request
-            return { message: "Reset code and new password are required" };
-        }
-
+        const { email, resetCode, newPassword } = (body || {}) as { email?: string, resetCode?: string, newPassword?: string };
+        const code = String(resetCode || "").replace(/\s+/g, "");
+        if (!email || !code || !newPassword) { set.status = 400; return { message: "Enter your email, the 6-digit code and a new password." }; }
+        if (String(newPassword).length < 6) { set.status = 400; return { message: "Use at least 6 characters for your new password." }; }
+        const wrong = (left?: number) => ({ message: left !== undefined && left > 0 ? `That code isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` : "That code isn't right. Check the latest email, or send a new code." });
         try {
-            // Find the reset token in the database
-            const tokenRecord = await ResetToken.findOne({ token: resetCode });
-
-            if (!tokenRecord || tokenRecord.expiresAt < new Date()) {
-                set.status = 400; // Bad Request
-                return { message: "Invalid or expired reset code" };
+            const user: any = await findUserByEmail(email);
+            if (!user) { set.status = 400; return wrong(); }
+            const record: any = await ResetToken.findOne({ userId: user._id }).sort({ createdAt: -1 });
+            if (!record || record.expiresAt < new Date()) {
+                set.status = 400;
+                return { message: "This code has expired or was already used. Send a new one and use it within " + RESET_CODE_MINUTES + " minutes." };
             }
-
-            // Find the user associated with the reset token
-            const user = await User.findById(tokenRecord.userId);
-
-            if (!user) {
-                set.status = 404; // Not Found
-                return { message: "User not found" };
+            if (record.token !== hashCode(code, user._id)) {
+                record.attempts = (record.attempts || 0) + 1;
+                set.status = 400;
+                if (record.attempts >= MAX_TRIES) {
+                    await ResetToken.deleteMany({ userId: user._id });
+                    return { message: "Too many wrong tries. Send a new code to try again." };
+                }
+                await record.save();
+                return wrong(MAX_TRIES - record.attempts);
             }
-
-            // Update the user's password
             user.password = newPassword;
             await user.save();
-
-            // Delete the reset token after successful password reset
-            await ResetToken.deleteOne({ token: resetCode });
-
-            set.status = 200;
-            return { message: "Password reset successful" };
+            await ResetToken.deleteMany({ userId: user._id });
+            // Tell the owner, in case it wasn't them.
+            sendAtpMail(user.email, "Your ATP password was changed", atpEmail({
+                title: "Password changed",
+                content: `<p>Hi ${user.fullName || "there"},</p><p>The password for your ATP account was changed on ${new Date().toLocaleString("en-GB", { timeZone: "Africa/Lagos" })}.</p><p>If this wasn't you, reset your password straight away and contact the ATP team.</p>`,
+            }));
+            return { success: true, message: "Your password has been changed. Sign in with your new password." };
         } catch (error) {
             console.error(error);
-            set.status = 500; // Internal Server Error
-            return { message: "An error occurred", error: error.message };
+            set.status = 500;
+            return { message: "Something went wrong. Please try again." };
         }
-    }, {
-        body: "resetPasswordSchema" // Specify body schema for validation
     })
     .post('/subscribe-newsletter', async ({ body, set, mailConfig, generateAtpEmail }) => {
         const { email } = body;
