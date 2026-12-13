@@ -1,3 +1,4 @@
+import { effectiveStatus } from "../../../lib/planStatus";
 import Elysia from "elysia";
 import mongoose from "mongoose";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
@@ -110,7 +111,7 @@ const userDetails = new Elysia()
             user,
             membership: {
                 plan: sub?.membership?.plan || "none",
-                status: sub?.membership?.status || "Not Paid",
+                status: effectiveStatus(sub?.membership),
                 state: planState(sub?.membership, now),
                 endDate: sub?.membership?.endDate || null,
                 graceUntil: sub?.membership?.gracePeriod || null,
@@ -120,7 +121,7 @@ const userDetails = new Elysia()
                 plan: trainingSlug,
                 name: trainingPackage?.name || trainingSlug,
                 audience: trainingPackage?.audience || null,
-                status: sub?.training?.status || "Not Paid",
+                status: effectiveStatus(sub?.training),
                 state: planState(sub?.training, now),
                 endDate: sub?.training?.endDate || null,
                 graceUntil: sub?.training?.gracePeriod || null,

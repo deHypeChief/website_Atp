@@ -1,3 +1,4 @@
+import { activeFilter } from "../../../lib/planStatus";
 import Elysia from "elysia";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
 import { Subscription } from "../model";
@@ -61,9 +62,7 @@ const adminAction = new Elysia()
     })
     .get("/pay/all/users/ontraning", async ({ set }) => {
         try {
-            const payments = await Subscription.find({
-                "training.status": "Paid"
-            }).populate("user").select("user")
+            const payments = await Subscription.find(activeFilter("training")).populate("user").select("user")
             set.status = 200;
             return { payments };
         } catch (error) {
@@ -147,7 +146,7 @@ const adminAction = new Elysia()
             }
 
             // Members who already paid keep their plan; only new checkouts are affected.
-            const onPackage = await Subscription.countDocuments({ "training.plan": removed.slug, "training.status": "Paid" });
+            const onPackage = await Subscription.countDocuments({ "training.plan": removed.slug, ...activeFilter("training") });
             return { message: "Training package deleted", package: removed, activeSubscribers: onPackage };
         } catch (error) {
             console.error("Error deleting training package", error);

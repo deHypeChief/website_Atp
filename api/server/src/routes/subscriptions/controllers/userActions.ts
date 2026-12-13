@@ -4,6 +4,7 @@ import { sendMail } from "../../../middleware/sendMail";
 import { isUser_Authenticated } from "../../../middleware/isUserAuth";
 import BillingConfig from "./billingContent";
 import { billingConfig, findPackage } from "./packageStore";
+import { effectiveStatus, isActive } from "../../../lib/planStatus";
 import { Subscription } from "../model";
 import Notify from "../../notifications/model";
 import { referenceUser, toKobo } from "../../../lib/paystackHelpers";
@@ -41,10 +42,14 @@ const subscriptions = new Elysia()
                 };
             }
 
+            // An ended plan reads as "Expired" here even before the hourly job has marked it.
+            const data = billing.toObject();
+            data.membership.status = effectiveStatus(billing.membership) as typeof data.membership.status;
+            data.training.status = effectiveStatus(billing.training) as typeof data.training.status;
             set.status = 200;
             return {
                 message: 'Billing retrieved successfully',
-                data: billing,
+                data,
             };
         } catch (err) {
             console.error(err);
@@ -212,7 +217,7 @@ const subscriptions = new Elysia()
 
             // Calculate price with member discount if applicable
             const basePrice = selectedPlan.price;
-            const finalPrice = billing.membership.status === "Paid"
+            const finalPrice = isActive(billing.membership)
                 ? basePrice * (1 - trainingConfig.discount / 100)
                 : basePrice;
 
