@@ -67,7 +67,9 @@ function MatchCard({ match }) {
     </div>
 
     <footer>{done
-      ? <span><Icon icon="solar:check-circle-linear" />Final score recorded</span>
+      ? match.walkover
+        ? <span><Icon icon="solar:check-circle-linear" />Walkover: {match.youWon ? "your opponent didn't play, so you go through" : "recorded as not played"}</span>
+        : <span><Icon icon="solar:check-circle-linear" />Final score recorded</span>
       : <span><Icon icon="solar:clock-circle-linear" />Waiting to be played — your score appears here afterwards</span>}</footer>
   </article>;
 }

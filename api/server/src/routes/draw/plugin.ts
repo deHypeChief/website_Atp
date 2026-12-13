@@ -162,14 +162,14 @@ const drawPublic = new Elysia({ prefix: "/draws" })
         const users = await User.find({ _id: { $in: slotIds.filter(Boolean) } }).select("fullName username").lean();
         const byId = new Map(users.map(u => [String(u._id), u]));
         // Every recorded match in this tournament, so the bracket can carry results forward.
-        const played = await CustomMatch.find({ tournament: draw.tournament }).select("status round participants scheduledAt venue").lean();
+        const played = await CustomMatch.find({ tournament: draw.tournament }).select("status round walkover participants scheduledAt venue").lean();
         return {
             tournament: { id: String(tour?._id || draw.tournament), name: tour?.name || "ATP tournament", date: tour?.date, location: tour?.location || "", category: tour?.category || "" },
             size: draw.size,
             firstRound: firstRoundName(draw.size),
             slots: slotIds.map(id => (id && byId.has(id) ? { id, name: name(byId.get(id)) } : null)),
             matches: played.map((m: any) => ({
-                status: m.status, round: m.round || "", scheduledAt: m.scheduledAt || null, venue: m.venue || "",
+                status: m.status, round: m.round || "", walkover: !!m.walkover, scheduledAt: m.scheduledAt || null, venue: m.venue || "",
                 players: (m.participants || []).map((p: any) => ({ id: String(p.userId), winner: !!p.winner, score: p.score ?? null, sets: p.sets?.length ? p.sets : null })),
             })),
         };

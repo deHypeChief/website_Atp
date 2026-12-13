@@ -329,13 +329,14 @@ export type ResultPreviewItem = {
   match?: number
   players?: Array<{ id: string, name: string, how: "name" | "opponent" }>
   winner?: string | null
+  walkover?: boolean
   already?: string | null
   error?: string | null
 }
 export type ResultPreview = { round: string, rounds: string[], items: ResultPreviewItem[], leftover: string | null }
 export const previewResults = async (tournamentId: string, text: string, round?: string) =>
   (await api.post(`/draws/admin/${tournamentId}/results/preview`, { text, round })).data as ResultPreview
-export const saveResults = async (tournamentId: string, round: string, results: Array<{ players: [string, string], sets: [number[], number[]] }>) =>
+export const saveResults = async (tournamentId: string, round: string, results: Array<{ players: [string, string], sets: [number[], number[]], walkover?: string }>) =>
   (await api.post(`/draws/admin/${tournamentId}/results`, { round, results })).data as { message: string, created: number, updated: number }
 
 // Exception: register a player who has paid but whose Paystack reference can't be traced.

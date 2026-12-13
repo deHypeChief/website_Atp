@@ -72,7 +72,7 @@ const rankings = new Elysia()
       };
 
       // Recorded matches: friendlies and tournament matches alike. Only finished ones count.
-      const played = await CustomMatch.find({ status: "completed" }).select("participants tournament round updatedAt createdAt").lean();
+      const played = await CustomMatch.find({ status: "completed" }).select("participants tournament round walkover updatedAt createdAt").lean();
       const toursWithMatches = new Set(played.filter(match => match.tournament).map(match => String(match.tournament)));
       for (const match of played) {
         const at = (match.updatedAt || match.createdAt) as Date | undefined;
@@ -83,6 +83,16 @@ const rankings = new Elysia()
         for (const participant of match.participants || []) {
           if (!participant.userId) continue;
           const row = rowFor(String(participant.userId));
+          // A walkover: the player who goes through still earns the round's points, but no match
+          // was played, so it isn't a win, a loss or any games for either of them.
+          if (match.walkover) {
+            if (!participant.winner) continue;
+            row.points += winPoints;
+            if (isTournament) row.tournamentPoints += winPoints;
+            else row.friendlyPoints += winPoints;
+            recordScoringEvent(row, at);
+            continue;
+          }
           row.gamesPlayed += 1;
           const games = (sets?: number[]) => (sets || []).reduce((sum: number, g: number) => sum + (Number(g) || 0), 0);
           const opponent = (match.participants || []).find(other => other.userId && String(other.userId) !== String(participant.userId) && Boolean(other.winner) !== Boolean(participant.winner));
@@ -131,7 +141,7 @@ const rankings = new Elysia()
       const standings = [...rows.values()]
         // A row can outlive its user (deleted account); those are dropped rather than shown blank.
         // Nobody is ranked before they have actually played.
-        .filter(row => playerById.has(row.userId) && row.gamesPlayed > 0)
+        .filter(row => playerById.has(row.userId) && (row.gamesPlayed > 0 || row.points > 0))
         .map(row => {
           const losses = Math.max(0, row.gamesPlayed - row.wins);
           return {

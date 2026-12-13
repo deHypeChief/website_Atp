@@ -4,6 +4,14 @@
 //   Rilwan Idris   6    4     7
 //   Joseph         3    6     5
 //
+// A walkover is written the way the group posts it: W/O beside the player who didn't turn up,
+// the other player's name on its own line (or left out). Here Michael goes through:
+//
+//   Michael
+//   Saddam (W/O)
+//
+// The admin can swap it in the preview if someone wrote it the other way round.
+//
 // Each pair of lines is one match. Names are matched to the draw the way people write them
 // ("Joseph", "Ash", "Chukwudera"), and the draw itself settles the rest: once one player of a
 // pair is known, the other has to be their opponent in that round. The admin previews it all,
@@ -28,7 +36,7 @@ export function roundsFor(size: number) {
     return ["Round of 16", "Quarter-final", "Semi-final", "Final"];
 }
 
-type Played = { _id: any, status: string, round: string, participants: Array<{ userId: string, winner?: boolean, score?: number, sets?: number[] }> };
+type Played = { _id: any, status: string, round: string, walkover?: boolean, participants: Array<{ userId: string, winner?: boolean, score?: number, sets?: number[] }> };
 
 /** Who meets whom in each round, from the draw lines and the results recorded so far. */
 function bracket(size: number, slots: Array<string | null>, played: Played[]) {
@@ -55,11 +63,16 @@ function bracket(size: number, slots: Array<string | null>, played: Played[]) {
     return rounds;
 }
 
-type Line = { written: string, sets: number[] };
+type Line = { written: string, sets: number[], wo?: boolean };
 
-/** Reads the pasted text: player lines ("Name 6 4 7"), an optional round heading, and WhatsApp's "[time] sender:" prefixes. */
+// "W/O", "(W/O)", "W.O", "WO", "walkover", "walk-over"
+const WO = /\(?\b(?:w\s*[\/.]\s*o\.?|wo|walk\s*-?\s*over)(?=$|[\s)])\)?/i;
+const NAME_ONLY = /^[\p{L}][\p{L}.'’\-]*(?:\s+[\p{L}][\p{L}.'’\-]*){0,3}$/u;
+
+/** Reads the pasted text: player lines ("Name 6 4 7"), walkovers ("Saddam (W/O)"), an optional round heading, and WhatsApp's "[time] sender:" prefixes. */
 export function parseResults(text: string) {
-    const players: Line[] = [];
+    type Entry = Line & { kind: "score" | "wo" | "name" };
+    const entries: Entry[] = [];
     let roundHint = "";
     for (let raw of text.split(/\r?\n/)) {
         raw = raw
@@ -74,15 +87,34 @@ export function parseResults(text: string) {
         if (k > 0 && !heading) {
             const sets: number[] = [];
             for (let j = k; j < words.length && /^\d{1,2}(\(\d{1,2}\))?[,;]?$/.test(words[j]); j++) sets.push(parseInt(words[j], 10));
-            players.push({ written: words.slice(0, k).join(" ").replace(/[:\-–]+$/, "").trim(), sets });
+            entries.push({ kind: "score", written: words.slice(0, k).join(" ").replace(/[:\-–]+$/, "").trim(), sets });
             continue;
         }
+        if (!heading && WO.test(raw)) {
+            const written = raw.replace(WO, " ").replace(/[:\-–()]+/g, " ").replace(/\s+/g, " ").trim();
+            if (written) { entries.push({ kind: "wo", written, sets: [], wo: true }); continue; }
+        }
+        // A name on its own line only counts when it's the other half of a walkover (checked below).
+        if (!heading && k < 0 && NAME_ONLY.test(raw)) { entries.push({ kind: "name", written: raw.replace(/[:\-–]+$/, "").trim(), sets: [] }); continue; }
         const h = raw.toLowerCase();
         if (/round of 32|round 1\b/.test(h)) roundHint = "Round 1";
         else if (/round of 16|last 16/.test(h)) roundHint = "Round of 16";
         else if (/quarter/.test(h)) roundHint = "Quarter-final";
         else if (/semi/.test(h)) roundHint = "Semi-final";
         else if (/\bfinal\b/.test(h)) roundHint = "Final";
+    }
+    // Pair the lines. A walkover pairs with the lone name just before or after it; without one, the
+    // draw supplies the opponent. Any other lone name (chat, a caption) is ignored.
+    const players: Line[] = [];
+    const line = (e: Entry): Line => (e.wo ? { written: e.written, sets: [], wo: true } : { written: e.written, sets: e.sets });
+    for (let i = 0; i < entries.length; i++) {
+        const e = entries[i], next = entries[i + 1], even = players.length % 2 === 0;
+        if (e.kind === "score") players.push(line(e));
+        else if (e.kind === "name") {
+            if (even && next?.kind === "wo") { players.push(line(e), line(next)); i++; }
+        } else if (even && next?.kind === "name") { players.push(line(e), line(next)); i++; }
+        else if (even) players.push(line(e), { written: "", sets: [] });
+        else players.push(line(e));
     }
     const pairs: Array<[Line, Line]> = [];
     for (let i = 0; i + 1 < players.length; i += 2) pairs.push([players[i], players[i + 1]]);
@@ -113,7 +145,7 @@ async function loadDraw(tournamentId: string) {
     if (!draw) return { error: "This tournament has no draw yet. Set up the draw first." };
     const tour: any = await Tournament.findById(tournamentId).select("name").lean();
     const slots = (draw.slots || []).map((s: any) => (s ? String(s) : null));
-    const played = await CustomMatch.find({ tournament: tournamentId }).select("status round participants").lean() as unknown as Played[];
+    const played = await CustomMatch.find({ tournament: tournamentId }).select("status round walkover participants").lean() as unknown as Played[];
     const rounds = bracket(draw.size, slots, played.map(m => ({ ...m, participants: m.participants.map(p => ({ ...p, userId: String(p.userId) })) })));
     const ids = [...new Set(rounds.flatMap(r => r.games.flatMap(g => [g.a, g.b])).filter(Boolean) as string[])];
     const users = await User.find({ _id: { $in: ids } }).select("fullName username").lean();
@@ -121,7 +153,7 @@ async function loadDraw(tournamentId: string) {
     return { draw, tour, rounds, people };
 }
 
-const setsText = (p?: { sets?: number[], score?: number }) => (p?.sets?.length ? p.sets.join(" ") : p?.score !== undefined && p?.score !== null ? String(p.score) : "");
+const setsText = (p?: { sets?: number[], score?: number, winner?: boolean }, walkover?: boolean) => walkover ? (p?.winner ? "W/O" : "–") : (p?.sets?.length ? p.sets.join(" ") : p?.score !== undefined && p?.score !== null ? String(p.score) : "");
 
 const drawResults = new Elysia({ prefix: "/draws/admin" })
     .use(isAdmin_Authenticated)
@@ -155,7 +187,8 @@ const drawResults = new Elysia({ prefix: "/draws/admin" })
             if (!best) return { ...base, error: `Neither “${x.written}” nor “${y.written}” matches a player in the ${round} draw.` };
             if (options[1] && options[1].total >= best.total - 0.01) return { ...base, error: `“${x.written}” v “${y.written}” could be more than one ${round} match. Check the names.` };
             taken.add(best.g.no);
-            const result = winnerOf(x.sets, y.sets);
+            const wo = x.wo && y.wo ? "both" : x.wo ? 0 : y.wo ? 1 : null;
+            const result = wo === "both" ? { error: "Both lines say W/O. Put W/O only beside the player who didn't turn up" } : wo !== null ? { won: [0, 0] as [number, number], first: wo === 1 } : winnerOf(x.sets, y.sets);
             const players = best.order.map((id, i) => ({
                 id, name: people.get(id)!.name,
                 // "name": recognised from what was written; "opponent": taken from the draw, as the other player's opponent.
@@ -165,7 +198,8 @@ const drawResults = new Elysia({ prefix: "/draws/admin" })
             return {
                 ...base, match: best.g.no, players,
                 winner: "error" in result ? null : best.order[result.first ? 0 : 1],
-                already: rec?.status === "completed" ? best.order.map(id => setsText(rec.participants.find(p => p.userId === id))).join(" / ") : null,
+                walkover: wo !== null && wo !== "both",
+                already: rec?.status === "completed" ? best.order.map(id => setsText(rec.participants.find(p => p.userId === id), rec.walkover)).join(" / ") : null,
                 error: "error" in result ? result.error : null,
             };
         });
@@ -190,25 +224,31 @@ const drawResults = new Elysia({ prefix: "/draws/admin" })
             const [a, b] = r.players;
             const game = round.games.find(g => g.a && g.b && ((g.a === a && g.b === b) || (g.a === b && g.b === a)));
             if (!game) { set.status = 400; return { message: `Result ${i + 1} isn't a ${round.name} match in the draw. Preview again.` }; }
-            const result = winnerOf(r.sets[0], r.sets[1]);
+            if (r.walkover !== undefined && r.walkover !== a && r.walkover !== b) { set.status = 400; return { message: `Result ${i + 1}: the walkover winner isn't in that match.` }; }
+            const result = r.walkover !== undefined ? { won: [0, 0] as [number, number], first: r.walkover === a } : winnerOf(r.sets[0], r.sets[1]);
             if ("error" in result) { set.status = 400; return { message: `Result ${i + 1}: ${result.error}` }; }
-            plan.push({ game, a, b, sets: r.sets, result });
+            plan.push({ game, a, b, sets: r.sets, result, walkover: r.walkover !== undefined });
         }
 
         let created = 0, updated = 0;
-        for (const { game, a, b, sets, result } of plan) {
-            const participants = [
-                { userId: a, sets: sets[0], score: result.won[0], winner: result.first },
-                { userId: b, sets: sets[1], score: result.won[1], winner: !result.first },
-            ];
+        for (const { game, a, b, sets, result, walkover } of plan) {
+            // A walkover has no score at all: just who went through.
+            const participants = walkover
+                ? [{ userId: a, winner: result.first }, { userId: b, winner: !result.first }]
+                : [
+                    { userId: a, sets: sets[0], score: result.won[0], winner: result.first },
+                    { userId: b, sets: sets[1], score: result.won[1], winner: !result.first },
+                ];
             const existing = game.record ? await CustomMatch.findById(game.record._id) : null;
             const wasDone = existing?.status === "completed";
-            if (existing) { existing.set({ status: "completed", participants, round: existing.round || round.name }); await existing.save(); updated++; }
-            else { await CustomMatch.create({ status: "completed", matchType: "1v1", participants, tournament: params.tournamentId, round: round.name }); created++; }
+            if (existing) { existing.set({ status: "completed", participants, walkover: walkover || undefined, round: existing.round || round.name }); await existing.save(); updated++; }
+            else { await CustomMatch.create({ status: "completed", matchType: "1v1", participants, walkover: walkover || undefined, tournament: params.tournamentId, round: round.name }); created++; }
             if (!wasDone) {
                 await notifyParticipants([a, b], {
                     title: "Your tournament match result is in",
-                    message: opponents => `Your ${round.name} match at ${tour?.name || "the tournament"} has been scored.${opponents}`,
+                    message: opponents => walkover
+                        ? `Your ${round.name} match at ${tour?.name || "the tournament"} was recorded as a walkover.${opponents}`
+                        : `Your ${round.name} match at ${tour?.name || "the tournament"} has been scored.${opponents}`,
                 });
             }
         }
@@ -219,7 +259,9 @@ const drawResults = new Elysia({ prefix: "/draws/admin" })
             round: t.String(),
             results: t.Array(t.Object({
                 players: t.Tuple([t.String(), t.String()]),
-                sets: t.Tuple([t.Array(t.Number({ minimum: 0, maximum: 99 }), { minItems: 1, maxItems: 5 }), t.Array(t.Number({ minimum: 0, maximum: 99 }), { minItems: 1, maxItems: 5 })]),
+                sets: t.Tuple([t.Array(t.Number({ minimum: 0, maximum: 99 }), { maxItems: 5 }), t.Array(t.Number({ minimum: 0, maximum: 99 }), { maxItems: 5 })]),
+                // The id of the player who goes through on a walkover; the sets are ignored then.
+                walkover: t.Optional(t.String()),
             }), { minItems: 1, maxItems: 64 }),
         }),
     });

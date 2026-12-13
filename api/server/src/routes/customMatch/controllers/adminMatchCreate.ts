@@ -247,6 +247,8 @@ const adminMatchCreate = new Elysia()
             );
 
             existing.set({ status, matchType, participants, scheduledAt: when, venue, tournament: comp.tournament, round: comp.round });
+            // Entering a score by hand means the match was played after all.
+            if (payload.participants) existing.set("walkover", undefined);
             await existing.save();
 
             if (becameFinal) {
@@ -343,6 +345,7 @@ const adminMatchCreate = new Elysia()
                     status: match.status,
                     tournament: match.tournament ? { id: String((match.tournament as any)._id), name: (match.tournament as any).name || "Tournament" } : null,
                     round: match.round || "",
+                    walkover: Boolean((match as any).walkover),
                     matchType: match.matchType,
                     scheduledAt: match.scheduledAt ?? null,
                     venue: match.venue || "",
