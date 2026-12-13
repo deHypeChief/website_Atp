@@ -72,3 +72,8 @@
 .liveDot{width:7px;height:7px;border-radius:50%;background:#8bd000;box-shadow:0 0 0 0 rgba(139,208,0,.6);animation:liveDotPulse 1.6s ease-out infinite}
 @keyframes liveDotPulse{to{box-shadow:0 0 0 7px rgba(139,208,0,0)}}
 @media (prefers-reduced-motion:reduce){.liveDot{animation:none}}
+/* password reset: show/hide eye, the code box, small helper lines */
+.recoveryPassword{position:relative;display:block}.recoveryPassword input{width:100%;padding-right:52px}
+.recoveryPassword button{position:absolute;top:0;right:0;width:52px;height:52px;border:0;background:none;color:var(--atp-muted);display:grid;place-items:center;font-size:1.25rem;cursor:pointer}.recoveryPassword button:hover{color:var(--atp-navy)}
+.recoveryV3 input.recoveryCode{font-size:1.4rem;letter-spacing:.5em;font-variant-numeric:tabular-nums;text-transform:none}
+.recoveryHint{font-size:.78rem;color:var(--atp-muted);text-transform:none;font-weight:500;letter-spacing:0;margin:0}.recoveryHint a,.recoveryLink{color:var(--atp-blue);font-weight:800;background:none;border:0;padding:0;cursor:pointer;font-size:inherit;text-decoration:underline}
