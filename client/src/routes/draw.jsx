@@ -13,7 +13,7 @@ import "../libs/styles/draw.css";
 const CARD = 96;
 const GAP = 14;
 
-function Side({ side, winner, highlight }) {
+function Side({ side, winner, highlight, walkover }) {
   if (side.bye) return <div className="bkSide bye"><span>BYE</span></div>;
   if (side.tbd) return <div className="bkSide tbd"><span>To be decided</span></div>;
   const won = winner && winner === side.id;
@@ -22,7 +22,9 @@ function Side({ side, winner, highlight }) {
   return (
     <div className={`bkSide${won ? " won" : ""}${lost ? " lost" : ""}${hit ? " hit" : ""}`}>
       <span className="bkName">{side.name}</span>
-      {side.sets?.length
+      {walkover
+        ? won && <span className="bkWo" title="Walkover: the opponent did not play">W/O</span>
+        : side.sets?.length
         ? <span className="bkSets">{side.sets.map((g, i) => <b key={i}>{g}</b>)}</span>
         : side.score !== undefined && side.score !== null && <b>{side.score}</b>}
       {won && <Icon icon="solar:check-circle-bold" />}
@@ -78,9 +80,9 @@ export default function DrawPage() {
                 <div className="bkGames" style={{ "--gap": `${2 ** r * (CARD + GAP) - CARD}px`, "--pad": `${((2 ** r - 1) * (CARD + GAP)) / 2}px` }}>
                   {round.games.map((g, i) => (
                     <article className={`bkGame ${g.status}`} key={i}>
-                      <small>Match {i + 1}{g.status === "completed" ? " · Final score" : g.scheduledAt ? ` · ${new Date(g.scheduledAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}</small>
-                      <Side side={g.a} winner={g.winner} highlight={highlight} />
-                      <Side side={g.b} winner={g.winner} highlight={highlight} />
+                      <small>Match {i + 1}{g.status === "completed" ? (g.walkover ? " · Walkover" : " · Final score") : g.scheduledAt ? ` · ${new Date(g.scheduledAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}</small>
+                      <Side side={g.a} winner={g.winner} walkover={g.walkover} highlight={highlight} />
+                      <Side side={g.b} winner={g.winner} walkover={g.walkover} highlight={highlight} />
                     </article>
                   ))}
                 </div>

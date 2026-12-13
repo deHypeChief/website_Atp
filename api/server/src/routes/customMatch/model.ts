@@ -20,6 +20,8 @@ interface ICustomMatch {
     // Set when the match is part of a tournament (e.g. a quarter-final); empty for a friendly.
     tournament?: Types.ObjectId | null;
     round?: string;
+    // A no-show: the winner goes through without a ball being hit. No sets, no games.
+    walkover?: boolean;
 }
 
 // Extending with Mongoose timestamps
@@ -56,6 +58,7 @@ const CustomMatchSchema = new Schema<ICustomMatchDocument>(
         venue: { type: String, trim: true, default: '' },
         tournament: { type: Schema.Types.ObjectId, ref: 'Tournament', default: null, index: true },
         round: { type: String, trim: true, default: '' },
+        walkover: { type: Boolean },
         participants: {
             type: [ParticipantSchema],
             validate: [

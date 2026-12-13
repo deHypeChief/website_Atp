@@ -65,7 +65,7 @@ const publicFixtures = new Elysia()
                 const participants = fixture.participants.map(participant => ({
                     name: nameById.get(String(participant.userId)) || "ATP player",
                     // set by set ("6 4 7") when the sets were recorded
-                    score: participant.sets?.length ? participant.sets.join(" ") : participant.score ?? null,
+                    score: (fixture as any).walkover ? (participant.winner ? "W/O" : null) : participant.sets?.length ? participant.sets.join(" ") : participant.score ?? null,
                     winner: Boolean(participant.winner),
                 }));
 

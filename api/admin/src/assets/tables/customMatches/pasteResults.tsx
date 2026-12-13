@@ -24,7 +24,7 @@ export function PasteResults({ tournamentId }: { tournamentId: string }) {
   })
   const good = (preview?.items || []).filter(i => !i.error && i.players && i.winner)
   const save = useMutation({
-    mutationFn: () => saveResults(tournamentId, preview!.round, good.map(i => ({ players: [i.players![0].id, i.players![1].id], sets: i.sets }))),
+    mutationFn: () => saveResults(tournamentId, preview!.round, good.map(i => ({ players: [i.players![0].id, i.players![1].id], sets: i.sets, ...(i.walkover ? { walkover: i.winner! } : {}) }))),
     onSuccess: r => {
       setMsg({ ok: true, text: r.message }); setPreview(null); setText("")
       qc.invalidateQueries({ queryKey: ["customMatches"] }); qc.invalidateQueries({ queryKey: ["drawAdmin", tournamentId] })
@@ -35,7 +35,7 @@ export function PasteResults({ tournamentId }: { tournamentId: string }) {
   return (
     <div className="mt-6 border-t pt-5">
       <p className="text-sm font-semibold">Enter results</p>
-      <p className="text-xs text-muted-foreground">Paste the scores as they were posted, for example <span className="font-mono">Rilwan Idris 6 4 7</span> with <span className="font-mono">Joseph 3 6 5</span> on the next line. WhatsApp's time and name at the start of each message are ignored. You'll see how each match will be saved before anything changes.</p>
+      <p className="text-xs text-muted-foreground">Paste the scores as they were posted, for example <span className="font-mono">Rilwan Idris 6 4 7</span> with <span className="font-mono">Joseph 3 6 5</span> on the next line. WhatsApp's time and name at the start of each message are ignored. For a walkover, write W/O beside the player who goes through, like <span className="font-mono">Saddam (W/O)</span>, with the other player's name on the line above or below. You'll see how each match will be saved before anything changes.</p>
       <textarea
         value={text}
         onChange={e => { setText(e.target.value); setPreview(null); setMsg(null) }}
@@ -66,15 +66,18 @@ export function PasteResults({ tournamentId }: { tournamentId: string }) {
             <div key={k} className="rounded-md border px-2.5 py-2 text-xs">
               <div className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
                 <span className="font-semibold text-foreground">{preview.round} · Match {it.match}</span>
+                {it.walkover && <span className="rounded bg-amber-500/15 px-1 py-px text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">Walkover</span>}
                 {it.already && <span className="text-amber-700 dark:text-amber-400">Already recorded as {it.already}. Saving replaces it.</span>}
               </div>
               {it.players.map((p, i) => (
                 <div key={p.id} className="flex items-center gap-2 py-0.5">
                   <span className={`min-w-0 flex-1 truncate ${it.winner === p.id ? "font-bold" : ""}`}>
                     {p.name}{it.winner === p.id && <span className="ml-1.5 rounded bg-[#8bd000]/20 px-1 py-px text-[10px] font-bold uppercase text-[#3d6600] dark:text-[#a6e22e]">Winner</span>}
-                    {p.how === "opponent" && <span className="ml-1.5 font-normal text-amber-700 dark:text-amber-400">written “{it.written[i]}”, taken from the draw. Check it's the same player.</span>}
+                    {p.how === "opponent" && <span className="ml-1.5 font-normal text-amber-700 dark:text-amber-400">{it.written[i] ? `written “${it.written[i]}”, taken from the draw. Check it's the same player.` : "their opponent in the draw"}</span>}
                   </span>
-                  <span className="flex gap-1 font-mono">{it.sets[i].map((g, s) => <b key={s} className={`w-5 text-center ${g > it.sets[1 - i][s] ? "" : "font-normal text-muted-foreground"}`}>{g}</b>)}</span>
+                  {it.walkover
+                    ? <span className="text-muted-foreground">{it.winner === p.id ? "goes through" : "did not play"}</span>
+                    : <span className="flex gap-1 font-mono">{it.sets[i].map((g, s) => <b key={s} className={`w-5 text-center ${g > it.sets[1 - i][s] ? "" : "font-normal text-muted-foreground"}`}>{g}</b>)}</span>}
                 </div>
               ))}
             </div>

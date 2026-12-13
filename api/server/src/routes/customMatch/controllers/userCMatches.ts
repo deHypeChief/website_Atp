@@ -71,8 +71,8 @@ const userCMatches = new Elysia()
                     const player = playerById.get(String(participant.userId));
                     return {
                         userId: participant.userId,
-                        score: participant.score ?? null,
-                        sets: participant.sets?.length ? participant.sets : null,
+                        score: (fixture as any).walkover ? (participant.winner ? "W/O" : null) : participant.score ?? null,
+                        sets: (fixture as any).walkover ? null : participant.sets?.length ? participant.sets : null,
                         winner: Boolean(participant.winner),
                         isYou: String(participant.userId) === userId,
                         name: player?.fullName || player?.username || "ATP player",
@@ -83,6 +83,7 @@ const userCMatches = new Elysia()
                 return {
                     matchId: fixture._id.toString(),
                     status: fixture.status,
+                    walkover: Boolean((fixture as any).walkover),
                     matchType: fixture.matchType,
                     // "Quarter-final · ATP December Open" for a tournament match; null for a friendly.
                     competition: (fixture as any).tournament ? `${(fixture as any).round || "Match"} · ${(fixture as any).tournament?.name || "Tournament"}` : null,

@@ -31,6 +31,7 @@ export function buildBracket({ size, slots, matches = [] }) {
         const rec = find(a, b);
         if (rec) {
           game.status = rec.status === "completed" ? "completed" : "scheduled";
+          game.walkover = Boolean(rec.walkover);   // a no-show: no score, the winner goes through
           game.scheduledAt = rec.scheduledAt;
           game.venue = rec.venue;
           const pa = rec.players.find((p) => p.id === a);
