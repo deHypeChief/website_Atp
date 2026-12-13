@@ -306,6 +306,7 @@ async function handleChargeSuccess(data: any, mailConfig: any, generateAtpEmail:
                 renewalDate.setMonth(renewalDate.getMonth() + duration);
                 billing.membership.endDate = renewalDate;
                 billing.membership.gracePeriod = addGracePeriod(renewalDate);
+                billing.membership.remindedDays = [];
 
                 const label = billing.membership.plan === "none" ? "Basic" : capitalize(billing.membership.plan);
                 billName = `${label} Membership (${duration} month${duration > 1 ? 's' : ''})`;
@@ -330,6 +331,7 @@ async function handleChargeSuccess(data: any, mailConfig: any, generateAtpEmail:
                 trainingRenewalDate.setMonth(trainingRenewalDate.getMonth() + duration);
                 billing.training.endDate = trainingRenewalDate;
                 billing.training.gracePeriod = addGracePeriod(trainingRenewalDate);
+                billing.training.remindedDays = [];
 
                 const label = paidPackage?.name
                     ?? (billing.training.plan === "none" ? "Basic" : capitalize(billing.training.plan));

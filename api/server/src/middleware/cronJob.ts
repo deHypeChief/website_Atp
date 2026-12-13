@@ -3,7 +3,8 @@ import Elysia from "elysia";
 import { atpEmail, sendAtpMail } from "./sendMail";
 import { runSubscriptionExpiry } from "../routes/jobs/expiry";
 
-// Every hour: end memberships and training plans whose time is up, and tell the players.
+// Every hour: remind players a week, 3 days and a day before a plan ends; end plans whose
+// time is up, and tell the players.
 // Runs inside the server (it used to call a URL that didn't exist, so nothing ever expired).
 // No card is charged from here: auto-renew needs a saved card, and none is stored yet.
 export const membershipJob = new Elysia({ name: "cron_Membership" })

@@ -1,4 +1,5 @@
-// Ends memberships and training plans whose time is up. Runs every hour (see middleware/cronJob.ts),
+// Reminds players before their membership or training plan ends (a week, 3 days and a day
+// before), and ends plans whose time is up. Runs every hour (see middleware/cronJob.ts),
 // and an admin can run it on demand (POST /jobs/handleSubscribtions).
 import dayjs from "dayjs";
 import Notify from "../notifications/model";
@@ -16,10 +17,65 @@ type Deps = { mail?: Mailer, atpEmail?: (o: { title: string, content: string }) 
 const STALE_AFTER_DAYS = 7;
 // Auto-renew only charges a saved card within this window after the end date.
 const RENEW_WITHIN_DAYS = 3;
+// Reminders before a plan ends: a week, 3 days and a day before.
+export const REMIND_DAYS = [7, 3, 1];
+const DAY_MS = 864e5;
+
+const endsIn = (days: number, end: Date) =>
+    days <= 1 ? `tomorrow (${dayjs(end).format("ddd D MMM")})` : `in ${days} days, on ${dayjs(end).format("ddd D MMM")}`;
+
+/**
+ * Sends the "ends in 7 days / 3 days / tomorrow" reminders for running plans. Each goes once per end
+ * date (renewing moves the end date, so the next period gets its own). When a plan is already inside
+ * a window (say 2 days left when this first runs), only the most urgent reminder is sent.
+ */
+async function sendReminders(deps: { email: (user: any, title: string, body: string) => void }, now: Date) {
+    let sent = 0;
+    const horizon = new Date(now.getTime() + Math.max(...REMIND_DAYS) * DAY_MS);
+    const subs = await Subscription.find({
+        $or: [
+            { "membership.status": "Paid", "membership.endDate": { $gt: now, $lte: horizon } },
+            { "training.status": "Paid", "training.endDate": { $gt: now, $lte: horizon } },
+        ],
+    }).populate("user");
+    for (const sub of subs) {
+        try {
+            const user = sub.user as any;
+            if (!user?._id) continue;
+            let changed = false;
+            for (const kind of ["membership", "training"] as const) {
+                const plan: any = sub[kind];
+                if (plan?.status !== "Paid" || !plan.endDate) continue;
+                const left = (new Date(plan.endDate).getTime() - now.getTime()) / DAY_MS;
+                if (left <= 0) continue;
+                const forThisEnd = plan.remindedFor && new Date(plan.remindedFor).getTime() === new Date(plan.endDate).getTime();
+                const already: number[] = forThisEnd ? [...(plan.remindedDays || [])] : [];
+                const due = REMIND_DAYS.filter(d => left <= d);
+                if (!due.length) continue;
+                const mostUrgent = Math.min(...due);
+                if (!already.includes(mostUrgent)) {
+                    const what = kind === "membership" ? "membership" : "training plan";
+                    const title = mostUrgent <= 1 ? `Your ${what} ends tomorrow` : `Your ${what} ends in ${mostUrgent} days`;
+                    const body = `Your ${what} ends ${endsIn(mostUrgent, plan.endDate)}. Renew from Billing to keep ${kind === "membership" ? "your member benefits" : "training with your coach"}.`;
+                    await Notify.create({ userID: user._id, type: "alert", category: "billing", title, message: body });
+                    deps.email(user, title, `${body.replace("Billing", "Billing on the ATP website")}`);
+                    sent++;
+                }
+                plan.remindedFor = plan.endDate;
+                plan.remindedDays = [...new Set([...already, ...due])];
+                changed = true;
+            }
+            if (changed) await sub.save();
+        } catch (err) {
+            console.error(`Reminder check failed for subscription ${sub._id}:`, err);
+        }
+    }
+    return sent;
+}
 
 export async function runSubscriptionExpiry({ mail, atpEmail, charge }: Deps = {}, now = new Date()) {
     const today = dayjs(now);
-    const result = { membershipsEnded: 0, trainingEnded: 0, renewed: 0, failed: 0 };
+    const result = { membershipsEnded: 0, trainingEnded: 0, renewed: 0, failed: 0, reminders: 0 };
     const due = await Subscription.find({
         $or: [
             { "membership.status": "Paid", "membership.endDate": { $lte: now } },
@@ -90,5 +146,6 @@ export async function runSubscriptionExpiry({ mail, atpEmail, charge }: Deps = {
             console.error(`Expiry check failed for subscription ${sub._id}:`, err);
         }
     }
+    result.reminders = await sendReminders({ email }, now);
     return result;
 }
