@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
-import { getNews, getTour, subscribeNewsletter } from "../libs/api/api.endpoints";
+import { getNews, getReleasedDraws, getTour, subscribeNewsletter } from "../libs/api/api.endpoints";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
 import { AtpButton, PageHero, Reveal, ScoreTape, SectionHeading, SportCard } from "../components/system/system";
 import heroImage from "../assets/brand/hero-pro-player.jpg";
@@ -14,7 +14,7 @@ import clubhousePreview from "../assets/product/clubhouse-preview.jpg";
 import StorePromo from "../components/store-promo/store-promo";
 import "../libs/styles/home-tournament-v5.css";
 import "../libs/styles/home-calm-v5.css";
-import { tourCategory, tourDate, tourFee, tourName, tournamentRegisterPath, upcomingTournaments } from "../libs/tournaments";
+import { tourCategory, tourDate, tourFee, tourName, tournamentAction, upcomingTournaments } from "../libs/tournaments";
 import { MEMBERSHIP_PLANS, DURATION_SUFFIX, FREE_PLAN_INCLUDED, billingCheckoutPath, isSignedIn, membershipPayload, perkIncluded } from "../libs/membership-plans";
 import kit1 from "../assets/slides/kit-1.jpg";
 import kit2 from "../assets/slides/kit-2.jpg";
@@ -103,11 +103,13 @@ const DAY=86400000;
 
 function HomeTournaments({tournaments,copy}){
   const upcoming=upcomingTournaments(tournaments);
+  const {data:releasedDraws=[]}=useQuery({queryKey:["released-draws"],queryFn:getReleasedDraws,staleTime:60000});
   const [next,...later]=upcoming;
+  const nextAction=next?tournamentAction(next,releasedDraws):null;
   const date=tourDate(next);
   const fee=next&&tourFee(next.price);
   const days=date?Math.ceil((date.getTime()-Date.now())/DAY):null;
-  const countdown=days===null?"":days<=0?copy("home.tournaments.today","Today"):days===1?copy("home.tournaments.tomorrow","Tomorrow"):`${days} ${copy("home.tournaments.daysToGo","days to go")}`;
+  const countdown=days===null?"":nextAction?.live?copy("home.tournaments.live","Live now"):days<=0?copy("home.tournaments.today","Today"):days===1?copy("home.tournaments.tomorrow","Tomorrow"):`${days} ${copy("home.tournaments.daysToGo","days to go")}`;
   return <section className="homeTournaments atpShell" id="tournaments">
     <SectionHeading eyebrow={copy("home.tournaments.eyebrow","Competition calendar")} title={copy("home.tournaments.title","Put your game in play.")} text={copy("home.tournaments.text","Club tournaments turn training into match experience—competitive, organised and open to ATP players.")} action={<AtpButton to="/tournaments" variant="ghost">{copy("home.tournaments.cta","All tournaments")}</AtpButton>}/>
     {next?<Reveal className="tourFeature">
@@ -116,7 +118,7 @@ function HomeTournaments({tournaments,copy}){
         {countdown&&<b>{countdown}</b>}
       </div>
       <div className="tourFeatureBody">
-        <small>{copy("home.tournaments.nextLabel","Next tournament")} · {tourCategory(next)}</small>
+        <small>{nextAction?.live?copy("home.tournaments.liveLabel","Happening now"):copy("home.tournaments.nextLabel","Next tournament")} · {tourCategory(next)}</small>
         <h3>{tourName(next)}</h3>
         <dl className="tourFacts">
           <div><dt><Icon icon="solar:calendar-linear"/>{copy("home.tournaments.dateLabel","Date")}</dt><dd>{date?date.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"long",year:"numeric"}):copy("home.tournaments.dateTba","Date to be announced")}</dd></div>
@@ -125,12 +127,12 @@ function HomeTournaments({tournaments,copy}){
           {fee&&<div><dt><Icon icon="solar:ticket-linear"/>{copy("home.tournaments.feeLabel","Entry fee")}</dt><dd>{fee}</dd></div>}
         </dl>
         <div className="tourFeatureActions">
-          <AtpButton to={tournamentRegisterPath(next)} variant="navy">{copy("home.tournaments.register","Register now")}</AtpButton>
+          <AtpButton to={nextAction.to} variant="navy">{nextAction.label==="View draw"?copy("home.tournaments.viewDraw","View the draw"):copy("home.tournaments.register","Register now")}</AtpButton>
           <AtpButton to="/tournaments" variant="ghost" icon="solar:arrow-right-linear">{copy("home.tournaments.details","Tournament details")}</AtpButton>
         </div>
       </div>
     </Reveal>:<div className="atpEmpty">{copy("home.tournaments.empty","The next tournament draw is being prepared.")}</div>}
-    {later.length>0&&<div className="tournamentRows">{later.slice(0,3).map((item,index)=>{const d=tourDate(item);return <Reveal key={item._id||index}><Link className="tournamentRow" to={tournamentRegisterPath(item)}><span>{String(index+2).padStart(2,"0")}</span><div><small>{tourCategory(item)}{item.location?` · ${item.location}`:""}</small><h3>{tourName(item)}</h3></div><time>{d?d.toLocaleDateString(undefined,{month:"short",day:"numeric"}):copy("home.tournaments.dateTbaShort","Date TBA")}</time><Icon icon="solar:arrow-right-up-linear"/></Link></Reveal>})}</div>}
+    {later.length>0&&<div className="tournamentRows">{later.slice(0,3).map((item,index)=>{const d=tourDate(item);return <Reveal key={item._id||index}><Link className="tournamentRow" to={tournamentAction(item,releasedDraws).to}><span>{String(index+2).padStart(2,"0")}</span><div><small>{tourCategory(item)}{item.location?` · ${item.location}`:""}</small><h3>{tourName(item)}</h3></div><time>{d?d.toLocaleDateString(undefined,{month:"short",day:"numeric"}):copy("home.tournaments.dateTbaShort","Date TBA")}</time><Icon icon="solar:arrow-right-up-linear"/></Link></Reveal>})}</div>}
   </section>;
 }
 

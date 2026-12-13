@@ -67,3 +67,8 @@
 /* champion card of a closed tournament: its footer links to the draw */
 .championDrawLink{display:flex;align-items:center;justify-content:space-between;width:100%;color:inherit;text-decoration:none}.championDrawLink:hover span{color:#fff}
 .championPair figcaption span{max-width:62%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a tournament that's being played: "Live now" in the calendar */
+.eventList article.isLive small{display:inline-flex;align-items:center;gap:7px;color:#3d6600}
+.liveDot{width:7px;height:7px;border-radius:50%;background:#8bd000;box-shadow:0 0 0 0 rgba(139,208,0,.6);animation:liveDotPulse 1.6s ease-out infinite}
+@keyframes liveDotPulse{to{box-shadow:0 0 0 7px rgba(139,208,0,0)}}
+@media (prefers-reduced-motion:reduce){.liveDot{animation:none}}
