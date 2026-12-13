@@ -16,13 +16,17 @@ export function PasteResults({ tournamentId }: { tournamentId: string }) {
   const [round, setRound] = useState<string>("")
   const [preview, setPreview] = useState<ResultPreview | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null)
+  // Walkovers the admin swapped in the preview (W/O written beside the wrong player).
+  const [swapped, setSwapped] = useState<Set<number>>(new Set())
+  const winnerOf = (it: ResultPreview["items"][number], k: number) =>
+    it.walkover && swapped.has(k) ? it.players!.find(p => p.id !== it.winner)!.id : it.winner
 
   const read = useMutation({
     mutationFn: (r?: string) => previewResults(tournamentId, text, r || undefined),
-    onSuccess: p => { setPreview(p); setRound(p.round); setMsg(null) },
+    onSuccess: p => { setPreview(p); setRound(p.round); setMsg(null); setSwapped(new Set()) },
     onError: e => { setPreview(null); setMsg({ ok: false, text: errorText(e) }) },
   })
-  const good = (preview?.items || []).filter(i => !i.error && i.players && i.winner)
+  const good = (preview?.items || []).map((it, k) => ({ ...it, winner: it.players ? winnerOf(it, k) : it.winner })).filter(i => !i.error && i.players && i.winner)
   const save = useMutation({
     mutationFn: () => saveResults(tournamentId, preview!.round, good.map(i => ({ players: [i.players![0].id, i.players![1].id], sets: i.sets, ...(i.walkover ? { walkover: i.winner! } : {}) }))),
     onSuccess: r => {
@@ -35,7 +39,7 @@ export function PasteResults({ tournamentId }: { tournamentId: string }) {
   return (
     <div className="mt-6 border-t pt-5">
       <p className="text-sm font-semibold">Enter results</p>
-      <p className="text-xs text-muted-foreground">Paste the scores as they were posted, for example <span className="font-mono">Rilwan Idris 6 4 7</span> with <span className="font-mono">Joseph 3 6 5</span> on the next line. WhatsApp's time and name at the start of each message are ignored. For a walkover, write W/O beside the player who goes through, like <span className="font-mono">Saddam (W/O)</span>, with the other player's name on the line above or below. You'll see how each match will be saved before anything changes.</p>
+      <p className="text-xs text-muted-foreground">Paste the scores as they were posted, for example <span className="font-mono">Rilwan Idris 6 4 7</span> with <span className="font-mono">Joseph 3 6 5</span> on the next line. WhatsApp's time and name at the start of each message are ignored. For a walkover, write W/O beside the player who didn't turn up, like <span className="font-mono">Saddam (W/O)</span>, with the other player's name on the line above or below. You'll see how each match will be saved before anything changes.</p>
       <textarea
         value={text}
         onChange={e => { setText(e.target.value); setPreview(null); setMsg(null) }}
@@ -67,16 +71,22 @@ export function PasteResults({ tournamentId }: { tournamentId: string }) {
               <div className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
                 <span className="font-semibold text-foreground">{preview.round} · Match {it.match}</span>
                 {it.walkover && <span className="rounded bg-amber-500/15 px-1 py-px text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300">Walkover</span>}
+                {it.walkover && (
+                  <button type="button" className="ml-auto rounded border px-1.5 py-px text-[11px] text-foreground hover:bg-muted"
+                    onClick={() => setSwapped(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })}>
+                    Swap who goes through
+                  </button>
+                )}
                 {it.already && <span className="text-amber-700 dark:text-amber-400">Already recorded as {it.already}. Saving replaces it.</span>}
               </div>
               {it.players.map((p, i) => (
                 <div key={p.id} className="flex items-center gap-2 py-0.5">
-                  <span className={`min-w-0 flex-1 truncate ${it.winner === p.id ? "font-bold" : ""}`}>
-                    {p.name}{it.winner === p.id && <span className="ml-1.5 rounded bg-[#8bd000]/20 px-1 py-px text-[10px] font-bold uppercase text-[#3d6600] dark:text-[#a6e22e]">Winner</span>}
+                  <span className={`min-w-0 flex-1 truncate ${winnerOf(it, k) === p.id ? "font-bold" : ""}`}>
+                    {p.name}{winnerOf(it, k) === p.id && <span className="ml-1.5 rounded bg-[#8bd000]/20 px-1 py-px text-[10px] font-bold uppercase text-[#3d6600] dark:text-[#a6e22e]">Winner</span>}
                     {p.how === "opponent" && <span className="ml-1.5 font-normal text-amber-700 dark:text-amber-400">{it.written[i] ? `written “${it.written[i]}”, taken from the draw. Check it's the same player.` : "their opponent in the draw"}</span>}
                   </span>
                   {it.walkover
-                    ? <span className="text-muted-foreground">{it.winner === p.id ? "goes through" : "did not play"}</span>
+                    ? <span className="text-muted-foreground">{winnerOf(it, k) === p.id ? "goes through" : "did not turn up"}</span>
                     : <span className="flex gap-1 font-mono">{it.sets[i].map((g, s) => <b key={s} className={`w-5 text-center ${g > it.sets[1 - i][s] ? "" : "font-normal text-muted-foreground"}`}>{g}</b>)}</span>}
                 </div>
               ))}

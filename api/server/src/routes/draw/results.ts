@@ -4,11 +4,13 @@
 //   Rilwan Idris   6    4     7
 //   Joseph         3    6     5
 //
-// A walkover is written with W/O beside the player who goes through, the other player's name on
-// its own line (or left out):
+// A walkover is written the way the group posts it: W/O beside the player who didn't turn up,
+// the other player's name on its own line (or left out). Here Michael goes through:
 //
 //   Michael
 //   Saddam (W/O)
+//
+// The admin can swap it in the preview if someone wrote it the other way round.
 //
 // Each pair of lines is one match. Names are matched to the draw the way people write them
 // ("Joseph", "Ash", "Chukwudera"), and the draw itself settles the rest: once one player of a
@@ -186,7 +188,7 @@ const drawResults = new Elysia({ prefix: "/draws/admin" })
             if (options[1] && options[1].total >= best.total - 0.01) return { ...base, error: `“${x.written}” v “${y.written}” could be more than one ${round} match. Check the names.` };
             taken.add(best.g.no);
             const wo = x.wo && y.wo ? "both" : x.wo ? 0 : y.wo ? 1 : null;
-            const result = wo === "both" ? { error: "Both lines say W/O. Only the player who goes through gets W/O" } : wo !== null ? { won: [0, 0] as [number, number], first: wo === 0 } : winnerOf(x.sets, y.sets);
+            const result = wo === "both" ? { error: "Both lines say W/O. Put W/O only beside the player who didn't turn up" } : wo !== null ? { won: [0, 0] as [number, number], first: wo === 1 } : winnerOf(x.sets, y.sets);
             const players = best.order.map((id, i) => ({
                 id, name: people.get(id)!.name,
                 // "name": recognised from what was written; "opponent": taken from the draw, as the other player's opponent.
