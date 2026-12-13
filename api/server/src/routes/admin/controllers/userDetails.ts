@@ -11,6 +11,9 @@ import Match from "../../match/model";
 import StoreOrder from "../../store/order.model";
 import { parseNaira, referenceStream } from "./analytics";
 import { planState } from "../../../lib/planState";
+import ResetToken from "../../user/resetToken.model";
+import Notify from "../../notifications/model";
+import { atpEmail, sendAtpMail } from "../../../middleware/sendMail";
 
 // The playing levels players pick from at sign-up (values kept exactly as stored).
 export const PLAYING_LEVELS = ["kids amatuer", "kids mid-level", "kids professional", "adult amatuer", "adult mid-level", "adult professional"];
@@ -47,6 +50,32 @@ const userDetails = new Elysia()
             return { message: "User not found" };
         }
         return { message: "Playing level updated", level: user.level };
+    })
+    // Change a player's email (a typo at sign-up, a new address). Saved in lower case, the way the
+    // sign-in page sends it. Both addresses are told, so a wrong change doesn't go unnoticed.
+    .patch("/users/:id/email", async ({ params, body, set }) => {
+        const email = String((body as any)?.email || "").trim().toLowerCase();
+        if (!mongoose.isValidObjectId(params.id)) { set.status = 400; return { message: "Invalid user id" }; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) { set.status = 400; return { message: "That email address doesn't look right" }; }
+        const user: any = await User.findById(params.id).select("email fullName");
+        if (!user) { set.status = 404; return { message: "User not found" }; }
+        const before = String(user.email || "");
+        if (before.toLowerCase() === email) {
+            if (before !== email) { user.email = email; await user.save(); }
+            return { message: "That's already this player's email", email };
+        }
+        const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const taken = await User.findOne({ _id: { $ne: user._id }, email: { $regex: `^${escaped}$`, $options: "i" } }).select("_id").lean();
+        if (taken) { set.status = 409; return { message: "Another account already uses this email" }; }
+        user.email = email;
+        await user.save();
+        // A reset code sent to the old address shouldn't work any more.
+        await ResetToken.deleteMany({ userId: user._id });
+        await Notify.create({ userID: user._id, type: "info", category: "general", title: "Your email was updated", message: `The ATP team changed your account email to ${email}. Sign in with this email from now on.` });
+        const name = user.fullName || "there";
+        sendAtpMail(email, "Your ATP account email was updated", atpEmail({ title: "Email updated", content: `<p>Hi ${name},</p><p>The ATP team has set this address, <b>${email}</b>, as the email for your ATP account. Use it to sign in from now on; your password hasn't changed.</p>` }));
+        if (before) sendAtpMail(before, "Your ATP account email was changed", atpEmail({ title: "Email changed", content: `<p>Hi ${name},</p><p>The ATP team changed the email on your ATP account from this address to <b>${email}</b>. If you didn't ask for this, contact the ATP team.</p>` }));
+        return { message: "Email updated. The player has been told at both addresses.", email };
     })
     .get("/users/:id/overview", async ({ params, set }) => {
         if (!mongoose.isValidObjectId(params.id)) {
