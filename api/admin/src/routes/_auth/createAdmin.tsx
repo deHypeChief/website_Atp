@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Header3, Paragraph } from '@/components/typography'
 import { Fingerprint } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
@@ -161,10 +162,10 @@ function CreateAdmin() {
                   <FormItem>
                     <FormLabel>AdminPin</FormLabel>
                     <FormControl>
-                      <Input
+                      <PasswordInput
                         placeholder="Enter your pin"
+                        autoComplete="new-password"
                         {...field}
-                        type="password"
                       />
                     </FormControl>
                     <FormMessage />
