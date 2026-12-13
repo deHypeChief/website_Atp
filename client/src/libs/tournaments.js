@@ -26,11 +26,11 @@ export const tournamentRegisterPath = (item) => {
 
 /**
  * Live: its day has come and the admin hasn't closed it yet. Tournaments can run over more than one
- * day, so it stays live until it's closed (within a few days, so a forgotten one doesn't linger).
+ * day, so it stays live, and listed, until the admin closes it.
  */
 export const tourLive = (item) => {
   const d = tourDate(item);
-  return Boolean(d && !item?.closedAt && d.getTime() <= Date.now() && d.getTime() >= Date.now() - 4 * DAY);
+  return Boolean(d && !item?.closedAt && d.getTime() <= Date.now());
 };
 
 /** Upcoming and live tournaments, soonest first. A tournament stays listed through its own day, and while it's live. */
