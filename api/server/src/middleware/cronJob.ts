@@ -1,26 +1,24 @@
-import {cron, Patterns } from "@elysiajs/cron";
+import { cron, Patterns } from "@elysiajs/cron";
 import Elysia from "elysia";
-import axios from "axios"; // Use axios or any HTTP client to call the endpoint
-import { sendMail } from "./sendMail";
+import { atpEmail, sendAtpMail } from "./sendMail";
+import { runSubscriptionExpiry } from "../routes/jobs/expiry";
 
-export const membershipJob = new Elysia({
-    name: "cron_Membership"
-})
+// Every hour: remind players a week, 3 days and a day before a plan ends; end plans whose
+// time is up, and tell the players.
+// Runs inside the server (it used to call a URL that didn't exist, so nothing ever expired).
+// No card is charged from here: auto-renew needs a saved card, and none is stored yet.
+export const membershipJob = new Elysia({ name: "cron_Membership" })
     .use(
         cron({
-            name: 'membershipCleanup',
-            pattern: Patterns.EVERY_DAY_AT_MIDNIGHT, // Runs daily at midnight; adjust as necessary
+            name: "membershipCleanup",
+            pattern: Patterns.EVERY_HOUR,
             async run() {
-                console.log('Running membership cleanup job...');
                 try {
-                    // Call the existing endpoint to remove expired memberships
-                    const response = await axios.post(`${process.env.ACTIVE_API_ORIGIN}/jobs/removeExpiredMemberships`);
-                    
-                    console.log('Membership Cleanup')
-                    console.log(response.data.message);
+                    const r = await runSubscriptionExpiry({ mail: sendAtpMail, atpEmail });
+                    if (r.membershipsEnded || r.trainingEnded || r.renewed || r.failed) console.log("Plan expiry:", JSON.stringify(r));
                 } catch (err) {
-                    console.error("Error while calling the removeExpiredMemberships endpoint:", err);
+                    console.error("Plan expiry check failed:", err);
                 }
-            }
+            },
         })
     );

@@ -218,6 +218,13 @@ function parseReference(reference: string) {
 }
 
 
+/** When a newly paid period starts: at the current end date if the plan is still running, otherwise now. */
+export function startOfNextPeriod(plan: { status?: string, endDate?: Date | null }): Date {
+    const now = new Date();
+    const end = plan?.endDate ? new Date(plan.endDate) : null;
+    return plan?.status === "Paid" && end && end.getTime() > now.getTime() ? new Date(end) : now;
+}
+
 function addGracePeriod(date: Date, days: number = 7): Date {
     const result = new Date(date);
     result.setDate(result.getDate() + days);
@@ -287,16 +294,19 @@ async function handleChargeSuccess(data: any, mailConfig: any, generateAtpEmail:
 
         switch (paymentType.toLowerCase()) {
             case 'membership': {
+                const before = { status: billing.membership.status, endDate: billing.membership.endDate };
                 billing.membership.status = 'Paid';
                 const allowedPlans = ["monthly", "quarterly", "yearly", "none"] as const;
                 billing.membership.plan = allowedPlans.includes(normalizedPlanType as any)
                     ? normalizedPlanType as typeof allowedPlans[number]
                     : "none";
 
-                const renewalDate = new Date();
+                // Renewing before the plan ends adds to it: the new period starts at the current end date.
+                const renewalDate = startOfNextPeriod(before);
                 renewalDate.setMonth(renewalDate.getMonth() + duration);
                 billing.membership.endDate = renewalDate;
                 billing.membership.gracePeriod = addGracePeriod(renewalDate);
+                billing.membership.remindedDays = [];
 
                 const label = billing.membership.plan === "none" ? "Basic" : capitalize(billing.membership.plan);
                 billName = `${label} Membership (${duration} month${duration > 1 ? 's' : ''})`;
@@ -306,6 +316,7 @@ async function handleChargeSuccess(data: any, mailConfig: any, generateAtpEmail:
             }
 
             case 'training': {
+                const before = { plan: billing.training.plan, status: billing.training.status, endDate: billing.training.endDate };
                 billing.training.status = 'Paid';
 
                 // Packages are admin managed, so the slug from the reference is checked
@@ -314,10 +325,13 @@ async function handleChargeSuccess(data: any, mailConfig: any, generateAtpEmail:
                 const paidPackage = await TrainingPackage.findOne({ slug: normalizedPlanType }).lean();
                 billing.training.plan = paidPackage ? paidPackage.slug : normalizedPlanType || "none";
 
-                const trainingRenewalDate = new Date();
+                // Renewing before the plan ends adds to it (same package); a new package starts today.
+                const sameTraining = before.plan === billing.training.plan;
+                const trainingRenewalDate = sameTraining ? startOfNextPeriod(before) : new Date();
                 trainingRenewalDate.setMonth(trainingRenewalDate.getMonth() + duration);
                 billing.training.endDate = trainingRenewalDate;
                 billing.training.gracePeriod = addGracePeriod(trainingRenewalDate);
+                billing.training.remindedDays = [];
 
                 const label = paidPackage?.name
                     ?? (billing.training.plan === "none" ? "Basic" : capitalize(billing.training.plan));
