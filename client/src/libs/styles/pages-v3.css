@@ -77,3 +77,20 @@
 .recoveryPassword button{position:absolute;top:0;right:0;width:52px;height:52px;border:0;background:none;color:var(--atp-muted);display:grid;place-items:center;font-size:1.25rem;cursor:pointer}.recoveryPassword button:hover{color:var(--atp-navy)}
 .recoveryV3 input.recoveryCode{font-size:1.4rem;letter-spacing:.5em;font-variant-numeric:tabular-nums;text-transform:none}
 .recoveryHint{font-size:.78rem;color:var(--atp-muted);text-transform:none;font-weight:500;letter-spacing:0;margin:0}.recoveryHint a,.recoveryLink{color:var(--atp-blue);font-weight:800;background:none;border:0;padding:0;cursor:pointer;font-size:inherit;text-decoration:underline}
+/* Coach profile: the coach's own details, from the admin */
+.coachFacts{display:flex;flex-wrap:wrap;gap:8px 16px;margin:18px 0 0;padding:0;list-style:none}
+.coachFacts li{display:flex;align-items:center;gap:7px;color:#d3dee6;font-size:.82rem}
+.coachFacts svg{color:var(--atp-lime);font-size:1.1rem}
+.coachDetailsHead{margin-bottom:28px}
+.coachDetailsHead small{color:var(--atp-blue);font:900 .65rem var(--atp-body);letter-spacing:.17em}
+.coachDetailsHead h2{font:900 clamp(2.4rem,5vw,4.6rem)/.96 var(--atp-display);text-transform:uppercase;margin-top:12px}
+.coachDetailsGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.coachDetailCard{padding:24px;background:#fff;border:1px solid var(--atp-line);border-top:4px solid var(--atp-lime)}
+.coachDetailCard header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.coachDetailCard header svg{font-size:1.5rem;color:var(--atp-blue)}
+.coachDetailCard h3{font:900 1.5rem/1 var(--atp-display);text-transform:uppercase}
+.coachDetailCard ul{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.coachDetailCard li{display:flex;align-items:flex-start;gap:8px;color:var(--atp-navy);font-size:.88rem;line-height:1.4}
+.coachDetailCard li svg{flex:none;margin-top:1px;color:#4d8a00}
+@media(max-width:600px){.coachDetailsHead h2{font-size:clamp(2.2rem,10.4vw,2.7rem)}.coachDetailCard{padding:20px 18px}}
+.coachProfileHero .atpReveal>p:first-child{text-transform:uppercase}

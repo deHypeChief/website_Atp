@@ -51,6 +51,8 @@ async function seedOnce() {
     await seeding;
 }
 
+import { maxMonthsFor } from "../../../lib/trainingPrice";
+
 /** Tiers shortest-first, so `plans[0]` stays the monthly price every caller already assumes. */
 const orderTiers = (plans: ITrainingTier[] = []) => [...plans].sort((a, b) => a.months - b.months);
 
@@ -69,6 +71,8 @@ const publicPackage = (item: any) => ({
     priceInfo: item.priceInfo,
     image: item.image,
     plans: orderTiers(item.plans).map(({ months, price, dollarPrice }) => ({ months, price, dollarPrice })),
+    // Players choose any length from 1 month up to this; see lib/trainingPrice.
+    maxMonths: maxMonthsFor(item),
 });
 
 async function listPackages({ includeInactive = false } = {}) {

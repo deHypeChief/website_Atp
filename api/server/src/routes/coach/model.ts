@@ -2,7 +2,20 @@ import mongoose, { Document, Schema } from "mongoose";
 
 // Interface for the coach document
 interface ICoach extends Document {
+    /** Plan tier: which training packages may offer this coach (kids / regular / standard / premium). */
     level: string;
+    title: string;
+    phone: string;
+    experienceYears: number;
+    playerLevels: string[];
+    ageGroups: string[];
+    specialties: string[];
+    certifications: string[];
+    venues: string[];
+    availability: string;
+    /** Hidden coaches stay in the admin and keep their players, but the website doesn't list or offer them. */
+    active: boolean;
+    order: number;
     coachName: string;
     email: string;
     bioInfo: string;
@@ -41,6 +54,18 @@ const coachSchema = new mongoose.Schema<ICoach>({
         type: Number,
         default: 0,
     },
+    // Profile details the admin edits; the website shows them on the coach's card and profile.
+    title: { type: String, default: "", trim: true },
+    phone: { type: String, default: "", trim: true },          // private: admin only
+    experienceYears: { type: Number, default: 0, min: 0 },
+    playerLevels: { type: [String], default: [] },
+    ageGroups: { type: [String], default: [] },
+    specialties: { type: [String], default: [] },
+    certifications: { type: [String], default: [] },
+    venues: { type: [String], default: [] },
+    availability: { type: String, default: "", trim: true },
+    active: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
     comment: [
         {
             userID: {

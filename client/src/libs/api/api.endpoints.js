@@ -124,6 +124,10 @@ export const getPlans = async () => {
         filterPrams: item.coachLevels || [],
         // When set, the coach step shows only these coaches and ignores the level filter.
         coachIds: (item.coachIds || []).map(String),
+        // The bundle prices and the longest length a player can choose (see libs/trainingPrice).
+        tiers: tiers.map((tier) => ({ months: tier.months, price: tier.price, dollarPrice: tier.dollarPrice || 0 })),
+        maxMonths: Math.max(1, Number(item.maxMonths) || 12),
+        memberDiscount: Number(item.discount) || 0,
         billingPlans: tiers.map((tier) => ({
           _id: `${item.slug}-${tier.months}`,
           interval: tier.months,

@@ -32,6 +32,8 @@ function readPackageBody(body: any) {
         priceInfo: String(body?.priceInfo ?? "").trim(),
         image: String(body?.image ?? "").trim(),
         order: Number(body?.order) || 0,
+        // Players choose any length from 1 month up to this.
+        maxMonths: Math.min(24, Math.max(1, Math.round(Number(body?.maxMonths)) || 12)),
         active: body?.active === undefined ? true : Boolean(body?.active),
         plans: plans
             .map((plan: any, index: number) => ({

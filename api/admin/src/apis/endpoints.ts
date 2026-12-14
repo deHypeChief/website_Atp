@@ -51,15 +51,13 @@ export async function verifyToken(payload: {
 
 
 export async function getCoaches() {
-	try {
-		const response = await api.get(`/coach/getCoaches/all`);
-		console.log(response.data)
-		return response.data.coaches.reverse();
-	} catch (error) {
-		//console.error("Error getting coach:", error);
-		throw error;
-	}
+	// Every coach with private details and hidden ones too (the website's list leaves those out).
+	const response = await api.get(`/coach/admin/all`);
+	return response.data.coaches;
 }
+/** Adds a coach (no id) or saves changes to one. */
+export const saveCoach = async (id: string | undefined, payload: Record<string, unknown>) =>
+	(id ? await api.put(`/coach/admin/${id}`, payload) : await api.post(`/coach/admin`, payload)).data as { message: string, coach: unknown }
 
 
 export async function getLeaders() {

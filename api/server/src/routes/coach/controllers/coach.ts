@@ -1,7 +1,9 @@
 import Elysia from "elysia";
+import mongoose from "mongoose";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
 import Coach from "../model";
 import User from "../../user/model";
+import { readCoachBody } from "../fields";
 
 const createCoach = new Elysia()
     .use(isAdmin_Authenticated)
@@ -107,6 +109,27 @@ const createCoach = new Elysia()
                 message: "Error creating coach"
             };
         }
+    })
+    // The admin's coach list: every coach, hidden ones included, with their private contact details.
+    .get("/admin/all", async () => ({ coaches: await Coach.find().sort({ order: 1, coachName: 1 }).lean() }))
+    .post("/admin", async ({ set, body }) => {
+        const read = readCoachBody(body);
+        if ("error" in read) { set.status = 400; return { message: read.error }; }
+        if (await Coach.exists({ email: read.fields.email })) { set.status = 409; return { message: "Another coach already uses this email." }; }
+        const coach = await Coach.create(read.fields);
+        set.status = 201;
+        return { message: `${coach.coachName} has been added.`, coach };
+    })
+    .put("/admin/:id", async ({ set, body, params: { id } }) => {
+        if (!mongoose.isValidObjectId(id)) { set.status = 400; return { message: "Invalid coach" }; }
+        const read = readCoachBody(body, { partial: true });
+        if ("error" in read) { set.status = 400; return { message: read.error }; }
+        if (read.fields.email && await Coach.exists({ email: read.fields.email, _id: { $ne: id } })) {
+            set.status = 409; return { message: "Another coach already uses this email." };
+        }
+        const coach = await Coach.findByIdAndUpdate(id, { $set: read.fields }, { new: true, runValidators: true });
+        if (!coach) { set.status = 404; return { message: "Coach not found" }; }
+        return { message: `${coach.coachName}'s profile is saved.`, coach };
     })
     .get("/assignCoach", async ({ }) => {
         try {
