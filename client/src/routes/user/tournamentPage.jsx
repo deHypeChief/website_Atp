@@ -176,7 +176,7 @@ export default function Tournaments() {
       {tours.isLoading ? (
         <PlayerLoading text="Preparing the tournament list…" />
       ) : !items.length ? (
-        <PlayerEmpty icon="solar:cup-star-linear" title="The next draw is coming." text="New ATP tournaments will appear here when registration opens." />
+        <PlayerEmpty icon="solar:cup-star-linear" title="No tournament right now." text="There's no tournament underway or coming up. New ones will appear here as soon as registration opens." />
       ) : (
         <section className="dashTournamentGrid">
           {items.map((event) => {

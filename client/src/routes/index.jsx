@@ -131,7 +131,7 @@ function HomeTournaments({tournaments,copy}){
           <AtpButton to="/tournaments" variant="ghost" icon="solar:arrow-right-linear">{copy("home.tournaments.details","Tournament details")}</AtpButton>
         </div>
       </div>
-    </Reveal>:<div className="atpEmpty">{copy("home.tournaments.empty","The next tournament draw is being prepared.")}</div>}
+    </Reveal>:<div className="atpEmpty">{copy("home.tournaments.empty","There's no tournament underway or coming up right now. New tournaments will appear here as soon as they're announced.")}</div>}
     {later.length>0&&<div className="tournamentRows">{later.slice(0,3).map((item,index)=>{const d=tourDate(item);return <Reveal key={item._id||index}><Link className="tournamentRow" to={tournamentAction(item,releasedDraws).to}><span>{String(index+2).padStart(2,"0")}</span><div><small>{tourCategory(item)}{item.location?` · ${item.location}`:""}</small><h3>{tourName(item)}</h3></div><time>{d?d.toLocaleDateString(undefined,{month:"short",day:"numeric"}):copy("home.tournaments.dateTbaShort","Date TBA")}</time><Icon icon="solar:arrow-right-up-linear"/></Link></Reveal>})}</div>}
   </section>;
 }

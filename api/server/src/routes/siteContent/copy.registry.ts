@@ -74,7 +74,7 @@ export const COPY_GROUPS: CopyGroup[] = [
             { key: "home.tournaments.title", label: "Tournaments title", type: "heading", default: "Put your game in play." },
             { key: "home.tournaments.text", label: "Tournaments text", type: "text", default: "Club tournaments turn training into match experience—competitive, organised and open to ATP players." },
             { key: "home.tournaments.cta", label: "Tournaments button", type: "heading", default: "All tournaments" },
-            { key: "home.tournaments.empty", label: "Tournaments empty state", type: "text", default: "The next tournament draw is being prepared." },
+            { key: "home.tournaments.empty", label: "Tournaments empty state", type: "text", default: "There's no tournament underway or coming up right now. New tournaments will appear here as soon as they're announced." },
 
             { key: "home.membership.eyebrow", label: "Membership eyebrow", type: "heading", default: "Membership" },
             { key: "home.membership.title", label: "Membership title", type: "heading", default: "Choose how you play." },
@@ -188,6 +188,7 @@ export const COPY_GROUPS: CopyGroup[] = [
             { key: "tournaments.calendar.eyebrow", label: "Calendar eyebrow", type: "heading", default: "Competition calendar" },
             { key: "tournaments.calendar.title", label: "Calendar title", type: "heading", default: "Your next match starts here." },
             { key: "tournaments.calendar.text", label: "Calendar text", type: "text", default: "Choose an event that fits your level. ATP members can register from their player dashboard." },
+            { key: "tournaments.calendar.empty", label: "No tournaments message", type: "text", default: "There's no tournament underway or coming up right now. New tournaments will appear here as soon as they're announced." },
             { key: "tournaments.archive.eyebrow", label: "Archive eyebrow", type: "heading", default: "Championship archive" },
             { key: "tournaments.archive.title", label: "Archive title", type: "heading", default: "Earned on court." },
             { key: "tournaments.archive.text", label: "Archive text", type: "text", default: "Every draw leaves a record. Meet the champions and finalists who raised the standard." },
