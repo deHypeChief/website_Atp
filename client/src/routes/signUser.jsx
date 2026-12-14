@@ -17,6 +17,17 @@ function AuthShell({ mode, children }) {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const USERNAME = /^[a-z0-9._]{3,30}$/;
 
+/** A password box with an eye button to show or hide what's typed (same as the reset page). */
+function PasswordInput({ name, value, onChange, autoComplete, placeholder }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <span className="recoveryPassword">
+      <input type={visible ? "text" : "password"} name={name} value={value} onChange={onChange} autoComplete={autoComplete} placeholder={placeholder} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      <button type="button" onClick={(e) => { e.preventDefault(); setVisible((v) => !v); }} aria-label={visible ? "Hide password" : "Show password"} aria-pressed={visible}><Icon icon={visible ? "solar:eye-closed-linear" : "solar:eye-linear"} /></button>
+    </span>
+  );
+}
+
 function Field({ label, error, children }) {
   return <label className={error ? "hasError" : undefined}>{label}{children}{error && <small className="fieldError" role="alert">{error}</small>}</label>;
 }
@@ -53,7 +64,7 @@ export function Login() {
     login.mutate(payload);
   };
 
-  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit} noValidate>{new URLSearchParams(location.search).get("reset") && <p className="formMessage success" role="status">Your password has been changed. Sign in with your new password.</p>}<Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field><Field label="Password" error={errors.password}><input name="password" type="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field><Link className="authForgot" to="/forgot-password">Forgot password?</Link>{error && <p className="formMessage error" role="alert">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span><span>ATP coach? <Link to="/coach/login">Coach sign in</Link></span></div></AuthShell>;
+  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit} noValidate>{new URLSearchParams(location.search).get("reset") && <p className="formMessage success" role="status">Your password has been changed. Sign in with your new password.</p>}<Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field><Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field><Link className="authForgot" to="/forgot-password">Forgot password?</Link>{error && <p className="formMessage error" role="alert">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span><span>ATP coach? <Link to="/coach/login">Coach sign in</Link></span></div></AuthShell>;
 }
 
 function checkSignUp(p) {
@@ -118,7 +129,7 @@ export function SignUp() {
     <Field label="Username" error={errors.username}><input name="username" autoComplete="username" {...noFix} value={payload.username} onChange={change} placeholder="e.g. ada_obi" /></Field>
     <Field label="Email" error={errors.email}><input type="email" name="email" inputMode="email" autoComplete="email" {...noFix} value={payload.email} onChange={change} /></Field>
     <Field label="Phone" error={errors.phoneNumber}><input type="tel" name="phoneNumber" inputMode="tel" autoComplete="tel" value={payload.phoneNumber} onChange={change} /></Field>
-    <Field label="Password" error={errors.password}><input type="password" name="password" autoComplete="new-password" value={payload.password} onChange={change} placeholder="At least 6 characters" /></Field>
+    <Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="new-password" value={payload.password} onChange={change} placeholder="At least 6 characters" /></Field>
     <Field label="Date of birth" error={errors.dob}><input type="date" name="dob" max={new Date().toISOString().slice(0, 10)} value={payload.dob} onChange={change} /></Field>
     <Field label="Role" error={errors.role}><select name="role" value={payload.role} onChange={change}><option value="">Select role</option><option value="student">Player</option><option value="coach">Coach</option></select></Field>
     <Field label="Playing level" error={errors.level}><select name="level" value={payload.level} onChange={change}><option value="">Select level</option><option value="kids amatuer">Junior foundation</option><option value="kids mid-level">Junior developing</option><option value="kids professional">Junior performance</option><option value="adult amatuer">Adult foundation</option><option value="adult mid-level">Adult developing</option><option value="adult professional">Adult performance</option></select></Field>
