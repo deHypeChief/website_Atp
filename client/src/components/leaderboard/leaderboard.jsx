@@ -82,6 +82,8 @@ function Row({ row, isYou, separated }) {
           <small>{row.medals.gold + row.medals.silver + row.medals.bronze > 0
             ? `${row.medals.gold}G · ${row.medals.silver}S · ${row.medals.bronze}B`
             : row.player?.level || "ATP player"}</small>
+          {/* Phones show only rank, player and points; the record moves under the name. */}
+          <small className="ledRecord">{row.wins}W · {row.losses}L · {row.gameDifference > 0 ? `+${row.gameDifference}` : row.gameDifference ?? 0} games</small>
         </span>
       </span>
     </th>
