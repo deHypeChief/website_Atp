@@ -1,0 +1,25 @@
+.skillBars{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.skillBars li{display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr) 4.2rem;align-items:center;gap:12px}
+.skillName{font-size:.78rem;font-weight:700;color:var(--atp-navy)}
+.skillTrack{position:relative;height:10px;border-radius:99px;background:var(--atp-mist)}
+.skillTrack i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--atp-blue)}
+.skillTrack b{position:absolute;top:-4px;width:2px;height:18px;background:var(--atp-navy);border-radius:2px;box-shadow:0 0 0 2px #fff}
+.skillValue{font:900 1rem/1 var(--atp-body);color:var(--atp-navy);white-space:nowrap}
+.skillValue small{font-size:.66rem;color:var(--atp-muted);margin-left:1px}
+.skillValue em{margin-left:6px;font-style:normal;font-size:.68rem;font-weight:800}
+.skillValue em.up{color:#2f6b00}.skillValue em.down{color:#a33a12}
+.progressTrend{margin:0;padding:14px 16px;border:1px solid var(--atp-line);background:#fff}
+.progressTrend figcaption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.72rem;font-weight:800;color:var(--atp-muted);letter-spacing:.04em}
+.progressTrend figcaption b{color:var(--atp-navy)}
+.progressTrend svg{display:block;width:100%;max-width:640px;height:auto;margin-top:8px}
+.progressTrend text{font:600 10px var(--atp-body);fill:var(--atp-muted)}
+.progressTrend .grid{stroke:#e3ebef;stroke-width:1}
+.progressTrend .line{fill:none;stroke:var(--atp-blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.progressTrend .dot circle:not(.hit){fill:var(--atp-blue);stroke:#fff;stroke-width:2}
+.progressTrend .hit{fill:transparent;cursor:default}
+.progressTrend .dot:hover circle:not(.hit){r:6}
+.reportNotes{display:grid;gap:10px;margin:14px 0 0}
+.reportNotes div{padding:10px 12px;background:var(--atp-chalk);border-left:3px solid var(--atp-lime)}
+.reportNotes dt{font:900 .58rem var(--atp-body);letter-spacing:.13em;text-transform:uppercase;color:var(--atp-muted)}
+.reportNotes dd{margin:4px 0 0;font-size:.84rem;line-height:1.55;color:var(--atp-navy);white-space:pre-line}
+@media(max-width:520px){.skillBars li{grid-template-columns:minmax(0,1fr) 4rem;row-gap:4px}.skillName{grid-column:1/-1}}

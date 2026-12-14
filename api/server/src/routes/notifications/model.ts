@@ -7,7 +7,7 @@ interface INotify extends Document {
     message: string;
     status: 'unread' | 'read';
     type: 'info' | 'alert' | 'success';
-    category: 'general' | 'match' | 'community' | 'tournament' | 'billing';
+    category: 'general' | 'match' | 'community' | 'tournament' | 'billing' | 'training';
     link: string;
     createdAt: Date
 }
@@ -19,7 +19,7 @@ const notificationSchema = new mongoose.Schema({
     status: { type: String, enum: ['unread', 'read'], default: 'unread' },
     type: { type: String, enum: ['info', 'alert', 'success'], default: 'info' },
     // Drives the icon shown in the player's notification list.
-    category: { type: String, enum: ['general', 'match', 'community', 'tournament', 'billing'], default: 'general' },
+    category: { type: String, enum: ['general', 'match', 'community', 'tournament', 'billing', 'training'], default: 'general' },
     // In-app path this notification opens, e.g. "/u/community?topic=<id>". Empty means not linkable.
     link: { type: String, default: '' },
     createdAt: { type: Date, default: Date.now }

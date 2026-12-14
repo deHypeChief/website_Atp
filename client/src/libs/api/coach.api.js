@@ -1,0 +1,60 @@
+import axios from "axios";
+
+// The coach portal signs in separately from players: its token lives under "coach-payload".
+export const COACH_KEY = "coach-payload";
+
+export const coachSession = () => {
+  try { return JSON.parse(localStorage.getItem(COACH_KEY)) || null; } catch { return null; }
+};
+export const saveCoachSession = (data) => {
+  try { localStorage.setItem(COACH_KEY, JSON.stringify({ token: data.token, coach: data.coach })); } catch { /* private mode */ }
+};
+export const clearCoachSession = () => { try { localStorage.removeItem(COACH_KEY); } catch { /* ignore */ } };
+
+const coachApi = axios.create({ baseURL: import.meta.env.VITE_SERVER_API, headers: { "Content-Type": "application/json" } });
+coachApi.interceptors.request.use((config) => {
+  const token = coachSession()?.token;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+// An ended session sends the coach back to sign in.
+coachApi.interceptors.response.use((r) => r, (error) => {
+  if (error?.response?.status === 401 && coachSession()) {
+    clearCoachSession();
+    if (!window.location.pathname.startsWith("/coach/login")) window.location.assign("/coach/login?ended=1");
+  }
+  return Promise.reject(error);
+});
+
+/** The server's message for a failed request, or a plain fallback. */
+export const problem = (error, fallback = "That didn't work. Check your connection and try again.") =>
+  error?.response?.data?.message || fallback;
+
+const get = async (url, params) => (await coachApi.get(url, { params })).data;
+const send = (method) => async (url, body) => (await coachApi[method](url, body)).data;
+const post = send("post"), put = send("put"), patch = send("patch"), del = send("delete");
+
+// Sign in
+export const coachLogin = (email, password) => post("/coach/portal/login", { email, password });
+export const coachForgot = (email) => post("/coach/portal/forgot", { email });
+export const coachSetPassword = (email, code, password) => post("/coach/portal/set-password", { email, code, password });
+
+// Portal
+export const getCoachOverview = () => get("/coach/portal/overview");
+export const getCoachMe = () => get("/coach/portal/me");
+export const saveCoachMe = (body) => put("/coach/portal/me", body);
+export const changeCoachPassword = (current, next) => post("/coach/portal/me/password", { current, next });
+export const getCoachPlayers = () => get("/coach/portal/players");
+export const getCoachPlayer = (id) => get(`/coach/portal/players/${id}`);
+export const addAssessment = (playerId, body) => post(`/coach/portal/players/${playerId}/assessments`, body);
+export const editAssessment = (id, body) => patch(`/coach/portal/assessments/${id}`, body);
+export const deleteAssessment = (id) => del(`/coach/portal/assessments/${id}`);
+export const getCoachClasses = (from, to) => get("/coach/portal/classes", { from, to });
+export const addClass = (body) => post("/coach/portal/classes", body);
+export const editClass = (id, body) => patch(`/coach/portal/classes/${id}`, body);
+export const takeRegister = (id, attended) => post(`/coach/portal/classes/${id}/attendance`, { attended });
+export const getCoachMessages = () => get("/coach/portal/messages");
+export const sendCoachMessage = (body) => post("/coach/portal/messages", body);
+export const getCoachReviews = () => get("/coach/portal/reviews");
+export const getCoachFreeSessions = () => get("/coach/portal/free-sessions");
+export const updateCoachFreeSession = (id, body) => patch(`/coach/portal/free-sessions/${id}`, body);

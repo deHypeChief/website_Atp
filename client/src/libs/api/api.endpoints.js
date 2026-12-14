@@ -415,3 +415,6 @@ export const getMyPerks = async () => (await api.get('/perks/me')).data;
 export const claimFreeSession = async (note) => (await api.post('/perks/free-session', { note })).data;
 export const cancelFreeSession = async (id) => (await api.post(`/perks/free-session/${id}/cancel`)).data;
 export const getStoreMemberPrice = async () => (await api.get('/store/member-price')).data;
+
+// A player's training: class times set by their coach, the register and progress reports.
+export const getMyTraining = async () => (await api.get("/training/me")).data;

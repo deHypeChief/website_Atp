@@ -14,6 +14,7 @@ const categoryIcon = {
   community: "solar:chat-round-dots-linear",
   tournament: "solar:cup-star-linear",
   billing: "solar:card-2-linear",
+  training: "solar:dumbbell-small-linear",
   general: "solar:bell-bing-linear",
 };
 

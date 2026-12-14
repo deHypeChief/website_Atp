@@ -10,7 +10,7 @@ import tour from "./routes/tournament/plugin";
 import match from "./routes/match/plugin";
 import coach from "./routes/coach/plugin";
 import notify from "./routes/notifications/plugin";
-import { membershipJob } from "./middleware/cronJob";
+import { membershipJob, classReminderJob } from "./middleware/cronJob";
 import cron from "./routes/jobs/plugin";
 import leader from "./routes/leaderboards/plugin";
 import webhook from "./routes/webhook.";
@@ -28,6 +28,7 @@ import matchCentrePlugin from "./routes/matchCentre/plugin";
 import drawPlugin from "./routes/draw/plugin";
 import honoursPlugin from "./routes/honours/plugin";
 import perksPlugin from "./routes/perks/plugin";
+import coachPortalPlugin from "./routes/coachPortal/plugin";
 
 
 // Connect to the database
@@ -41,6 +42,7 @@ app
   }))
   .use(cors({ origin: allowedOrigins }))
   .use(membershipJob)
+  .use(classReminderJob)
   .use(cron)
   .use(admin)
   .use(user)
@@ -64,6 +66,7 @@ app
   .use(drawPlugin)
   .use(honoursPlugin)
   .use(perksPlugin)
+  .use(coachPortalPlugin)
   .get("/", () => "Server is Up and running 🦊")
   .listen(Bun.env.PORT || 3002);
 

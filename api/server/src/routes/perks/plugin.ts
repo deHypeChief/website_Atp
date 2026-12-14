@@ -38,7 +38,7 @@ export async function notifyFreeSession(session: any) {
         cancelled: `Your free coaching session request was cancelled.${session.reply ? ` ${session.reply}` : ""} You can claim it again this quarter.`,
     };
     if (!text[session.status]) return;
-    await Notify.create({ userID: session.user, title: "Your free coaching session", message: text[session.status], type: session.status === "cancelled" ? "alert" : "success", category: "billing", link: "/u/coach" }).catch(() => {});
+    await Notify.create({ userID: session.user, title: "Your free coaching session", message: text[session.status], type: session.status === "cancelled" ? "alert" : "success", category: "training", link: "/u/coach" }).catch(() => {});
 }
 
 const perksPublic = new Elysia({ prefix: "/perks" })
@@ -66,7 +66,7 @@ const perksPlayer = new Elysia({ prefix: "/perks" })
         if (!state.eligible) { set.status = 400; return { message: state.reason }; }
         const assignment: any = await CoachAssignment.findOne({ playerId: user._id, status: "Assigned" }).select("coachId").lean();
         const session = await FreeSession.create({ user: user._id, quarter: state.quarter, coach: assignment?.coachId || null, note: (body.note || "").trim().slice(0, 500) });
-        await Notify.create({ userID: user._id, title: "Free session requested", message: assignment?.coachId ? "Your coach will pick a time and you'll be notified here." : "The ATP team will book your session and let you know here.", type: "info", category: "billing", link: "/u/coach" }).catch(() => {});
+        await Notify.create({ userID: user._id, title: "Free session requested", message: assignment?.coachId ? "Your coach will pick a time and you'll be notified here." : "The ATP team will book your session and let you know here.", type: "info", category: "training", link: "/u/coach" }).catch(() => {});
         return { message: "Your free session is requested. You'll be told here when it's booked.", session };
     }, { body: t.Object({ note: t.Optional(t.String({ maxLength: 500 })) }) })
     .post("/free-session/:id/cancel", async ({ user, params, set }) => {
@@ -109,21 +109,30 @@ const perksAdmin = new Elysia({ prefix: "/perks/admin" })
         if (!mongoose.isValidObjectId(params.id)) { set.status = 400; return { message: "Invalid request" }; }
         const session: any = await FreeSession.findById(params.id);
         if (!session) { set.status = 404; return { message: "Request not found" }; }
-        const before = session.status;
-        if (body.status && SESSION_STATUS.includes(body.status as any)) session.status = body.status;
-        if (body.scheduledAt !== undefined) {
-            const when = body.scheduledAt ? new Date(body.scheduledAt) : null;
-            if (when && isNaN(when.getTime())) { set.status = 400; return { message: "That date and time could not be read." }; }
-            session.scheduledAt = when;
-        }
-        if (body.venue !== undefined) session.venue = String(body.venue).trim().slice(0, 120);
-        if (body.reply !== undefined) session.reply = String(body.reply).trim().slice(0, 500);
-        if (body.coach !== undefined) session.coach = body.coach && mongoose.isValidObjectId(body.coach) ? body.coach : null;
-        if (session.status === "scheduled" && !session.scheduledAt) { set.status = 400; return { message: "Pick a date and time to book the session." }; }
-        await session.save();
-        if (session.status !== before || session.status === "scheduled") await notifyFreeSession(session);
+        const problem = await updateFreeSession(session, body);
+        if (problem) { set.status = 400; return { message: problem }; }
         return { message: "Saved. The player has been told.", session };
     }, { body: t.Object({ status: t.Optional(t.String()), scheduledAt: t.Optional(t.Nullable(t.String())), venue: t.Optional(t.String()), reply: t.Optional(t.String()), coach: t.Optional(t.Nullable(t.String())) }) });
+
+type FreeSessionChange = { status?: string, scheduledAt?: string | null, venue?: string, reply?: string, coach?: string | null };
+
+/** Books, closes or cancels a free session and tells the player. Returns a problem to show, or null. Shared with the coach portal. */
+export async function updateFreeSession(session: any, body: FreeSessionChange): Promise<string | null> {
+    const before = session.status;
+    if (body.status && SESSION_STATUS.includes(body.status as any)) session.status = body.status;
+    if (body.scheduledAt !== undefined) {
+        const when = body.scheduledAt ? new Date(body.scheduledAt) : null;
+        if (when && isNaN(when.getTime())) return "That date and time could not be read.";
+        session.scheduledAt = when;
+    }
+    if (body.venue !== undefined) session.venue = String(body.venue).trim().slice(0, 120);
+    if (body.reply !== undefined) session.reply = String(body.reply).trim().slice(0, 500);
+    if (body.coach !== undefined) session.coach = body.coach && mongoose.isValidObjectId(body.coach) ? body.coach : null;
+    if (session.status === "scheduled" && !session.scheduledAt) return "Pick a date and time to book the session.";
+    await session.save();
+    if (session.status !== before || session.status === "scheduled") await notifyFreeSession(session);
+    return null;
+}
 
 const perksPlugin = new Elysia().use(perksPublic).use(perksPlayer).use(perksAdmin);
 export default perksPlugin;

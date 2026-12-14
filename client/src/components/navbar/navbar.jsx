@@ -25,6 +25,7 @@ export default function Navbar() {
   useEffect(() => { const scroll = () => setScrolled(window.scrollY > 30); scroll(); window.addEventListener("scroll", scroll, { passive: true }); return () => window.removeEventListener("scroll", scroll); }, []);
   useEffect(() => setOpen(false), [location.pathname]);
   if (location.pathname === "/u" || location.pathname.startsWith("/u/")) return null;
+  if (location.pathname === "/coach" || location.pathname.startsWith("/coach/")) return null;
   const name = currentUser?.fullName?.split(" ")[0] || currentUser?.username || "Player";
 
   return <header className={`navV2 ${scrolled || location.pathname !== "/" ? "solid" : ""} ${open ? "menuOpen" : ""}`}>

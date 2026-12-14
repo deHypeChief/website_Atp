@@ -2,14 +2,17 @@ import Elysia from "elysia";
 import CoachAssignment from "../model";
 import User from "../../user/model";
 import Coach from "../../coach/model";
+import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
 
 const assignCaoch = new Elysia()
+    .use(isAdmin_Authenticated)
     .get("/assigncoach/listAssignments", async ({ set }) => {
         try {
             // Fetching all assignments from the database
             const assignments = await CoachAssignment.find({})
                 .populate({
                     path: "coachId",
+                    select: "coachName level imageUrl",
                 })
                 .populate({
                     path: "playerId",

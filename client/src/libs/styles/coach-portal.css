@@ -1,0 +1,271 @@
+/* ================= Coach portal (and the player's "My coach" training panels) ================= */
+
+/* ---------- Sign in / set password ---------- */
+.coachAuth{min-height:100svh;display:grid;place-items:center;padding:32px 18px;background:var(--atp-navy) radial-gradient(circle at 85% 0,rgba(155,226,41,.14),transparent 45%)}
+.coachAuth>section{width:min(100%,440px);padding:34px 30px;background:#fff;color:var(--atp-navy)}
+.coachAuthLogo img{height:46px;width:auto;display:block;margin-bottom:26px}
+.coachAuth>section>span{color:var(--atp-blue);font:900 .6rem var(--atp-body);letter-spacing:.16em}
+.coachAuth h1{margin:10px 0 8px;font:900 clamp(2.2rem,8vw,3rem)/.95 var(--atp-display);text-transform:uppercase}
+.coachAuth>section>p{color:var(--atp-muted);font-size:.86rem;line-height:1.55}
+.coachAuthForm{display:grid;gap:14px;margin-top:22px}
+.coachAuthLinks{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:.78rem;font-weight:700}
+.coachAuthLinks a,.coachAuthNote a{color:var(--atp-blue)}
+.coachAuthNote{margin-top:22px;padding-top:16px;border-top:1px solid var(--atp-line);font-size:.78rem;color:var(--atp-muted)}
+.coachPassword{display:flex;align-items:stretch}
+.coachPassword input{flex:1;min-width:0;border-right:0!important}
+.coachPassword button{width:46px;border:1px solid var(--atp-line);background:#fff;color:var(--atp-muted);font-size:1.1rem;display:grid;place-items:center;cursor:pointer}
+
+/* ---------- Shared form controls ---------- */
+.coachPortal label,.coachAuth label,.coachDeskPlayer .reviewModal label,.coachPage label{display:grid;gap:6px;font-size:.74rem;font-weight:800;color:var(--atp-navy)}
+.coachPortal input:not([type=checkbox]):not([type=radio]),.coachPortal select,.coachPortal textarea,.coachAuth input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--atp-line);background:#fff;color:var(--atp-navy);font:500 16px/1.4 var(--atp-body);border-radius:0}
+.coachPortal textarea{min-height:auto;resize:vertical}
+.coachPortal input:focus,.coachPortal select:focus,.coachPortal textarea:focus,.coachAuth input:focus{outline:2px solid var(--atp-blue);outline-offset:0;border-color:var(--atp-blue)}
+.coachAuthForm>button[type=submit],.coachFormActions button[type=submit],.coachFormActions button:not(.coachGhost):not(.isDanger),.coachPrimary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:0;border-radius:99px;background:var(--atp-lime);color:var(--atp-navy);font:900 .68rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase;text-decoration:none;cursor:pointer;white-space:nowrap}
+.coachPrimary svg{font-size:1.05rem}
+.coachGhost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--atp-line);border-radius:99px;background:#fff;color:var(--atp-navy);font:800 .66rem var(--atp-body);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.playerPageHeader .coachGhost{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+button.isDanger,.coachFormActions .isDanger{min-height:44px;padding:0 18px;border:1px solid #e9b8a6;border-radius:99px;background:#fff4ef;color:#9b2f0b;font:800 .66rem var(--atp-body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.coachFormActions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px}
+.coachFormError,.coachFormOk{margin:0;padding:10px 12px;font-size:.8rem;font-weight:700;line-height:1.45}
+.coachFormError{background:#fff1ec;color:#9b2f0b;border-left:3px solid var(--atp-clay)}
+.coachFormOk{background:#f1fae3;color:#2f5a00;border-left:3px solid var(--atp-lime)}
+.coachMuted{color:var(--atp-muted);font-size:.82rem;line-height:1.55;margin:0}
+.coachMuted a{color:var(--atp-blue);font-weight:800}
+.coachLabel{font-size:.74rem;font-weight:800;color:var(--atp-navy)}
+.coachCheck,.coachRadio{display:flex!important;align-items:center;gap:10px!important;min-height:40px;font-weight:700!important;cursor:pointer}
+.coachCheck input,.coachRadio input{width:20px;height:20px;accent-color:var(--atp-blue)}
+.coachCount{justify-self:end;color:var(--atp-muted);font-weight:600}
+
+/* ---------- Page scaffolding ---------- */
+.coachPage{display:grid;gap:18px;align-content:start}
+.coachHeader{min-height:200px}
+.coachHeader h1{font-size:clamp(2.8rem,5vw,4.6rem)}
+.coachPanel{background:#fff;border:1px solid var(--atp-line);padding:22px;display:grid;gap:14px;align-content:start;min-width:0}
+.coachPanel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.coachPanel h2{font:900 1.35rem/1 var(--atp-display);text-transform:uppercase;letter-spacing:.01em;color:var(--atp-navy)}
+.coachPanel>header>a{color:var(--atp-blue);font-size:.74rem;font-weight:800}
+.coachSub{font:900 .62rem var(--atp-body);letter-spacing:.13em;text-transform:uppercase;color:var(--atp-muted)}
+.cpGrid,.trainingGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.coachTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.coachTiles.isSmall{grid-template-columns:repeat(3,minmax(0,1fr))}
+.coachTiles>a,.coachTiles>div{display:grid;gap:6px;padding:18px;background:#fff;border:1px solid var(--atp-line);color:var(--atp-navy);text-decoration:none;min-width:0}
+.coachTiles svg{font-size:1.4rem;color:var(--atp-blue)}
+.coachTiles small{font-size:.66rem;font-weight:800;color:var(--atp-muted);letter-spacing:.04em}
+.coachTiles strong{font:900 2.2rem/1 var(--atp-display)}
+.coachTiles.isSmall strong{font-size:1.5rem}
+.coachTiles>a.isHot{border-color:var(--atp-lime);box-shadow:inset 4px 0 0 var(--atp-lime)}
+.coachTiles>a:hover{border-color:var(--atp-blue)}
+.coachQuick{display:flex;gap:10px;flex-wrap:wrap}
+.coachQuick a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;background:var(--atp-navy);color:#fff;font:800 .68rem var(--atp-body);letter-spacing:.05em;text-transform:uppercase;text-decoration:none}
+.coachQuick svg{color:var(--atp-lime);font-size:1.05rem}
+.cpList{list-style:none;margin:0;padding:0;display:grid}
+.cpList li{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #e6edf0;min-width:0}
+.cpList li:first-child{border-top:0;padding-top:0}
+.cpList li>div:not(.coachWhen){display:grid;gap:3px;min-width:0;flex:1}
+.cpList strong{font-size:.86rem;overflow-wrap:anywhere}
+.cpList span{font-size:.74rem;color:var(--atp-muted);overflow-wrap:anywhere}
+.coachWhen{flex:none;width:48px;height:52px;display:grid;place-content:center;text-align:center;background:var(--atp-mist);color:var(--atp-navy)}
+.coachWhen b{font:900 1.4rem/1 var(--atp-display)}
+.coachWhen small{font:800 .56rem var(--atp-body);letter-spacing:.1em;text-transform:uppercase}
+.coachRowAction{flex:none;color:var(--atp-blue);font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.coachTag{flex:none;display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;font:800 .6rem var(--atp-body);letter-spacing:.06em;text-transform:uppercase;font-style:normal;background:var(--atp-mist);color:var(--atp-navy);width:max-content}
+.coachTag.ok,.coachTag.done{background:#eaf7d6;color:#2f5a00}
+.coachTag.miss,.coachTag.cancelled{background:#fff0ea;color:#9b2f0b}
+.coachTag.requested{background:#fff6dc;color:#7a5600}
+.coachTag.scheduled{background:#e3f0f8;color:var(--atp-blue)}
+.coachAvatar{flex:none;width:44px;height:44px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--atp-blue);color:#fff;font:900 .78rem var(--atp-body)}
+.coachAvatar img{width:100%;height:100%;object-fit:cover}
+.coachAvatar.sm{width:30px;height:30px;font-size:.62rem}
+.coachAvatar.lg{width:84px;height:84px;font-size:1.4rem}
+.coachBack{display:inline-flex;align-items:center;gap:6px;color:var(--atp-blue);font-size:.76rem;font-weight:800;text-decoration:none;width:max-content}
+
+/* ---------- Toolbars ---------- */
+.coachToolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.coachSearch{display:flex!important;grid-auto-flow:column;align-items:center;gap:8px!important;flex:1 1 240px;max-width:420px;padding:0 12px;background:#fff;border:1px solid var(--atp-line)}
+.coachSearch svg{color:var(--atp-muted);font-size:1.1rem}
+.coachSearch input{border:0!important;padding-left:0!important}
+.coachSegment{display:inline-flex;padding:4px;gap:4px;background:var(--atp-mist);border:0;border-radius:99px;width:max-content;max-width:100%;margin:0}
+.coachSegment button{min-height:38px;padding:0 16px;border:0;border-radius:99px;background:transparent;color:var(--atp-navy);font:800 .7rem var(--atp-body);cursor:pointer;white-space:nowrap}
+.coachSegment button[aria-selected=true]{background:var(--atp-navy);color:#fff}
+.coachSegment.isWide{flex-wrap:wrap;border-radius:22px}
+
+/* ---------- Players ---------- */
+.cpRoster{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.cpRoster article{background:#fff;border:1px solid var(--atp-line);display:grid;min-width:0}
+.cpRosterMain{display:flex;gap:12px;align-items:center;padding:16px;color:inherit;text-decoration:none;min-width:0}
+.cpRosterMain>div{display:grid;gap:3px;min-width:0}
+.cpRosterMain strong{font-size:.95rem;display:flex;align-items:center;gap:2px;overflow-wrap:anywhere}
+.cpRosterMain span{font-size:.74rem;color:var(--atp-muted)}
+.cpRoster dl{display:grid;grid-template-columns:1fr 1fr;margin:0;border-top:1px solid #e6edf0}
+.cpRoster dl div{padding:10px 16px;min-width:0}
+.cpRoster dl div+div{border-left:1px solid #e6edf0}
+.cpRoster dt{font:800 .56rem var(--atp-body);letter-spacing:.12em;text-transform:uppercase;color:var(--atp-muted)}
+.cpRoster dd{margin:3px 0 0;font-size:.78rem;font-weight:700}
+.cpRoster dd.isDue{color:#9b2f0b}
+.cpRoster footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid #e6edf0;background:var(--atp-chalk)}
+.cpRoster footer>a{color:var(--atp-blue);font-size:.7rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+.coachContact{display:inline-flex;gap:6px}
+.coachContact a{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--atp-line);border-radius:50%;background:#fff;color:var(--atp-navy);font-size:1.05rem}
+.coachPlayerHead{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:26px;background:var(--atp-navy);color:#fff}
+.coachPlayerHead>div{flex:1 1 260px;display:grid;gap:6px;min-width:0}
+.coachEyebrow{color:var(--atp-lime);font:900 .58rem var(--atp-body);letter-spacing:.15em}
+.coachPlayerHead h1{font:900 clamp(2rem,5vw,3.2rem)/.95 var(--atp-display);text-transform:uppercase;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.coachPlayerHead p{color:#b8c9d4;font-size:.82rem}
+.coachPlayerHead .coachContact a{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}
+
+/* ---------- Progress report form ---------- */
+.assessForm{display:grid;gap:14px;padding:18px;background:var(--atp-chalk);border:1px solid var(--atp-line)}
+.assessDate{max-width:220px}
+.assessSkills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.assessSkills fieldset{margin:0;padding:10px 12px;border:1px solid var(--atp-line);background:#fff;display:grid;gap:8px}
+.assessSkills legend{padding:0 4px;font-size:.74rem;font-weight:800}
+.assessSkills fieldset>div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.assessSkills button{min-height:42px;border:1px solid var(--atp-line);background:#fff;color:var(--atp-navy);font:900 .9rem var(--atp-body);cursor:pointer}
+.assessSkills button[aria-pressed=true]{background:var(--atp-blue);border-color:var(--atp-blue);color:#fff}
+.assessHistory{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.assessHistory>li{padding:14px 0;border-top:1px solid #e6edf0}
+.assessHistory header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.assessHistory header span{font-size:.72rem;color:var(--atp-muted)}
+.assessActions{margin-left:auto;display:flex;gap:12px}
+.assessActions button{border:0;background:none;color:var(--atp-blue);font:800 .72rem var(--atp-body);cursor:pointer;padding:6px 0}
+.assessActions button+button{color:#9b2f0b}
+.assessScores{margin:6px 0 0;font-size:.78rem;color:var(--atp-navy);line-height:1.6}
+
+/* ---------- Schedule ---------- */
+.classDay{display:grid;gap:10px}
+.classDay>h2{font:900 .66rem var(--atp-body);letter-spacing:.14em;text-transform:uppercase;color:var(--atp-muted);margin-top:6px}
+.classCard{display:grid;grid-template-columns:86px minmax(0,1fr);gap:0 16px;padding:16px;background:#fff;border:1px solid var(--atp-line);border-left:4px solid var(--atp-blue)}
+.classCard.is-done{border-left-color:var(--atp-lime)}
+.classCard.is-cancelled{border-left-color:#e9b8a6;background:#fffaf8}
+.classCard.is-cancelled .classBody strong{text-decoration:line-through;text-decoration-thickness:1px}
+.classTime{display:grid;align-content:start;gap:2px}
+.classTime b{font:900 1.3rem/1 var(--atp-display)}
+.classTime small{font-size:.68rem;color:var(--atp-muted);font-weight:700}
+.classBody{display:grid;gap:5px;min-width:0}
+.classBody strong{font-size:.95rem;display:flex;align-items:center;gap:6px}
+.classBody>span{display:flex;align-items:flex-start;gap:6px;font-size:.76rem;color:var(--atp-muted);overflow-wrap:anywhere}
+.classBody>span svg{flex:none;margin-top:2px}
+.classBody p{font-size:.78rem;color:var(--atp-navy);background:var(--atp-chalk);padding:8px 10px}
+.classRepeat{color:var(--atp-blue);display:inline-grid}
+.classActions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #e6edf0}
+.classActions>button,.classActions>a{min-height:38px;padding:0 14px;border:1px solid var(--atp-line);border-radius:99px;background:#fff;color:var(--atp-navy);font:800 .66rem var(--atp-body);letter-spacing:.05em;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}
+.classActions>button.isDanger{min-height:38px}
+.classCard>.classForm,.classCard>.classRegister,.classCard>.classCancel{grid-column:1/-1;margin-top:14px}
+.classForm,.classRegister,.classCancel,.messageForm,.profileForm{display:grid;gap:14px}
+.classFormRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.classWho{margin:0;padding:0;border:0;display:grid;gap:4px}
+.classWho legend,.coachChips legend{font-size:.74rem;font-weight:800;margin-bottom:6px;padding:0}
+.classPick,.classRegister{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
+.classRegister>p,.classRegister>.coachFormActions{grid-column:1/-1}
+.classPick label,.classRegister label{display:flex!important;align-items:center;gap:10px!important;min-height:48px;padding:6px 10px;border:1px solid var(--atp-line);background:#fff;font-weight:700!important;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.classPick label.on,.classRegister label.on{border-color:var(--atp-blue);background:#eef6fb}
+.classPick input,.classRegister input{width:20px;height:20px;accent-color:var(--atp-blue);flex:none}
+.classPick small{color:var(--atp-muted);font-weight:600}
+
+/* ---------- Messages ---------- */
+.messageTemplates{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.messageTemplates .coachLabel{width:100%}
+.messageTemplates button{min-height:36px;padding:0 12px;border:1px dashed var(--atp-line);border-radius:99px;background:#fff;color:var(--atp-navy);font:700 .72rem var(--atp-body);cursor:pointer}
+.messageHistory{list-style:none;margin:0;padding:0;display:grid}
+.messageHistory li{padding:14px 0;border-top:1px solid #e6edf0;display:grid;gap:6px}
+.messageHistory li:first-child{border-top:0;padding-top:0}
+.messageHistory header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.messageHistory time,.messageHistory small{font-size:.72rem;color:var(--atp-muted)}
+.messageHistory p{font-size:.84rem;line-height:1.55;white-space:pre-line}
+
+/* ---------- Reviews ---------- */
+.reviewSummary{grid-template-columns:minmax(0,200px) minmax(0,1fr);align-items:center;gap:24px}
+.reviewScore{display:grid;gap:6px;justify-items:start}
+.reviewScore strong{font:900 4rem/1 var(--atp-display)}
+.reviewScore span,.reviewStars{display:inline-flex;gap:2px;color:#d79c12;font-size:1.05rem}
+.reviewScore small{font-size:.74rem;color:var(--atp-muted);font-weight:700}
+.reviewSpread{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.reviewSpread li{display:grid;grid-template-columns:4.2rem minmax(0,1fr) 2rem;align-items:center;gap:10px;font-size:.74rem;font-weight:700}
+.reviewSpread i{height:10px;background:var(--atp-mist);border-radius:99px;overflow:hidden}
+.reviewSpread b{display:block;height:100%;background:#d79c12;border-radius:99px}
+.reviewSpread em{font-style:normal;text-align:right;color:var(--atp-muted)}
+.reviewList{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.reviewList li{display:flex;gap:14px;padding:18px;background:#fff;border:1px solid var(--atp-line)}
+.reviewList li>div{display:grid;gap:6px;min-width:0;flex:1}
+.reviewList header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.reviewList time{margin-left:auto;font-size:.72rem;color:var(--atp-muted)}
+.reviewList p{font-size:.86rem;line-height:1.6;overflow-wrap:anywhere}
+.reviewStars{font-size:.9rem}
+
+/* ---------- Free sessions ---------- */
+.freeList{display:grid;gap:12px}
+.freeList article{background:#fff;border:1px solid var(--atp-line);padding:16px;display:grid;gap:10px}
+.freeList article.is-requested{border-left:4px solid #e0b02a}
+.freeList header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.freeList header>div{display:grid;gap:2px;flex:1;min-width:0}
+.freeList header span{font-size:.72rem;color:var(--atp-muted)}
+.freeNote{font-size:.84rem;font-style:italic;color:var(--atp-navy)}
+.freeWhen{font-size:.84rem;font-weight:800}
+.freeList .classActions{margin-top:0}
+
+/* ---------- Profile ---------- */
+.coachProfileHead{display:flex;align-items:center;gap:16px}
+.coachProfileHead>div{display:grid;gap:3px;min-width:0}
+.coachProfileHead span{font-size:.8rem;color:var(--atp-muted);overflow-wrap:anywhere}
+.coachProfileHead .coachMuted{text-transform:capitalize}
+.coachChips{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:8px}
+.coachChips legend{width:100%}
+.coachChips button{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 14px;border:1px solid var(--atp-line);border-radius:99px;background:#fff;color:var(--atp-navy);font:700 .74rem var(--atp-body);cursor:pointer}
+.coachChips button.on{background:var(--atp-navy);border-color:var(--atp-navy);color:#fff}
+.coachTags{display:grid;gap:8px}
+.coachTags>div:first-of-type{display:flex;flex-wrap:wrap;gap:6px}
+.coachTags>div:first-of-type span{display:inline-flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-radius:99px;background:var(--atp-mist);font-size:.76rem;font-weight:700}
+.coachTags>div:first-of-type button{border:0;background:none;color:var(--atp-muted);display:grid;place-items:center;width:26px;height:26px;cursor:pointer;font-size:1rem}
+.coachTagAdd{display:flex}
+.coachTagAdd input{flex:1;min-width:0}
+.coachTagAdd button{flex:none;padding:0 18px;border:1px solid var(--atp-navy);background:var(--atp-navy);color:#fff;font:800 .7rem var(--atp-body);text-transform:uppercase;cursor:pointer}
+
+/* ---------- Player's "My coach": classes, register, progress ---------- */
+.coachDeskPlayer .coachPanel label{display:grid;gap:6px}
+.assignedMeta{color:var(--atp-blue)!important;font-weight:800;font-size:.78rem!important}
+.playerClasses{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.playerClasses li{display:flex;gap:14px;padding:12px;border:1px solid var(--atp-line);min-width:0}
+.playerClasses li>div:last-child{display:grid;gap:4px;min-width:0}
+.playerClasses strong{font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.playerClasses span{font-size:.76rem;color:var(--atp-muted);display:flex;gap:5px;align-items:flex-start;overflow-wrap:anywhere}
+.playerClasses span svg{flex:none;margin-top:2px}
+.playerClasses p{font-size:.78rem;background:var(--atp-chalk);padding:6px 9px}
+.playerClasses li.isCancelled{background:#fffaf8}
+.playerRegister summary{cursor:pointer;font-size:.76rem;font-weight:800;color:var(--atp-blue);padding:6px 0;min-height:32px}
+.playerRegister ul{list-style:none;margin:8px 0 0;padding:0;display:grid}
+.playerRegister ul li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e6edf0;font-size:.78rem}
+.progressLocked{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;background:var(--atp-navy);color:#fff}
+.progressLocked>svg{font-size:1.4rem;color:#e8c25a}
+.progressLocked>div{display:grid;gap:2px;flex:1 1 200px}
+.progressLocked strong{font-size:.86rem}
+.progressLocked span{font-size:.74rem;color:#b8c9d4}
+.progressLocked a{min-height:40px;padding:0 16px;border-radius:99px;background:var(--atp-lime);color:var(--atp-navy);font:900 .64rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase;text-decoration:none;display:inline-flex;align-items:center}
+
+/* ---------- Phones ---------- */
+@media(max-width:900px){
+  .coachTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cpGrid,.trainingGrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+  .coachPanel{padding:16px}
+  .coachTiles.isSmall{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .coachTiles>a,.coachTiles>div{padding:14px}
+  .coachTiles strong{font-size:1.8rem}
+  .coachTiles.isSmall strong{font-size:1.1rem}
+  .classFormRow{grid-template-columns:minmax(0,1fr)}
+  .classCard{grid-template-columns:minmax(0,1fr);gap:8px}
+  .classTime{grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
+  .reviewSummary{grid-template-columns:minmax(0,1fr)}
+  .coachPlayerHead{padding:20px}
+  .coachPlayerHead .coachPrimary{width:100%}
+  .coachHeader .coachPrimary,.coachHeader .coachGhost{width:100%}
+  .coachFormActions>button{flex:1}
+  .coachSegment{width:100%}
+  .coachSegment button{flex:1;padding:0 10px}
+  .coachAuth>section{padding:28px 20px}
+}
+/* Fixes after review: the logo is white artwork, link sizes, meta contrast on navy */
+.coachAuthLogo img{filter:brightness(0) saturate(100%) invert(9%) sepia(37%) saturate(2700%) hue-rotate(195deg) brightness(92%)}
+.coachAuth .coachAuthLinks a,.coachAuth .coachAuthNote a{font-size:.8rem;font-weight:800}
+.coachDeskPlayer .assignedMeta{color:#9fc4dd!important}

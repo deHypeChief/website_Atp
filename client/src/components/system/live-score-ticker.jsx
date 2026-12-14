@@ -63,7 +63,8 @@ export default function LiveScoreTicker({ mode = "dashboard" }) {
   const location = useLocation();
   const [hasScrolled, setHasScrolled] = useState(false);
   const isPublic = mode === "public";
-  const isPublicPage = !location.pathname.startsWith("/u")
+  const isCoachPortal = location.pathname === "/coach" || location.pathname.startsWith("/coach/");
+  const isPublicPage = !location.pathname.startsWith("/u") && !isCoachPortal
     && !["/login", "/signup", "/forgot-password", "/reset-password"].some((path) => location.pathname.startsWith(path));
   const { data: draws = [] } = useQuery({
     queryKey: ["live-draws"],

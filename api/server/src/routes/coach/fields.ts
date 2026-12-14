@@ -3,7 +3,9 @@
  */
 export const PLAN_TIERS = ["kids", "regular", "standard", "premium"];
 // Fields only the admin sees: the website never receives a coach's email or phone number.
-export const PRIVATE_FIELDS = "-email -phone -comment.userID";
+export const PRIVATE_FIELDS = "-email -phone -comment.userID -portalAccess -tokenVersion -lastLoginAt -passwordSetAt -loginFails -lockedUntil";
+/** What a player sees of their own coach: as public, plus who wrote each review (by name). */
+export const PLAYER_VIEW_FIELDS = "-email -phone -portalAccess -tokenVersion -lastLoginAt -passwordSetAt -loginFails -lockedUntil";
 
 const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
 const list = (value: unknown, maxItems = 20, maxLen = 80) =>
