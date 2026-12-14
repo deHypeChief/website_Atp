@@ -1,0 +1,55 @@
+import Elysia from "elysia";
+import mongoose from "mongoose";
+import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
+import User from "../../user/model";
+import { Subscription } from "../../subscriptions/model";
+import Coach from "../../coach/model";
+import CoachAssignment from "../../coachAssigments/model";
+import Tournament from "../../tournament/model";
+import Match from "../../match/model";
+import StoreOrder from "../../store/order.model";
+import { CommunityComment } from "../../community/model";
+import { FreeSession } from "../../perks/model";
+import { activeFilter } from "../../../lib/planStatus";
+
+const DAY = 86_400_000;
+const idSince = (date: Date) => mongoose.Types.ObjectId.createFromTime(Math.floor(date.getTime() / 1000));
+
+/**
+ * The admin's Today page: what needs someone now, and a few headline numbers.
+ * Every count links to the page where it's dealt with (the admin app owns those links).
+ */
+const today = new Elysia()
+    .use(isAdmin_Authenticated)
+    .get("/today", async () => {
+        const now = new Date();
+        const weekAgo = new Date(now.getTime() - 7 * DAY);
+        const weekAhead = new Date(now.getTime() + 7 * DAY);
+        const [
+            waitingForCoach, freeSessionRequests, ordersToShip, coachesWithoutLogin,
+            membershipsEnding, trainingEnding, members, training, signupsThisWeek, commentsThisWeek, upcoming,
+        ] = await Promise.all([
+            CoachAssignment.countDocuments({ status: "Pending" }),
+            FreeSession.countDocuments({ status: "requested" }),
+            StoreOrder.countDocuments({ paymentStatus: "Paid", status: "Processing" }),
+            Coach.countDocuments({ active: { $ne: false }, portalAccess: { $ne: true } }),
+            Subscription.countDocuments({ ...activeFilter("membership", now), "membership.endDate": { $lte: weekAhead } }),
+            Subscription.countDocuments({ ...activeFilter("training", now), "training.endDate": { $lte: weekAhead } }),
+            Subscription.countDocuments(activeFilter("membership", now)),
+            Subscription.countDocuments(activeFilter("training", now)),
+            User.countDocuments({ _id: { $gte: idSince(weekAgo) } }),
+            CommunityComment.countDocuments({ createdAt: { $gte: weekAgo }, status: "visible" }),
+            Tournament.find({ closedAt: null, date: { $gte: new Date(now.getTime() - 3 * DAY) } }).sort({ date: 1 }).limit(3).select("name date publicRegistrationAt category").lean(),
+        ]);
+        const counts = await Promise.all(upcoming.map((t: any) => Match.countDocuments({ tournament: t._id })));
+        return {
+            attention: { waitingForCoach, freeSessionRequests, ordersToShip, coachesWithoutLogin, membershipsEnding, trainingEnding },
+            numbers: { members, training, signupsThisWeek, commentsThisWeek },
+            tournaments: upcoming.map((t: any, i: number) => ({
+                _id: t._id, name: t.name, date: t.date, category: t.category,
+                registered: counts[i], membersOnlyUntil: t.publicRegistrationAt && t.publicRegistrationAt > now ? t.publicRegistrationAt : null,
+            })),
+        };
+    });
+
+export default today;

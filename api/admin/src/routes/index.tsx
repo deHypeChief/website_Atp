@@ -27,7 +27,7 @@ export const Route = createFileRoute('/')({
         const { isAuthenticated } = context.authentication;
         const auth = await isAuthenticated()
         if (auth) {
-            throw redirect({ to: '/dashboard' });
+            throw redirect({ to: '/today' });
         }
     },
     component: () => <Login />,
@@ -50,7 +50,7 @@ function Login() {
     const { mutateAsync: signAdminMutation, isPending } = useMutation({
         mutationFn: adminLogin,
         onSuccess: () => {
-            navigate({ to: "/dashboard" })
+            navigate({ to: "/today" })
         },
     })
 
@@ -62,7 +62,6 @@ function Login() {
         },
     })
     async function onSubmit(values: z.infer<typeof formSchema>) {
-        console.log(values)
         await signAdminMutation(values)
     }
 

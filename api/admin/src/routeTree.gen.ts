@@ -13,27 +13,27 @@
 import { Route as rootRoute } from './routes/__root'
 import { Route as AdminImport } from './routes/_admin'
 import { Route as IndexImport } from './routes/index'
-import { Route as AdminUsersImport } from './routes/_admin/users'
-import { Route as AdminTrainingPackagesImport } from './routes/_admin/trainingPackages'
-import { Route as AdminTournamentsImport } from './routes/_admin/tournaments'
-import { Route as AdminSubscriptionsImport } from './routes/_admin/subscriptions'
+import { Route as AdminTodayImport } from './routes/_admin/today'
 import { Route as AdminStoreImport } from './routes/_admin/store'
 import { Route as AdminSettingsImport } from './routes/_admin/settings'
-import { Route as AdminPerksImport } from './routes/_admin/perks'
-import { Route as AdminMatchesImport } from './routes/_admin/matches'
-import { Route as AdminLinkedPlayersImport } from './routes/_admin/linkedPlayers'
-import { Route as AdminLeaderboardImport } from './routes/_admin/leaderboard'
-import { Route as AdminGalleryImport } from './routes/_admin/gallery'
-import { Route as AdminEngagementImport } from './routes/_admin/engagement'
-import { Route as AdminDashboardImport } from './routes/_admin/dashboard'
-import { Route as AdminCustomMatchesImport } from './routes/_admin/customMatches'
-import { Route as AdminContentImport } from './routes/_admin/content'
-import { Route as AdminCommunityImport } from './routes/_admin/community'
-import { Route as AdminCoachesImport } from './routes/_admin/coaches'
-import { Route as AdminCmsImport } from './routes/_admin/cms'
-import { Route as AdminChampionsImport } from './routes/_admin/champions'
-import { Route as AdminBillingsImport } from './routes/_admin/billings'
-import { Route as AdminCmsNewImport } from './routes/_admin/cms_.new'
+import { Route as AdminReportsImport } from './routes/_admin/reports'
+import { Route as AdminSplatImport } from './routes/_admin/$'
+import { Route as AdminTournamentsIndexImport } from './routes/_admin/tournaments/index'
+import { Route as AdminPlayersIndexImport } from './routes/_admin/players/index'
+import { Route as AdminCommunityIndexImport } from './routes/_admin/community/index'
+import { Route as AdminWebsiteTextImport } from './routes/_admin/website/text'
+import { Route as AdminWebsiteGalleryImport } from './routes/_admin/website/gallery'
+import { Route as AdminTournamentsResultsImport } from './routes/_admin/tournaments/results'
+import { Route as AdminTournamentsRegistrationsImport } from './routes/_admin/tournaments/registrations'
+import { Route as AdminTournamentsChampionsImport } from './routes/_admin/tournaments/champions'
+import { Route as AdminPlayersPlansImport } from './routes/_admin/players/plans'
+import { Route as AdminPlayersCoachAssignmentsImport } from './routes/_admin/players/coach-assignments'
+import { Route as AdminMoneyPerksImport } from './routes/_admin/money/perks'
+import { Route as AdminCommunityPollsImport } from './routes/_admin/community/polls'
+import { Route as AdminCoachingPackagesImport } from './routes/_admin/coaching/packages'
+import { Route as AdminCoachingCoachesImport } from './routes/_admin/coaching/coaches'
+import { Route as AdminWebsiteNewsIndexImport } from './routes/_admin/website/news/index'
+import { Route as AdminWebsiteNewsNewImport } from './routes/_admin/website/news/new'
 
 // Create/Update Routes
 
@@ -47,23 +47,8 @@ const IndexRoute = IndexImport.update({
   getParentRoute: () => rootRoute,
 } as any)
 
-const AdminUsersRoute = AdminUsersImport.update({
-  path: '/users',
-  getParentRoute: () => AdminRoute,
-} as any)
-
-const AdminTrainingPackagesRoute = AdminTrainingPackagesImport.update({
-  path: '/trainingPackages',
-  getParentRoute: () => AdminRoute,
-} as any)
-
-const AdminTournamentsRoute = AdminTournamentsImport.update({
-  path: '/tournaments',
-  getParentRoute: () => AdminRoute,
-} as any)
-
-const AdminSubscriptionsRoute = AdminSubscriptionsImport.update({
-  path: '/subscriptions',
+const AdminTodayRoute = AdminTodayImport.update({
+  path: '/today',
   getParentRoute: () => AdminRoute,
 } as any)
 
@@ -77,78 +62,95 @@ const AdminSettingsRoute = AdminSettingsImport.update({
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminPerksRoute = AdminPerksImport.update({
-  path: '/perks',
+const AdminReportsRoute = AdminReportsImport.update({
+  path: '/reports',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminMatchesRoute = AdminMatchesImport.update({
-  path: '/matches',
+const AdminSplatRoute = AdminSplatImport.update({
+  path: '/$',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminLinkedPlayersRoute = AdminLinkedPlayersImport.update({
-  path: '/linkedPlayers',
+const AdminTournamentsIndexRoute = AdminTournamentsIndexImport.update({
+  path: '/tournaments/',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminLeaderboardRoute = AdminLeaderboardImport.update({
-  path: '/leaderboard',
+const AdminPlayersIndexRoute = AdminPlayersIndexImport.update({
+  path: '/players/',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminGalleryRoute = AdminGalleryImport.update({
-  path: '/gallery',
+const AdminCommunityIndexRoute = AdminCommunityIndexImport.update({
+  path: '/community/',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminEngagementRoute = AdminEngagementImport.update({
-  path: '/engagement',
+const AdminWebsiteTextRoute = AdminWebsiteTextImport.update({
+  path: '/website/text',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminDashboardRoute = AdminDashboardImport.update({
-  path: '/dashboard',
+const AdminWebsiteGalleryRoute = AdminWebsiteGalleryImport.update({
+  path: '/website/gallery',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminCustomMatchesRoute = AdminCustomMatchesImport.update({
-  path: '/customMatches',
+const AdminTournamentsResultsRoute = AdminTournamentsResultsImport.update({
+  path: '/tournaments/results',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminContentRoute = AdminContentImport.update({
-  path: '/content',
+const AdminTournamentsRegistrationsRoute =
+  AdminTournamentsRegistrationsImport.update({
+    path: '/tournaments/registrations',
+    getParentRoute: () => AdminRoute,
+  } as any)
+
+const AdminTournamentsChampionsRoute = AdminTournamentsChampionsImport.update({
+  path: '/tournaments/champions',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminCommunityRoute = AdminCommunityImport.update({
-  path: '/community',
+const AdminPlayersPlansRoute = AdminPlayersPlansImport.update({
+  path: '/players/plans',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminCoachesRoute = AdminCoachesImport.update({
-  path: '/coaches',
+const AdminPlayersCoachAssignmentsRoute =
+  AdminPlayersCoachAssignmentsImport.update({
+    path: '/players/coach-assignments',
+    getParentRoute: () => AdminRoute,
+  } as any)
+
+const AdminMoneyPerksRoute = AdminMoneyPerksImport.update({
+  path: '/money/perks',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminCmsRoute = AdminCmsImport.update({
-  path: '/cms',
+const AdminCommunityPollsRoute = AdminCommunityPollsImport.update({
+  path: '/community/polls',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminChampionsRoute = AdminChampionsImport.update({
-  path: '/champions',
+const AdminCoachingPackagesRoute = AdminCoachingPackagesImport.update({
+  path: '/coaching/packages',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminBillingsRoute = AdminBillingsImport.update({
-  path: '/billings',
+const AdminCoachingCoachesRoute = AdminCoachingCoachesImport.update({
+  path: '/coaching/coaches',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminCmsNewRoute = AdminCmsNewImport.update({
-  path: '/cms/new',
+const AdminWebsiteNewsIndexRoute = AdminWebsiteNewsIndexImport.update({
+  path: '/website/news/',
+  getParentRoute: () => AdminRoute,
+} as any)
+
+const AdminWebsiteNewsNewRoute = AdminWebsiteNewsNewImport.update({
+  path: '/website/news/new',
   getParentRoute: () => AdminRoute,
 } as any)
 
@@ -170,102 +172,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminImport
       parentRoute: typeof rootRoute
     }
-    '/_admin/billings': {
-      id: '/_admin/billings'
-      path: '/billings'
-      fullPath: '/billings'
-      preLoaderRoute: typeof AdminBillingsImport
+    '/_admin/$': {
+      id: '/_admin/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof AdminSplatImport
       parentRoute: typeof AdminImport
     }
-    '/_admin/champions': {
-      id: '/_admin/champions'
-      path: '/champions'
-      fullPath: '/champions'
-      preLoaderRoute: typeof AdminChampionsImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/cms': {
-      id: '/_admin/cms'
-      path: '/cms'
-      fullPath: '/cms'
-      preLoaderRoute: typeof AdminCmsImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/coaches': {
-      id: '/_admin/coaches'
-      path: '/coaches'
-      fullPath: '/coaches'
-      preLoaderRoute: typeof AdminCoachesImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/community': {
-      id: '/_admin/community'
-      path: '/community'
-      fullPath: '/community'
-      preLoaderRoute: typeof AdminCommunityImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/content': {
-      id: '/_admin/content'
-      path: '/content'
-      fullPath: '/content'
-      preLoaderRoute: typeof AdminContentImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/customMatches': {
-      id: '/_admin/customMatches'
-      path: '/customMatches'
-      fullPath: '/customMatches'
-      preLoaderRoute: typeof AdminCustomMatchesImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/dashboard': {
-      id: '/_admin/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AdminDashboardImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/engagement': {
-      id: '/_admin/engagement'
-      path: '/engagement'
-      fullPath: '/engagement'
-      preLoaderRoute: typeof AdminEngagementImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/gallery': {
-      id: '/_admin/gallery'
-      path: '/gallery'
-      fullPath: '/gallery'
-      preLoaderRoute: typeof AdminGalleryImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/leaderboard': {
-      id: '/_admin/leaderboard'
-      path: '/leaderboard'
-      fullPath: '/leaderboard'
-      preLoaderRoute: typeof AdminLeaderboardImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/linkedPlayers': {
-      id: '/_admin/linkedPlayers'
-      path: '/linkedPlayers'
-      fullPath: '/linkedPlayers'
-      preLoaderRoute: typeof AdminLinkedPlayersImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/matches': {
-      id: '/_admin/matches'
-      path: '/matches'
-      fullPath: '/matches'
-      preLoaderRoute: typeof AdminMatchesImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/perks': {
-      id: '/_admin/perks'
-      path: '/perks'
-      fullPath: '/perks'
-      preLoaderRoute: typeof AdminPerksImport
+    '/_admin/reports': {
+      id: '/_admin/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AdminReportsImport
       parentRoute: typeof AdminImport
     }
     '/_admin/settings': {
@@ -282,39 +200,123 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminStoreImport
       parentRoute: typeof AdminImport
     }
-    '/_admin/subscriptions': {
-      id: '/_admin/subscriptions'
-      path: '/subscriptions'
-      fullPath: '/subscriptions'
-      preLoaderRoute: typeof AdminSubscriptionsImport
+    '/_admin/today': {
+      id: '/_admin/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof AdminTodayImport
       parentRoute: typeof AdminImport
     }
-    '/_admin/tournaments': {
-      id: '/_admin/tournaments'
+    '/_admin/coaching/coaches': {
+      id: '/_admin/coaching/coaches'
+      path: '/coaching/coaches'
+      fullPath: '/coaching/coaches'
+      preLoaderRoute: typeof AdminCoachingCoachesImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/coaching/packages': {
+      id: '/_admin/coaching/packages'
+      path: '/coaching/packages'
+      fullPath: '/coaching/packages'
+      preLoaderRoute: typeof AdminCoachingPackagesImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/community/polls': {
+      id: '/_admin/community/polls'
+      path: '/community/polls'
+      fullPath: '/community/polls'
+      preLoaderRoute: typeof AdminCommunityPollsImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/money/perks': {
+      id: '/_admin/money/perks'
+      path: '/money/perks'
+      fullPath: '/money/perks'
+      preLoaderRoute: typeof AdminMoneyPerksImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/players/coach-assignments': {
+      id: '/_admin/players/coach-assignments'
+      path: '/players/coach-assignments'
+      fullPath: '/players/coach-assignments'
+      preLoaderRoute: typeof AdminPlayersCoachAssignmentsImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/players/plans': {
+      id: '/_admin/players/plans'
+      path: '/players/plans'
+      fullPath: '/players/plans'
+      preLoaderRoute: typeof AdminPlayersPlansImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/tournaments/champions': {
+      id: '/_admin/tournaments/champions'
+      path: '/tournaments/champions'
+      fullPath: '/tournaments/champions'
+      preLoaderRoute: typeof AdminTournamentsChampionsImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/tournaments/registrations': {
+      id: '/_admin/tournaments/registrations'
+      path: '/tournaments/registrations'
+      fullPath: '/tournaments/registrations'
+      preLoaderRoute: typeof AdminTournamentsRegistrationsImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/tournaments/results': {
+      id: '/_admin/tournaments/results'
+      path: '/tournaments/results'
+      fullPath: '/tournaments/results'
+      preLoaderRoute: typeof AdminTournamentsResultsImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/website/gallery': {
+      id: '/_admin/website/gallery'
+      path: '/website/gallery'
+      fullPath: '/website/gallery'
+      preLoaderRoute: typeof AdminWebsiteGalleryImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/website/text': {
+      id: '/_admin/website/text'
+      path: '/website/text'
+      fullPath: '/website/text'
+      preLoaderRoute: typeof AdminWebsiteTextImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/community/': {
+      id: '/_admin/community/'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof AdminCommunityIndexImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/players/': {
+      id: '/_admin/players/'
+      path: '/players'
+      fullPath: '/players'
+      preLoaderRoute: typeof AdminPlayersIndexImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/tournaments/': {
+      id: '/_admin/tournaments/'
       path: '/tournaments'
       fullPath: '/tournaments'
-      preLoaderRoute: typeof AdminTournamentsImport
+      preLoaderRoute: typeof AdminTournamentsIndexImport
       parentRoute: typeof AdminImport
     }
-    '/_admin/trainingPackages': {
-      id: '/_admin/trainingPackages'
-      path: '/trainingPackages'
-      fullPath: '/trainingPackages'
-      preLoaderRoute: typeof AdminTrainingPackagesImport
+    '/_admin/website/news/new': {
+      id: '/_admin/website/news/new'
+      path: '/website/news/new'
+      fullPath: '/website/news/new'
+      preLoaderRoute: typeof AdminWebsiteNewsNewImport
       parentRoute: typeof AdminImport
     }
-    '/_admin/users': {
-      id: '/_admin/users'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof AdminUsersImport
-      parentRoute: typeof AdminImport
-    }
-    '/_admin/cms/new': {
-      id: '/_admin/cms/new'
-      path: '/cms/new'
-      fullPath: '/cms/new'
-      preLoaderRoute: typeof AdminCmsNewImport
+    '/_admin/website/news/': {
+      id: '/_admin/website/news/'
+      path: '/website/news'
+      fullPath: '/website/news'
+      preLoaderRoute: typeof AdminWebsiteNewsIndexImport
       parentRoute: typeof AdminImport
     }
   }
@@ -323,51 +325,51 @@ declare module '@tanstack/react-router' {
 // Create and export the route tree
 
 interface AdminRouteChildren {
-  AdminBillingsRoute: typeof AdminBillingsRoute
-  AdminChampionsRoute: typeof AdminChampionsRoute
-  AdminCmsRoute: typeof AdminCmsRoute
-  AdminCoachesRoute: typeof AdminCoachesRoute
-  AdminCommunityRoute: typeof AdminCommunityRoute
-  AdminContentRoute: typeof AdminContentRoute
-  AdminCustomMatchesRoute: typeof AdminCustomMatchesRoute
-  AdminDashboardRoute: typeof AdminDashboardRoute
-  AdminEngagementRoute: typeof AdminEngagementRoute
-  AdminGalleryRoute: typeof AdminGalleryRoute
-  AdminLeaderboardRoute: typeof AdminLeaderboardRoute
-  AdminLinkedPlayersRoute: typeof AdminLinkedPlayersRoute
-  AdminMatchesRoute: typeof AdminMatchesRoute
-  AdminPerksRoute: typeof AdminPerksRoute
+  AdminSplatRoute: typeof AdminSplatRoute
+  AdminReportsRoute: typeof AdminReportsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminStoreRoute: typeof AdminStoreRoute
-  AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
-  AdminTournamentsRoute: typeof AdminTournamentsRoute
-  AdminTrainingPackagesRoute: typeof AdminTrainingPackagesRoute
-  AdminUsersRoute: typeof AdminUsersRoute
-  AdminCmsNewRoute: typeof AdminCmsNewRoute
+  AdminTodayRoute: typeof AdminTodayRoute
+  AdminCoachingCoachesRoute: typeof AdminCoachingCoachesRoute
+  AdminCoachingPackagesRoute: typeof AdminCoachingPackagesRoute
+  AdminCommunityPollsRoute: typeof AdminCommunityPollsRoute
+  AdminMoneyPerksRoute: typeof AdminMoneyPerksRoute
+  AdminPlayersCoachAssignmentsRoute: typeof AdminPlayersCoachAssignmentsRoute
+  AdminPlayersPlansRoute: typeof AdminPlayersPlansRoute
+  AdminTournamentsChampionsRoute: typeof AdminTournamentsChampionsRoute
+  AdminTournamentsRegistrationsRoute: typeof AdminTournamentsRegistrationsRoute
+  AdminTournamentsResultsRoute: typeof AdminTournamentsResultsRoute
+  AdminWebsiteGalleryRoute: typeof AdminWebsiteGalleryRoute
+  AdminWebsiteTextRoute: typeof AdminWebsiteTextRoute
+  AdminCommunityIndexRoute: typeof AdminCommunityIndexRoute
+  AdminPlayersIndexRoute: typeof AdminPlayersIndexRoute
+  AdminTournamentsIndexRoute: typeof AdminTournamentsIndexRoute
+  AdminWebsiteNewsNewRoute: typeof AdminWebsiteNewsNewRoute
+  AdminWebsiteNewsIndexRoute: typeof AdminWebsiteNewsIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
-  AdminBillingsRoute: AdminBillingsRoute,
-  AdminChampionsRoute: AdminChampionsRoute,
-  AdminCmsRoute: AdminCmsRoute,
-  AdminCoachesRoute: AdminCoachesRoute,
-  AdminCommunityRoute: AdminCommunityRoute,
-  AdminContentRoute: AdminContentRoute,
-  AdminCustomMatchesRoute: AdminCustomMatchesRoute,
-  AdminDashboardRoute: AdminDashboardRoute,
-  AdminEngagementRoute: AdminEngagementRoute,
-  AdminGalleryRoute: AdminGalleryRoute,
-  AdminLeaderboardRoute: AdminLeaderboardRoute,
-  AdminLinkedPlayersRoute: AdminLinkedPlayersRoute,
-  AdminMatchesRoute: AdminMatchesRoute,
-  AdminPerksRoute: AdminPerksRoute,
+  AdminSplatRoute: AdminSplatRoute,
+  AdminReportsRoute: AdminReportsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminStoreRoute: AdminStoreRoute,
-  AdminSubscriptionsRoute: AdminSubscriptionsRoute,
-  AdminTournamentsRoute: AdminTournamentsRoute,
-  AdminTrainingPackagesRoute: AdminTrainingPackagesRoute,
-  AdminUsersRoute: AdminUsersRoute,
-  AdminCmsNewRoute: AdminCmsNewRoute,
+  AdminTodayRoute: AdminTodayRoute,
+  AdminCoachingCoachesRoute: AdminCoachingCoachesRoute,
+  AdminCoachingPackagesRoute: AdminCoachingPackagesRoute,
+  AdminCommunityPollsRoute: AdminCommunityPollsRoute,
+  AdminMoneyPerksRoute: AdminMoneyPerksRoute,
+  AdminPlayersCoachAssignmentsRoute: AdminPlayersCoachAssignmentsRoute,
+  AdminPlayersPlansRoute: AdminPlayersPlansRoute,
+  AdminTournamentsChampionsRoute: AdminTournamentsChampionsRoute,
+  AdminTournamentsRegistrationsRoute: AdminTournamentsRegistrationsRoute,
+  AdminTournamentsResultsRoute: AdminTournamentsResultsRoute,
+  AdminWebsiteGalleryRoute: AdminWebsiteGalleryRoute,
+  AdminWebsiteTextRoute: AdminWebsiteTextRoute,
+  AdminCommunityIndexRoute: AdminCommunityIndexRoute,
+  AdminPlayersIndexRoute: AdminPlayersIndexRoute,
+  AdminTournamentsIndexRoute: AdminTournamentsIndexRoute,
+  AdminWebsiteNewsNewRoute: AdminWebsiteNewsNewRoute,
+  AdminWebsiteNewsIndexRoute: AdminWebsiteNewsIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -375,80 +377,80 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '': typeof AdminRouteWithChildren
-  '/billings': typeof AdminBillingsRoute
-  '/champions': typeof AdminChampionsRoute
-  '/cms': typeof AdminCmsRoute
-  '/coaches': typeof AdminCoachesRoute
-  '/community': typeof AdminCommunityRoute
-  '/content': typeof AdminContentRoute
-  '/customMatches': typeof AdminCustomMatchesRoute
-  '/dashboard': typeof AdminDashboardRoute
-  '/engagement': typeof AdminEngagementRoute
-  '/gallery': typeof AdminGalleryRoute
-  '/leaderboard': typeof AdminLeaderboardRoute
-  '/linkedPlayers': typeof AdminLinkedPlayersRoute
-  '/matches': typeof AdminMatchesRoute
-  '/perks': typeof AdminPerksRoute
+  '/$': typeof AdminSplatRoute
+  '/reports': typeof AdminReportsRoute
   '/settings': typeof AdminSettingsRoute
   '/store': typeof AdminStoreRoute
-  '/subscriptions': typeof AdminSubscriptionsRoute
-  '/tournaments': typeof AdminTournamentsRoute
-  '/trainingPackages': typeof AdminTrainingPackagesRoute
-  '/users': typeof AdminUsersRoute
-  '/cms/new': typeof AdminCmsNewRoute
+  '/today': typeof AdminTodayRoute
+  '/coaching/coaches': typeof AdminCoachingCoachesRoute
+  '/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/community/polls': typeof AdminCommunityPollsRoute
+  '/money/perks': typeof AdminMoneyPerksRoute
+  '/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
+  '/players/plans': typeof AdminPlayersPlansRoute
+  '/tournaments/champions': typeof AdminTournamentsChampionsRoute
+  '/tournaments/registrations': typeof AdminTournamentsRegistrationsRoute
+  '/tournaments/results': typeof AdminTournamentsResultsRoute
+  '/website/gallery': typeof AdminWebsiteGalleryRoute
+  '/website/text': typeof AdminWebsiteTextRoute
+  '/community': typeof AdminCommunityIndexRoute
+  '/players': typeof AdminPlayersIndexRoute
+  '/tournaments': typeof AdminTournamentsIndexRoute
+  '/website/news/new': typeof AdminWebsiteNewsNewRoute
+  '/website/news': typeof AdminWebsiteNewsIndexRoute
 }
 
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '': typeof AdminRouteWithChildren
-  '/billings': typeof AdminBillingsRoute
-  '/champions': typeof AdminChampionsRoute
-  '/cms': typeof AdminCmsRoute
-  '/coaches': typeof AdminCoachesRoute
-  '/community': typeof AdminCommunityRoute
-  '/content': typeof AdminContentRoute
-  '/customMatches': typeof AdminCustomMatchesRoute
-  '/dashboard': typeof AdminDashboardRoute
-  '/engagement': typeof AdminEngagementRoute
-  '/gallery': typeof AdminGalleryRoute
-  '/leaderboard': typeof AdminLeaderboardRoute
-  '/linkedPlayers': typeof AdminLinkedPlayersRoute
-  '/matches': typeof AdminMatchesRoute
-  '/perks': typeof AdminPerksRoute
+  '/$': typeof AdminSplatRoute
+  '/reports': typeof AdminReportsRoute
   '/settings': typeof AdminSettingsRoute
   '/store': typeof AdminStoreRoute
-  '/subscriptions': typeof AdminSubscriptionsRoute
-  '/tournaments': typeof AdminTournamentsRoute
-  '/trainingPackages': typeof AdminTrainingPackagesRoute
-  '/users': typeof AdminUsersRoute
-  '/cms/new': typeof AdminCmsNewRoute
+  '/today': typeof AdminTodayRoute
+  '/coaching/coaches': typeof AdminCoachingCoachesRoute
+  '/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/community/polls': typeof AdminCommunityPollsRoute
+  '/money/perks': typeof AdminMoneyPerksRoute
+  '/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
+  '/players/plans': typeof AdminPlayersPlansRoute
+  '/tournaments/champions': typeof AdminTournamentsChampionsRoute
+  '/tournaments/registrations': typeof AdminTournamentsRegistrationsRoute
+  '/tournaments/results': typeof AdminTournamentsResultsRoute
+  '/website/gallery': typeof AdminWebsiteGalleryRoute
+  '/website/text': typeof AdminWebsiteTextRoute
+  '/community': typeof AdminCommunityIndexRoute
+  '/players': typeof AdminPlayersIndexRoute
+  '/tournaments': typeof AdminTournamentsIndexRoute
+  '/website/news/new': typeof AdminWebsiteNewsNewRoute
+  '/website/news': typeof AdminWebsiteNewsIndexRoute
 }
 
 export interface FileRoutesById {
   __root__: typeof rootRoute
   '/': typeof IndexRoute
   '/_admin': typeof AdminRouteWithChildren
-  '/_admin/billings': typeof AdminBillingsRoute
-  '/_admin/champions': typeof AdminChampionsRoute
-  '/_admin/cms': typeof AdminCmsRoute
-  '/_admin/coaches': typeof AdminCoachesRoute
-  '/_admin/community': typeof AdminCommunityRoute
-  '/_admin/content': typeof AdminContentRoute
-  '/_admin/customMatches': typeof AdminCustomMatchesRoute
-  '/_admin/dashboard': typeof AdminDashboardRoute
-  '/_admin/engagement': typeof AdminEngagementRoute
-  '/_admin/gallery': typeof AdminGalleryRoute
-  '/_admin/leaderboard': typeof AdminLeaderboardRoute
-  '/_admin/linkedPlayers': typeof AdminLinkedPlayersRoute
-  '/_admin/matches': typeof AdminMatchesRoute
-  '/_admin/perks': typeof AdminPerksRoute
+  '/_admin/$': typeof AdminSplatRoute
+  '/_admin/reports': typeof AdminReportsRoute
   '/_admin/settings': typeof AdminSettingsRoute
   '/_admin/store': typeof AdminStoreRoute
-  '/_admin/subscriptions': typeof AdminSubscriptionsRoute
-  '/_admin/tournaments': typeof AdminTournamentsRoute
-  '/_admin/trainingPackages': typeof AdminTrainingPackagesRoute
-  '/_admin/users': typeof AdminUsersRoute
-  '/_admin/cms/new': typeof AdminCmsNewRoute
+  '/_admin/today': typeof AdminTodayRoute
+  '/_admin/coaching/coaches': typeof AdminCoachingCoachesRoute
+  '/_admin/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/_admin/community/polls': typeof AdminCommunityPollsRoute
+  '/_admin/money/perks': typeof AdminMoneyPerksRoute
+  '/_admin/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
+  '/_admin/players/plans': typeof AdminPlayersPlansRoute
+  '/_admin/tournaments/champions': typeof AdminTournamentsChampionsRoute
+  '/_admin/tournaments/registrations': typeof AdminTournamentsRegistrationsRoute
+  '/_admin/tournaments/results': typeof AdminTournamentsResultsRoute
+  '/_admin/website/gallery': typeof AdminWebsiteGalleryRoute
+  '/_admin/website/text': typeof AdminWebsiteTextRoute
+  '/_admin/community/': typeof AdminCommunityIndexRoute
+  '/_admin/players/': typeof AdminPlayersIndexRoute
+  '/_admin/tournaments/': typeof AdminTournamentsIndexRoute
+  '/_admin/website/news/new': typeof AdminWebsiteNewsNewRoute
+  '/_admin/website/news/': typeof AdminWebsiteNewsIndexRoute
 }
 
 export interface FileRouteTypes {
@@ -456,77 +458,77 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | ''
-    | '/billings'
-    | '/champions'
-    | '/cms'
-    | '/coaches'
-    | '/community'
-    | '/content'
-    | '/customMatches'
-    | '/dashboard'
-    | '/engagement'
-    | '/gallery'
-    | '/leaderboard'
-    | '/linkedPlayers'
-    | '/matches'
-    | '/perks'
+    | '/$'
+    | '/reports'
     | '/settings'
     | '/store'
-    | '/subscriptions'
+    | '/today'
+    | '/coaching/coaches'
+    | '/coaching/packages'
+    | '/community/polls'
+    | '/money/perks'
+    | '/players/coach-assignments'
+    | '/players/plans'
+    | '/tournaments/champions'
+    | '/tournaments/registrations'
+    | '/tournaments/results'
+    | '/website/gallery'
+    | '/website/text'
+    | '/community'
+    | '/players'
     | '/tournaments'
-    | '/trainingPackages'
-    | '/users'
-    | '/cms/new'
+    | '/website/news/new'
+    | '/website/news'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | ''
-    | '/billings'
-    | '/champions'
-    | '/cms'
-    | '/coaches'
-    | '/community'
-    | '/content'
-    | '/customMatches'
-    | '/dashboard'
-    | '/engagement'
-    | '/gallery'
-    | '/leaderboard'
-    | '/linkedPlayers'
-    | '/matches'
-    | '/perks'
+    | '/$'
+    | '/reports'
     | '/settings'
     | '/store'
-    | '/subscriptions'
+    | '/today'
+    | '/coaching/coaches'
+    | '/coaching/packages'
+    | '/community/polls'
+    | '/money/perks'
+    | '/players/coach-assignments'
+    | '/players/plans'
+    | '/tournaments/champions'
+    | '/tournaments/registrations'
+    | '/tournaments/results'
+    | '/website/gallery'
+    | '/website/text'
+    | '/community'
+    | '/players'
     | '/tournaments'
-    | '/trainingPackages'
-    | '/users'
-    | '/cms/new'
+    | '/website/news/new'
+    | '/website/news'
   id:
     | '__root__'
     | '/'
     | '/_admin'
-    | '/_admin/billings'
-    | '/_admin/champions'
-    | '/_admin/cms'
-    | '/_admin/coaches'
-    | '/_admin/community'
-    | '/_admin/content'
-    | '/_admin/customMatches'
-    | '/_admin/dashboard'
-    | '/_admin/engagement'
-    | '/_admin/gallery'
-    | '/_admin/leaderboard'
-    | '/_admin/linkedPlayers'
-    | '/_admin/matches'
-    | '/_admin/perks'
+    | '/_admin/$'
+    | '/_admin/reports'
     | '/_admin/settings'
     | '/_admin/store'
-    | '/_admin/subscriptions'
-    | '/_admin/tournaments'
-    | '/_admin/trainingPackages'
-    | '/_admin/users'
-    | '/_admin/cms/new'
+    | '/_admin/today'
+    | '/_admin/coaching/coaches'
+    | '/_admin/coaching/packages'
+    | '/_admin/community/polls'
+    | '/_admin/money/perks'
+    | '/_admin/players/coach-assignments'
+    | '/_admin/players/plans'
+    | '/_admin/tournaments/champions'
+    | '/_admin/tournaments/registrations'
+    | '/_admin/tournaments/results'
+    | '/_admin/website/gallery'
+    | '/_admin/website/text'
+    | '/_admin/community/'
+    | '/_admin/players/'
+    | '/_admin/tournaments/'
+    | '/_admin/website/news/new'
+    | '/_admin/website/news/'
   fileRoutesById: FileRoutesById
 }
 
@@ -562,83 +564,35 @@ export const routeTree = rootRoute
     "/_admin": {
       "filePath": "_admin.tsx",
       "children": [
-        "/_admin/billings",
-        "/_admin/champions",
-        "/_admin/cms",
-        "/_admin/coaches",
-        "/_admin/community",
-        "/_admin/content",
-        "/_admin/customMatches",
-        "/_admin/dashboard",
-        "/_admin/engagement",
-        "/_admin/gallery",
-        "/_admin/leaderboard",
-        "/_admin/linkedPlayers",
-        "/_admin/matches",
-        "/_admin/perks",
+        "/_admin/$",
+        "/_admin/reports",
         "/_admin/settings",
         "/_admin/store",
-        "/_admin/subscriptions",
-        "/_admin/tournaments",
-        "/_admin/trainingPackages",
-        "/_admin/users",
-        "/_admin/cms/new"
+        "/_admin/today",
+        "/_admin/coaching/coaches",
+        "/_admin/coaching/packages",
+        "/_admin/community/polls",
+        "/_admin/money/perks",
+        "/_admin/players/coach-assignments",
+        "/_admin/players/plans",
+        "/_admin/tournaments/champions",
+        "/_admin/tournaments/registrations",
+        "/_admin/tournaments/results",
+        "/_admin/website/gallery",
+        "/_admin/website/text",
+        "/_admin/community/",
+        "/_admin/players/",
+        "/_admin/tournaments/",
+        "/_admin/website/news/new",
+        "/_admin/website/news/"
       ]
     },
-    "/_admin/billings": {
-      "filePath": "_admin/billings.tsx",
+    "/_admin/$": {
+      "filePath": "_admin/$.tsx",
       "parent": "/_admin"
     },
-    "/_admin/champions": {
-      "filePath": "_admin/champions.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/cms": {
-      "filePath": "_admin/cms.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/coaches": {
-      "filePath": "_admin/coaches.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/community": {
-      "filePath": "_admin/community.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/content": {
-      "filePath": "_admin/content.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/customMatches": {
-      "filePath": "_admin/customMatches.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/dashboard": {
-      "filePath": "_admin/dashboard.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/engagement": {
-      "filePath": "_admin/engagement.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/gallery": {
-      "filePath": "_admin/gallery.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/leaderboard": {
-      "filePath": "_admin/leaderboard.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/linkedPlayers": {
-      "filePath": "_admin/linkedPlayers.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/matches": {
-      "filePath": "_admin/matches.tsx",
-      "parent": "/_admin"
-    },
-    "/_admin/perks": {
-      "filePath": "_admin/perks.tsx",
+    "/_admin/reports": {
+      "filePath": "_admin/reports.tsx",
       "parent": "/_admin"
     },
     "/_admin/settings": {
@@ -649,24 +603,72 @@ export const routeTree = rootRoute
       "filePath": "_admin/store.tsx",
       "parent": "/_admin"
     },
-    "/_admin/subscriptions": {
-      "filePath": "_admin/subscriptions.tsx",
+    "/_admin/today": {
+      "filePath": "_admin/today.tsx",
       "parent": "/_admin"
     },
-    "/_admin/tournaments": {
-      "filePath": "_admin/tournaments.tsx",
+    "/_admin/coaching/coaches": {
+      "filePath": "_admin/coaching/coaches.tsx",
       "parent": "/_admin"
     },
-    "/_admin/trainingPackages": {
-      "filePath": "_admin/trainingPackages.tsx",
+    "/_admin/coaching/packages": {
+      "filePath": "_admin/coaching/packages.tsx",
       "parent": "/_admin"
     },
-    "/_admin/users": {
-      "filePath": "_admin/users.tsx",
+    "/_admin/community/polls": {
+      "filePath": "_admin/community/polls.tsx",
       "parent": "/_admin"
     },
-    "/_admin/cms/new": {
-      "filePath": "_admin/cms_.new.tsx",
+    "/_admin/money/perks": {
+      "filePath": "_admin/money/perks.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/players/coach-assignments": {
+      "filePath": "_admin/players/coach-assignments.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/players/plans": {
+      "filePath": "_admin/players/plans.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/tournaments/champions": {
+      "filePath": "_admin/tournaments/champions.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/tournaments/registrations": {
+      "filePath": "_admin/tournaments/registrations.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/tournaments/results": {
+      "filePath": "_admin/tournaments/results.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/website/gallery": {
+      "filePath": "_admin/website/gallery.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/website/text": {
+      "filePath": "_admin/website/text.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/community/": {
+      "filePath": "_admin/community/index.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/players/": {
+      "filePath": "_admin/players/index.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/tournaments/": {
+      "filePath": "_admin/tournaments/index.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/website/news/new": {
+      "filePath": "_admin/website/news/new.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/website/news/": {
+      "filePath": "_admin/website/news/index.tsx",
       "parent": "/_admin"
     }
   }
