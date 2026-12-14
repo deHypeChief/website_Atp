@@ -11,14 +11,15 @@ import { DataTablePagination } from "@/components/table/pagination"
 
 /**
  * The one table every admin list uses: search, sortable columns, a column picker and pages.
- *   search   — which column the search box filters, and its placeholder
+ *   search   — the search box: give `column` to search one column, or leave it out to
+ *              search every column (names, emails, plans…)
  *   toolbar  — buttons shown to the right of the search box
  *   empty    — what to say when there are no rows
  */
 export function DataTable<TData, TValue>({ columns, data, search, toolbar, empty = "Nothing here yet.", pageSize = 10 }: {
     columns: ColumnDef<TData, TValue>[]
     data: TData[]
-    search?: { column: string, placeholder: string }
+    search?: { column?: string, placeholder: string }
     toolbar?: ReactNode
     empty?: ReactNode
     pageSize?: number
@@ -26,6 +27,7 @@ export function DataTable<TData, TValue>({ columns, data, search, toolbar, empty
     const [sorting, setSorting] = useState<SortingState>([])
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+    const [globalFilter, setGlobalFilter] = useState("")
     const table = useReactTable({
         data, columns,
         getCoreRowModel: getCoreRowModel(),
@@ -35,7 +37,9 @@ export function DataTable<TData, TValue>({ columns, data, search, toolbar, empty
         onSortingChange: setSorting,
         onColumnFiltersChange: setColumnFilters,
         onColumnVisibilityChange: setColumnVisibility,
-        state: { sorting, columnFilters, columnVisibility },
+        onGlobalFilterChange: setGlobalFilter,
+        globalFilterFn: "includesString",
+        state: { sorting, columnFilters, columnVisibility, globalFilter },
         initialState: { pagination: { pageSize } },
     })
     const hideable = table.getAllColumns().filter(c => c.getCanHide() && c.columnDef.header)
@@ -45,8 +49,8 @@ export function DataTable<TData, TValue>({ columns, data, search, toolbar, empty
                 {search && (
                     <Input
                         placeholder={search.placeholder}
-                        value={(table.getColumn(search.column)?.getFilterValue() as string) ?? ""}
-                        onChange={e => table.getColumn(search.column)?.setFilterValue(e.target.value)}
+                        value={search.column ? (table.getColumn(search.column)?.getFilterValue() as string) ?? "" : globalFilter}
+                        onChange={e => search.column ? table.getColumn(search.column)?.setFilterValue(e.target.value) : setGlobalFilter(e.target.value)}
                         className="max-w-xs"
                         aria-label={search.placeholder}
                     />

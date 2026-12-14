@@ -63,8 +63,8 @@ export default function Tournament() {
           <article className="championArchiveCard">
             <header><span>{item.year}</span><div><small>{item.edition}</small><h3>{item.division}</h3></div></header>
             <div className="championPair">
-              <figure className="championGold"><img src={item.champion} alt={item.championName ? `${item.championName}, ${item.year} ${item.division} champion` : `${item.year} ${item.division} champion`} /><figcaption><b>Champion</b><span>{item.championName || "Gold"}</span></figcaption></figure>
-              <figure className="championSilver"><img src={item.finalist} alt={item.finalistName ? `${item.finalistName}, ${item.year} ${item.division} finalist` : `${item.year} ${item.division} finalist`} /><figcaption><b>Finalist</b><span>{item.finalistName || "Silver"}</span></figcaption></figure>
+              <figure className="championGold"><img src={item.champion} alt={item.championName ? `${item.championName}, ${item.year} ${item.division} champion` : `${item.year} ${item.division} champion`} /><figcaption><b>Champion</b><span>Gold</span></figcaption></figure>
+              <figure className="championSilver"><img src={item.finalist} alt={item.finalistName ? `${item.finalistName}, ${item.year} ${item.division} finalist` : `${item.year} ${item.division} finalist`} /><figcaption><b>Finalist</b><span>Silver</span></figcaption></figure>
             </div>
             {item.drawId
               ? <footer><Link className="championDrawLink" to={`/draw/${item.drawId}`}><span>View the draw</span><Icon icon="solar:arrow-right-linear" /></Link></footer>

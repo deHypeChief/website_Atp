@@ -3,31 +3,37 @@ import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { deleteCoach, getCoachActivity, inviteCoach, setCoachPortal } from "@/apis/endpoints"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Pencil, Trash2 } from "lucide-react"
+import { Link } from "@tanstack/react-router"
 import { CoachEditor, type CoachRecord } from "./coachEditor"
 
-export type Coaches = CoachRecord & { portalAccess?: boolean; passwordSetAt?: string | null; lastLoginAt?: string | null; _id: string; coachName: string; email: string; imageUrl: string; avgRate: number; bioInfo: string; level: string; comment: [] }
+export type Coaches = CoachRecord & { players?: number; portalAccess?: boolean; passwordSetAt?: string | null; lastLoginAt?: string | null; _id: string; coachName: string; email: string; imageUrl: string; avgRate: number; bioInfo: string; level: string; comment: [] }
 
 export const columns: ColumnDef<Coaches>[] = [
 	{
-		accessorKey: "imageUrl",
-		header: "Profile",
-		size: 80,
-		cell: ({ row }) => <div className="proBoxImg"><img src={row.original.imageUrl} alt="" /></div>,
-	},
-	{
-		accessorKey: "coachName",
+		id: "coach",
+		accessorFn: c => `${c.coachName} ${c.email} ${c.title || ""}`,
 		header: "Coach",
 		cell: ({ row }) => {
 			const c = row.original
-			return <div className="grid gap-0.5">
-				<span className="font-medium">{c.coachName?.trim()}</span>
-				<span className="text-xs text-muted-foreground">{[c.title, c.experienceYears ? `${c.experienceYears} yrs` : "", c.email].filter(Boolean).join(" · ")}</span>
+			return <div className="flex min-w-[14rem] items-center gap-3">
+				<span className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-muted">{c.imageUrl && <img src={c.imageUrl} alt="" className="h-full w-full object-cover" />}</span>
+				<div className="grid min-w-0 gap-0.5">
+					<span className="truncate font-medium">{c.coachName?.trim()}</span>
+					<span className="truncate text-xs text-muted-foreground">{[c.title, c.experienceYears ? `${c.experienceYears} yrs` : "", c.email].filter(Boolean).join(" · ")}</span>
+				</div>
 			</div>
 		},
 	},
 	{
+		accessorKey: "players",
+		header: "Players",
+		cell: ({ row }) => <Link to="/players/coach-assignments" className={row.original.players ? "font-medium hover:underline" : "text-muted-foreground"}>{row.original.players || 0}</Link>,
+	},
+	{
 		id: "coaches",
-		header: "Coaches",
+		header: "Who they teach",
 		cell: ({ row }) => {
 			const c = row.original
 			const parts = [...(c.ageGroups || []).map(a => a.replace(/\s*\(.*\)/, "")), ...(c.playerLevels || [])]
@@ -39,7 +45,7 @@ export const columns: ColumnDef<Coaches>[] = [
 	},
 	{
 		id: "trains",
-		header: "Trains",
+		header: "Specialties",
 		cell: ({ row }) => {
 			const s = row.original.specialties || []
 			return s.length ? <span className="text-xs">{s.slice(0, 3).join(", ")}{s.length > 3 ? ` +${s.length - 3}` : ""}</span> : <span className="text-xs text-muted-foreground">Not set</span>
@@ -62,7 +68,7 @@ export const columns: ColumnDef<Coaches>[] = [
 	},
 	{
 		id: "action",
-		header: "Action",
+		header: "",
 		cell: ({ row }) => <CoachActions coach={row.original} />,
 	},
 ]
@@ -76,13 +82,9 @@ function CoachActions({ coach }: { coach: Coaches }) {
 		qc.invalidateQueries({ queryKey: ["coaches"] })
 	}
 	return (
-		<div className="coachAction">
-			<button type="button" className="coachActions" aria-label={`Edit ${coach.coachName}`} onClick={() => setOpen(true)}>
-				<svg xmlns="http://www.w3.org/2000/svg" width={20} height={20} viewBox="0 0 24 24"><path fill="#fff" d="M18.925 3.137a3.027 3.027 0 0 0-4.283.001l-9.507 9.52a3.03 3.03 0 0 0-.885 2.139V18c0 .414.336.75.75.75h3.223c.803 0 1.573-.32 2.14-.887l9.5-9.506a3.03 3.03 0 0 0 0-4.28zM4 20.25a.75.75 0 0 0 0 1.5h16a.75.75 0 0 0 0-1.5z"></path></svg>
-			</button>
-			<button type="button" className="coachActions" aria-label={`Delete ${coach.coachName}`} onClick={removeCoach}>
-				<svg xmlns="http://www.w3.org/2000/svg" width={20} height={20} viewBox="0 0 24 24"><path fill="#de0f0f" d="M7 21q-.825 0-1.412-.587T5 19V6H4V4h5V3h6v1h5v2h-1v13q0 .825-.587 1.413T17 21zm2-4h2V8H9zm4 0h2V8h-2z"></path></svg>
-			</button>
+		<div className="flex justify-end gap-1">
+			<Button variant="ghost" size="icon" aria-label={`Edit ${coach.coachName}`} title="Edit" onClick={() => setOpen(true)}><Pencil className="h-4 w-4" /></Button>
+			<Button variant="ghost" size="icon" aria-label={`Delete ${coach.coachName}`} title="Delete" className="text-red-600 hover:text-red-600" onClick={removeCoach}><Trash2 className="h-4 w-4" /></Button>
 			<CoachEditor coach={coach} open={open} onOpenChange={setOpen} />
 		</div>
 	)

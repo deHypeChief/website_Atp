@@ -24,7 +24,7 @@ The menu has one section per area of the business. The list lives in
 |-------------|----------------------------------------------------------------------------------|
 | Overview    | Today `/today` · Reports `/reports`                                              |
 | Players     | All players `/players` · Memberships & training `/players/plans` · Coach assignments `/players/coach-assignments` |
-| Coaching    | Coaches `/coaching/coaches` · Training packages `/coaching/packages`             |
+| Coaching    | Coaches `/coaching/coaches` · Training packages `/coaching/packages` · Free sessions `/coaching/free-sessions` |
 | Tournaments | Tournaments `/tournaments` · Registrations & live scores `/tournaments/registrations` · Draws & results `/tournaments/results` · Champions `/tournaments/champions` |
 | Money       | Membership perks `/money/perks`                                                  |
 | Store       | ATP Royale `/store`                                                              |

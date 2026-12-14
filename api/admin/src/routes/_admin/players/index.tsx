@@ -1,37 +1,31 @@
-import { PageHeader, StatCard } from '@/components/page/page'
 import { createFileRoute } from '@tanstack/react-router'
-import { 
-  useQuery
-} from "@tanstack/react-query"
-import { User } from "lucide-react"
-import { DataTable } from '@/components/table/data-table'
-import { columns } from '@/features/players/users/columns'
+import { useQuery } from '@tanstack/react-query'
 import { getUsers } from '@/apis/endpoints'
+import { DataTable } from '@/components/table/data-table'
+import { ErrorState, LoadingState, PageHeader, StatCard } from '@/components/page/page'
+import { columns, type PlayerRow } from '@/features/players/users/columns'
 
+export const Route = createFileRoute('/_admin/players/')({ component: AllPlayers })
 
-export const Route = createFileRoute('/_admin/players/')({
-  component: () => <Users />,
-})
-
-
-function Users() {
-  const users = useQuery({ queryKey: ['user'], queryFn: getUsers })
-
-
+/** Everyone with an ATP account. Click a name for their profile. */
+function AllPlayers() {
+  const q = useQuery({ queryKey: ['user'], queryFn: getUsers })
+  const players: PlayerRow[] = q.data || []
+  const count = (fn: (p: PlayerRow) => boolean) => players.filter(fn).length
   return (
-    <div className="users">
-      <PageHeader title='All players' description='Everyone with an ATP account. Open a player to see their plans, coach and matches.' />
-
-      <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-
-          <StatCard label='Players' value={users?.data?.length ?? "–"} hint='With an ATP account' icon={<><User className="h-4 w-4 text-muted-foreground" /></>} />
+    <>
+      <PageHeader title="All players" description="Everyone with an ATP account. Click a name to see their contact details, plans, coach, tournaments and payments, and to fix their email or level." />
+      {q.isLoading ? <LoadingState text="Loading players…" /> : q.isError ? <ErrorState error={q.error} retry={() => q.refetch()} /> : (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <StatCard label="Players" value={players.length} />
+            <StatCard label="Premium members" value={count(p => p.membershipState === "active")} to="/players/plans" />
+            <StatCard label="In training" value={count(p => p.trainingState === "active")} to="/players/plans" />
+            <StatCard label="Played a tournament" value={count(p => (p.tournamentsEntered || 0) > 0)} />
+          </div>
+          <DataTable data={players} columns={columns} search={{ placeholder: "Search name, username or email…" }} empty="No players match." pageSize={20} />
         </div>
-
-        <div>
-          <DataTable data={users?.data?.length ? users.data : []} columns={columns} search={{ column: "email", placeholder: "Search by email…" }} empty="No players yet." />
-        </div>
-      </div>
-    </div>
+      )}
+    </>
   )
 }

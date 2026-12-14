@@ -21,7 +21,7 @@ function Today() {
     const a = today.data?.attention
     const jobs = a ? [
         { n: a.waitingForCoach, icon: Link2, text: plural(a.waitingForCoach, 'player') + ' paid for training and need a coach', to: '/players/coach-assignments', action: 'Assign coaches' },
-        { n: a.freeSessionRequests, icon: Gift, text: plural(a.freeSessionRequests, 'free coaching session request') + ' waiting for a time', to: '/money/perks', action: 'Book sessions' },
+        { n: a.freeSessionRequests, icon: Gift, text: plural(a.freeSessionRequests, 'free coaching session request') + ' waiting for a time', to: '/coaching/free-sessions', action: 'Book sessions' },
         { n: a.ordersToShip, icon: Package, text: plural(a.ordersToShip, 'paid store order') + ' to pack and ship', to: '/store', action: 'Open orders' },
         { n: a.coachesWithoutLogin, icon: UserCog, text: plural(a.coachesWithoutLogin, 'coach', 'coaches') + " can't sign in to the coach portal yet", to: '/coaching/coaches', action: 'Set up logins' },
         { n: a.membershipsEnding + a.trainingEnding, icon: CalendarClock, text: [a.membershipsEnding && plural(a.membershipsEnding, 'membership'), a.trainingEnding && plural(a.trainingEnding, 'training plan')].filter(Boolean).join(' and ') + ' end in the next 7 days', to: '/players/plans', action: 'See who' },

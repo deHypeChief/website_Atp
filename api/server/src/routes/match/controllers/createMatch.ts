@@ -145,13 +145,15 @@ const createMatch = new Elysia()
             return { message: "Error during match registration" };
         }
     })
-    .post("/matchCheck", async ({ set, body }) => {
-        const { tournament, user } = body;
+    // Whether the signed-in player is already registered for a tournament. Always checks the
+    // signed-in player (any "user" in the body is ignored), and returns only the registration.
+    .post("/matchCheck", async ({ set, body, user }) => {
+        const { tournament } = body as any;
 
         try {
-            const existingMatch = await Match.findOne({ tournament, user })
-                .populate("user")
-                .populate("tournament");
+            const existingMatch = await Match.findOne({ tournament, user: user._id })
+                .select("tournament tourCheck createdAt")
+                .populate("tournament", "name date location");
 
             if (existingMatch) {
                 set.status = 200;

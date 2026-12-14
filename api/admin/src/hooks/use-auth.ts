@@ -24,12 +24,13 @@ export const useAuth = () => {
                 title: "Login Valid",
             })
             return data.data
-        } catch (err: Error) {
+        } catch (err: any) {
             console.error(err)
             toast({
                 variant: "destructive",
-                title: "Login Error",
-                description: err.response.data,
+                title: "Couldn't sign in",
+                // The server answers "Invalid credentials" (text) or { message } (e.g. locked after wrong PINs).
+                description: typeof err?.response?.data === "string" ? (err.response.data === "Invalid credentials" ? "Check your email and PIN." : err.response.data) : err?.response?.data?.message || "Check your connection and try again.",
             })
         }
     };

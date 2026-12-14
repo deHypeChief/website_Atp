@@ -336,3 +336,17 @@ export type TodaySummary = {
 	tournaments: { _id: string, name: string, date: string, category: string, registered: number, membersOnlyUntil: string | null }[]
 }
 export const getToday = async () => (await api.get(`/admin/today`)).data as TodaySummary
+
+/** Players section: every player with a membership or training plan (from /admin/plans). */
+export type PlanRow = {
+	_id: string
+	player: { _id: string, name: string, email: string, phone: string, picture: string }
+	membership: { plan: string | null, state: import('@/features/players/plan-state').PlanState, endDate: string | null, autoRenew: boolean }
+	training: { plan: string | null, name: string | null, state: import('@/features/players/plan-state').PlanState, endDate: string | null }
+	coach: { name: string | null, status: 'Assigned' | 'Pending' } | null
+}
+export const getPlans = async () => (await api.get(`/admin/plans`)).data.plans as PlanRow[]
+
+/** Coach assignments: give a player a coach, or change it. The player is told by notification and email. */
+export const assignCoach = async (playerId: string, coachId: string) => (await api.get(`/assigncoach/${playerId}/${coachId}`)).data
+export const changeCoach = async (playerId: string, coachId: string) => (await api.get(`/assigncoach/update/${playerId}/${coachId}`)).data

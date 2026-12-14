@@ -33,7 +33,7 @@ const assignCaoch = new Elysia()
                 })
                 .populate({
                     path: "playerId",
-                    select: "fullName"
+                    select: "fullName username email phoneNumber picture level"
                 });
 
             // Returning the assignments to the client
@@ -63,19 +63,15 @@ const assignCaoch = new Elysia()
             }
 
 
-            // look for existing assignment for registered player
-            const existingAssignment = await CoachAssignment.findOne({ playerId, status: "Pending" });
-
-            if (!existingAssignment) {
-                set.status = 400;
-                return { message: "No pending assignment found for this player" };
-            }
-
-            // Update the existing assignment with the new coachId
+            // The player's assignment record: the pending one made at checkout, an existing one,
+            // or a new one for a player in training who never got a record.
+            const existingAssignment: any = await CoachAssignment.findOne({ playerId }).sort({ status: -1, updatedAt: -1 })
+                || new CoachAssignment({ playerId, status: "Pending" });
+            const changed = existingAssignment.status === "Assigned" && String(existingAssignment.coachId) !== String(coach._id);
             existingAssignment.coachId = coachId;
             existingAssignment.status = "Assigned";
             await existingAssignment.save();
-            await tellPlayerTheirCoach(player, coach, false);
+            await tellPlayerTheirCoach(player, coach, changed);
 
             // Returning the updated assignment to the client
             set.status = 200;
@@ -85,8 +81,8 @@ const assignCaoch = new Elysia()
             };
         } catch (err) {
             set.status = 500;
-            console.log(err)
-            return { message: "Error while linking coach to player", error: err };
+            console.error(err)
+            return { message: "Error while linking coach to player" };
         }
     })
     .get("/assigncoach/update/:playerId/:coachId", async ({ set, params: { coachId, playerId } }) => {
