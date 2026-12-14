@@ -6,9 +6,9 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { saveCoach } from "@/apis/endpoints"
+import { saveCoach, setCoachPassword } from "@/apis/endpoints"
 import { useCloudinary } from "@/hooks/use-cloudinary"
-import { X, Plus } from "lucide-react"
+import { X, Plus, Eye, EyeOff, Copy, RefreshCw } from "lucide-react"
 
 /** The choices the website groups coaches by. Anything else can be typed in. */
 export const PLAYER_LEVELS = ["Beginner", "Intermediate", "Advanced", "Competitive / tournament"]
@@ -168,6 +168,8 @@ export function CoachEditor({ coach, open, onOpenChange }: { coach?: CoachRecord
             <Field label="Order on the coaches page (lower first)"><Input type="number" value={form.order} onChange={e => set("order", e.target.value)} className="max-w-[140px]" /></Field>
           </Section>
 
+          {!isNew && coach?._id && <PortalPassword coach={coach} />}
+
           <div className="sticky bottom-0 -mx-6 flex items-center gap-3 border-t bg-background px-6 py-4">
             <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : isNew ? "Add coach" : "Save changes"}</Button>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Close</Button>
@@ -208,4 +210,60 @@ function TagList({ label, value, onChange, placeholder }: { label: string, value
       </span>))}</div>}
     <AddItem placeholder={placeholder} onAdd={v => !value.includes(v) && onChange([...value, v])} />
   </Field>
+}
+
+/** An easy-to-read password: two words and four digits, e.g. "Volley-Court-4821". */
+function makePassword() {
+  const words = ["Ace", "Volley", "Serve", "Court", "Rally", "Smash", "Spin", "Match", "Lob", "Drop", "Net", "Deuce", "Slice", "Baseline"]
+  const pick = () => words[crypto.getRandomValues(new Uint32Array(1))[0] % words.length]
+  const digits = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, "0")
+  return `${pick()}-${pick()}-${digits}`
+}
+
+/**
+ * Sets the coach's portal password from the admin. The admin can see what they type (eye
+ * button), generate one and copy it. Once saved it is stored scrambled, so it can't be read back.
+ */
+function PortalPassword({ coach }: { coach: CoachRecord }) {
+  const qc = useQueryClient()
+  const [password, setPassword] = useState("")
+  const [show, setShow] = useState(true)
+  const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null)
+  const [savedPassword, setSavedPassword] = useState("")
+  const save = useMutation({
+    mutationFn: () => setCoachPassword(coach._id!, password),
+    onSuccess: r => { setMsg({ ok: true, text: r.message }); setSavedPassword(password); qc.invalidateQueries({ queryKey: ["coaches"] }) },
+    onError: e => setMsg({ ok: false, text: errorText(e) }),
+  })
+  const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); setMsg({ ok: true, text: "Copied." }) } catch { setMsg({ ok: false, text: "Couldn't copy. Select the password and copy it yourself." }) } }
+  const site = "https://atpinternational.org"
+  const shareText = savedPassword ? `Hi ${coach.coachName?.trim().split(" ")[0] || "Coach"}, your ATP coach portal is ready. Sign in at ${site}/coach with ${coach.email} and the password ${savedPassword}. You can change it under My profile.` : ""
+  const phone = String(coach.phone || "").replace(/\D/g, "")
+  const wa = phone ? `https://wa.me/${phone.startsWith("0") ? `234${phone.slice(1)}` : phone}?text=${encodeURIComponent(shareText)}` : `https://wa.me/?text=${encodeURIComponent(shareText)}`
+  return (
+    <Section title="Coach portal login">
+      <p className="text-xs text-muted-foreground">
+        Set a password for {coach.coachName?.trim()} to sign in at <b>/coach</b> with their email ({coach.email}). Setting one turns their access on and signs them out anywhere else.
+        For security it's stored scrambled, so you can see it only here, before and just after you save it. To change it later, set a new one.
+      </p>
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Input type={show ? "text" : "password"} value={password} onChange={e => { setPassword(e.target.value); setSavedPassword(""); setMsg(null) }} placeholder="At least 8 characters" autoComplete="new-password" onKeyDown={e => { if (e.key === "Enter") e.preventDefault() }} aria-label="New coach password" className="pr-10 font-mono" />
+          <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground">
+            {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
+        <Button type="button" variant="outline" size="icon" aria-label="Make a password" title="Make a password" onClick={() => { setPassword(makePassword()); setShow(true); setSavedPassword(""); setMsg(null) }}><RefreshCw className="h-4 w-4" /></Button>
+        <Button type="button" variant="outline" size="icon" aria-label="Copy password" title="Copy password" disabled={!password} onClick={() => copy(password)}><Copy className="h-4 w-4" /></Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="secondary" disabled={password.trim().length < 8 || save.isPending} onClick={() => { setMsg(null); save.mutate() }}>{save.isPending ? "Setting…" : "Set password"}</Button>
+        {savedPassword && <>
+          <Button type="button" variant="outline" onClick={() => copy(shareText)}>Copy sign-in message</Button>
+          <a href={wa} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline underline-offset-2">Send on WhatsApp</a>
+        </>}
+      </div>
+      {msg && <p className={`text-sm ${msg.ok ? "text-[#4d7a00] dark:text-[#a6e22e]" : "text-red-600 dark:text-red-400"}`} role={msg.ok ? "status" : "alert"}>{msg.text}</p>}
+    </Section>
+  )
 }

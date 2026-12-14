@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
@@ -38,14 +38,28 @@ function ReviewDialog({ coach, mine, onClose }) {
 
 export default function YourCoach() {
   const [reviewOpen, setReviewOpen] = useState(false);
-  const query = useQuery({ queryKey: ["coachUserData"], queryFn: getUserCoachData, retry: false });
-  const training = useQuery({ queryKey: ["myTraining"], queryFn: getMyTraining, retry: false });
+  const query = useQuery({ queryKey: ["coachUserData"], queryFn: getUserCoachData, retry: 1, retryDelay: 800 });
+  const training = useQuery({ queryKey: ["myTraining"], queryFn: getMyTraining, retry: 1, retryDelay: 800 });
   const coachInfo = query.data?.data?.coachInfo;
   const coach = coachInfo?.coachId;
+  // If the server is slow, say so after a few seconds and offer a retry, rather than spinning forever.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!query.isLoading) { setSlow(false); return undefined; }
+    const timer = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(timer);
+  }, [query.isLoading]);
+  const retry = <button type="button" className="coachPrimary" onClick={() => { setSlow(false); query.refetch(); training.refetch(); }}>Try again</button>;
 
-  if (query.isLoading) return <main className="playerUtility">{header}<PlayerLoading text="Loading your coach…" /></main>;
-  if (coachInfo?.status === "Pending") return <main className="playerUtility">{header}<PlayerEmpty icon="solar:clock-circle-linear" title="Your coach match is underway." text="We're pairing you with the right ATP coach. You'll get a notification as soon as it's done." /></main>;
-  if (coachInfo?.status !== "Assigned" || !coach) return <main className="playerUtility">{header}<PlayerEmpty icon="solar:user-plus-linear" title="No coach assigned yet." text="Choose a training plan and we'll connect you with an ATP coach for your level." to="/u/billings" label="Explore training plans" /></main>;
+  if (query.isLoading && !slow) return <main className="playerUtility">{header}<PlayerLoading text="Loading your coach…" /></main>;
+  if (query.isLoading || query.isError) return (
+    <main className="playerUtility">{header}
+      <div className="playerEmpty"><Icon icon="solar:refresh-circle-linear" /><h2>{query.isError ? "We couldn't load your coach." : "This is taking longer than usual."}</h2><p>Check your connection, then try again.</p>{retry}</div>
+    </main>
+  );
+  if (coachInfo?.status === "Pending") return <main className="playerUtility">{header}<PlayerEmpty icon="solar:clock-circle-linear" title="Your coach is being assigned." text="Your training payment went through. The ATP team is matching you with a coach for your level. You'll get a notification and an email as soon as it's done." /></main>;
+  if (coachInfo?.status === "Assigned" && !coach) return <main className="playerUtility">{header}<PlayerEmpty icon="solar:user-cross-rounded-linear" title="Your coach is changing." text="Your previous coach is no longer available. The ATP team will assign you a new coach and let you know." /></main>;
+  if (!coachInfo || !coach) return <main className="playerUtility">{header}<PlayerEmpty icon="solar:user-plus-linear" title="You don't have a coach yet." text="Choose a training plan and pick your coach, or we'll match you with one for your level." to="/membership/adult" label="See training plans" /></main>;
 
   const t = training.data;
   const comments = coach.comment || [];
