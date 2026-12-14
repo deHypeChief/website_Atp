@@ -23,9 +23,10 @@ import { Route as AdminPlayersIndexImport } from './routes/_admin/players/index'
 import { Route as AdminCommunityIndexImport } from './routes/_admin/community/index'
 import { Route as AdminWebsiteTextImport } from './routes/_admin/website/text'
 import { Route as AdminWebsiteGalleryImport } from './routes/_admin/website/gallery'
-import { Route as AdminTournamentsResultsImport } from './routes/_admin/tournaments/results'
-import { Route as AdminTournamentsRegistrationsImport } from './routes/_admin/tournaments/registrations'
+import { Route as AdminTournamentsRankingsImport } from './routes/_admin/tournaments/rankings'
+import { Route as AdminTournamentsFriendliesImport } from './routes/_admin/tournaments/friendlies'
 import { Route as AdminTournamentsChampionsImport } from './routes/_admin/tournaments/champions'
+import { Route as AdminTournamentsTournamentIdImport } from './routes/_admin/tournaments/$tournamentId'
 import { Route as AdminPlayersPlansImport } from './routes/_admin/players/plans'
 import { Route as AdminPlayersCoachAssignmentsImport } from './routes/_admin/players/coach-assignments'
 import { Route as AdminMoneyPerksImport } from './routes/_admin/money/perks'
@@ -98,21 +99,28 @@ const AdminWebsiteGalleryRoute = AdminWebsiteGalleryImport.update({
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminTournamentsResultsRoute = AdminTournamentsResultsImport.update({
-  path: '/tournaments/results',
+const AdminTournamentsRankingsRoute = AdminTournamentsRankingsImport.update({
+  path: '/tournaments/rankings',
   getParentRoute: () => AdminRoute,
 } as any)
 
-const AdminTournamentsRegistrationsRoute =
-  AdminTournamentsRegistrationsImport.update({
-    path: '/tournaments/registrations',
+const AdminTournamentsFriendliesRoute = AdminTournamentsFriendliesImport.update(
+  {
+    path: '/tournaments/friendlies',
     getParentRoute: () => AdminRoute,
-  } as any)
+  } as any,
+)
 
 const AdminTournamentsChampionsRoute = AdminTournamentsChampionsImport.update({
   path: '/tournaments/champions',
   getParentRoute: () => AdminRoute,
 } as any)
+
+const AdminTournamentsTournamentIdRoute =
+  AdminTournamentsTournamentIdImport.update({
+    path: '/tournaments/$tournamentId',
+    getParentRoute: () => AdminRoute,
+  } as any)
 
 const AdminPlayersPlansRoute = AdminPlayersPlansImport.update({
   path: '/players/plans',
@@ -262,6 +270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPlayersPlansImport
       parentRoute: typeof AdminImport
     }
+    '/_admin/tournaments/$tournamentId': {
+      id: '/_admin/tournaments/$tournamentId'
+      path: '/tournaments/$tournamentId'
+      fullPath: '/tournaments/$tournamentId'
+      preLoaderRoute: typeof AdminTournamentsTournamentIdImport
+      parentRoute: typeof AdminImport
+    }
     '/_admin/tournaments/champions': {
       id: '/_admin/tournaments/champions'
       path: '/tournaments/champions'
@@ -269,18 +284,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTournamentsChampionsImport
       parentRoute: typeof AdminImport
     }
-    '/_admin/tournaments/registrations': {
-      id: '/_admin/tournaments/registrations'
-      path: '/tournaments/registrations'
-      fullPath: '/tournaments/registrations'
-      preLoaderRoute: typeof AdminTournamentsRegistrationsImport
+    '/_admin/tournaments/friendlies': {
+      id: '/_admin/tournaments/friendlies'
+      path: '/tournaments/friendlies'
+      fullPath: '/tournaments/friendlies'
+      preLoaderRoute: typeof AdminTournamentsFriendliesImport
       parentRoute: typeof AdminImport
     }
-    '/_admin/tournaments/results': {
-      id: '/_admin/tournaments/results'
-      path: '/tournaments/results'
-      fullPath: '/tournaments/results'
-      preLoaderRoute: typeof AdminTournamentsResultsImport
+    '/_admin/tournaments/rankings': {
+      id: '/_admin/tournaments/rankings'
+      path: '/tournaments/rankings'
+      fullPath: '/tournaments/rankings'
+      preLoaderRoute: typeof AdminTournamentsRankingsImport
       parentRoute: typeof AdminImport
     }
     '/_admin/website/gallery': {
@@ -350,9 +365,10 @@ interface AdminRouteChildren {
   AdminMoneyPerksRoute: typeof AdminMoneyPerksRoute
   AdminPlayersCoachAssignmentsRoute: typeof AdminPlayersCoachAssignmentsRoute
   AdminPlayersPlansRoute: typeof AdminPlayersPlansRoute
+  AdminTournamentsTournamentIdRoute: typeof AdminTournamentsTournamentIdRoute
   AdminTournamentsChampionsRoute: typeof AdminTournamentsChampionsRoute
-  AdminTournamentsRegistrationsRoute: typeof AdminTournamentsRegistrationsRoute
-  AdminTournamentsResultsRoute: typeof AdminTournamentsResultsRoute
+  AdminTournamentsFriendliesRoute: typeof AdminTournamentsFriendliesRoute
+  AdminTournamentsRankingsRoute: typeof AdminTournamentsRankingsRoute
   AdminWebsiteGalleryRoute: typeof AdminWebsiteGalleryRoute
   AdminWebsiteTextRoute: typeof AdminWebsiteTextRoute
   AdminCommunityIndexRoute: typeof AdminCommunityIndexRoute
@@ -375,9 +391,10 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminMoneyPerksRoute: AdminMoneyPerksRoute,
   AdminPlayersCoachAssignmentsRoute: AdminPlayersCoachAssignmentsRoute,
   AdminPlayersPlansRoute: AdminPlayersPlansRoute,
+  AdminTournamentsTournamentIdRoute: AdminTournamentsTournamentIdRoute,
   AdminTournamentsChampionsRoute: AdminTournamentsChampionsRoute,
-  AdminTournamentsRegistrationsRoute: AdminTournamentsRegistrationsRoute,
-  AdminTournamentsResultsRoute: AdminTournamentsResultsRoute,
+  AdminTournamentsFriendliesRoute: AdminTournamentsFriendliesRoute,
+  AdminTournamentsRankingsRoute: AdminTournamentsRankingsRoute,
   AdminWebsiteGalleryRoute: AdminWebsiteGalleryRoute,
   AdminWebsiteTextRoute: AdminWebsiteTextRoute,
   AdminCommunityIndexRoute: AdminCommunityIndexRoute,
@@ -404,9 +421,10 @@ export interface FileRoutesByFullPath {
   '/money/perks': typeof AdminMoneyPerksRoute
   '/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
   '/players/plans': typeof AdminPlayersPlansRoute
+  '/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/tournaments/champions': typeof AdminTournamentsChampionsRoute
-  '/tournaments/registrations': typeof AdminTournamentsRegistrationsRoute
-  '/tournaments/results': typeof AdminTournamentsResultsRoute
+  '/tournaments/friendlies': typeof AdminTournamentsFriendliesRoute
+  '/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/website/gallery': typeof AdminWebsiteGalleryRoute
   '/website/text': typeof AdminWebsiteTextRoute
   '/community': typeof AdminCommunityIndexRoute
@@ -431,9 +449,10 @@ export interface FileRoutesByTo {
   '/money/perks': typeof AdminMoneyPerksRoute
   '/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
   '/players/plans': typeof AdminPlayersPlansRoute
+  '/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/tournaments/champions': typeof AdminTournamentsChampionsRoute
-  '/tournaments/registrations': typeof AdminTournamentsRegistrationsRoute
-  '/tournaments/results': typeof AdminTournamentsResultsRoute
+  '/tournaments/friendlies': typeof AdminTournamentsFriendliesRoute
+  '/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/website/gallery': typeof AdminWebsiteGalleryRoute
   '/website/text': typeof AdminWebsiteTextRoute
   '/community': typeof AdminCommunityIndexRoute
@@ -459,9 +478,10 @@ export interface FileRoutesById {
   '/_admin/money/perks': typeof AdminMoneyPerksRoute
   '/_admin/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
   '/_admin/players/plans': typeof AdminPlayersPlansRoute
+  '/_admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
   '/_admin/tournaments/champions': typeof AdminTournamentsChampionsRoute
-  '/_admin/tournaments/registrations': typeof AdminTournamentsRegistrationsRoute
-  '/_admin/tournaments/results': typeof AdminTournamentsResultsRoute
+  '/_admin/tournaments/friendlies': typeof AdminTournamentsFriendliesRoute
+  '/_admin/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/_admin/website/gallery': typeof AdminWebsiteGalleryRoute
   '/_admin/website/text': typeof AdminWebsiteTextRoute
   '/_admin/community/': typeof AdminCommunityIndexRoute
@@ -488,9 +508,10 @@ export interface FileRouteTypes {
     | '/money/perks'
     | '/players/coach-assignments'
     | '/players/plans'
+    | '/tournaments/$tournamentId'
     | '/tournaments/champions'
-    | '/tournaments/registrations'
-    | '/tournaments/results'
+    | '/tournaments/friendlies'
+    | '/tournaments/rankings'
     | '/website/gallery'
     | '/website/text'
     | '/community'
@@ -514,9 +535,10 @@ export interface FileRouteTypes {
     | '/money/perks'
     | '/players/coach-assignments'
     | '/players/plans'
+    | '/tournaments/$tournamentId'
     | '/tournaments/champions'
-    | '/tournaments/registrations'
-    | '/tournaments/results'
+    | '/tournaments/friendlies'
+    | '/tournaments/rankings'
     | '/website/gallery'
     | '/website/text'
     | '/community'
@@ -540,9 +562,10 @@ export interface FileRouteTypes {
     | '/_admin/money/perks'
     | '/_admin/players/coach-assignments'
     | '/_admin/players/plans'
+    | '/_admin/tournaments/$tournamentId'
     | '/_admin/tournaments/champions'
-    | '/_admin/tournaments/registrations'
-    | '/_admin/tournaments/results'
+    | '/_admin/tournaments/friendlies'
+    | '/_admin/tournaments/rankings'
     | '/_admin/website/gallery'
     | '/_admin/website/text'
     | '/_admin/community/'
@@ -597,9 +620,10 @@ export const routeTree = rootRoute
         "/_admin/money/perks",
         "/_admin/players/coach-assignments",
         "/_admin/players/plans",
+        "/_admin/tournaments/$tournamentId",
         "/_admin/tournaments/champions",
-        "/_admin/tournaments/registrations",
-        "/_admin/tournaments/results",
+        "/_admin/tournaments/friendlies",
+        "/_admin/tournaments/rankings",
         "/_admin/website/gallery",
         "/_admin/website/text",
         "/_admin/community/",
@@ -657,16 +681,20 @@ export const routeTree = rootRoute
       "filePath": "_admin/players/plans.tsx",
       "parent": "/_admin"
     },
+    "/_admin/tournaments/$tournamentId": {
+      "filePath": "_admin/tournaments/$tournamentId.tsx",
+      "parent": "/_admin"
+    },
     "/_admin/tournaments/champions": {
       "filePath": "_admin/tournaments/champions.tsx",
       "parent": "/_admin"
     },
-    "/_admin/tournaments/registrations": {
-      "filePath": "_admin/tournaments/registrations.tsx",
+    "/_admin/tournaments/friendlies": {
+      "filePath": "_admin/tournaments/friendlies.tsx",
       "parent": "/_admin"
     },
-    "/_admin/tournaments/results": {
-      "filePath": "_admin/tournaments/results.tsx",
+    "/_admin/tournaments/rankings": {
+      "filePath": "_admin/tournaments/rankings.tsx",
       "parent": "/_admin"
     },
     "/_admin/website/gallery": {

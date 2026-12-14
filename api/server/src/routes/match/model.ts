@@ -29,8 +29,10 @@ const matchSchema = new mongoose.Schema<IMatch>({
     manualNote: { type: String, default: "" },
 });
 
-// Pre-save middleware to generate token
+// Give a new registration its ticket code. Only once: the code is in the player's ticket email,
+// so saving the registration again later (checking in, a result) must never change it.
 matchSchema.pre<IMatch>('save', async function(next) {
+    if (this.token) return next();
     const prefix = 'ATP-';
     const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 

@@ -1,3 +1,4 @@
+import { tournamentLink } from "../stage"
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
@@ -12,7 +13,7 @@ const day = (v?: string | null) => v ? new Date(v).toLocaleDateString("en-GB", {
  * score strip, goes into past tournaments (its draw stays public), and its champion and finalist go
  * into Champions, where the admin adds their photos.
  */
-export function CloseTournament({ tournamentId, data }: { tournamentId: string, data: DrawAdmin }) {
+export function CloseTournament({ tournamentId, data, embedded = false }: { tournamentId: string, data: DrawAdmin, embedded?: boolean }) {
   const qc = useQueryClient()
   const [confirm, setConfirm] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null)
@@ -23,14 +24,14 @@ export function CloseTournament({ tournamentId, data }: { tournamentId: string, 
   const final = data.final
 
   return (
-    <div className="mt-6 border-t pt-5">
-      <p className="text-sm font-semibold">Close the tournament</p>
+    <div className={embedded ? "" : "mt-6 border-t pt-5"}>
+      {!embedded && <p className="text-sm font-semibold">Close the tournament</p>}
       {closedAt ? (
         <div className="mt-2 rounded-lg border border-[#8bd000]/50 bg-[#8bd000]/10 px-3 py-2.5 text-xs">
           <p><b>Closed on {day(closedAt)}.</b> It's off the match centre and in past tournaments on the website, with its draw.</p>
           {final && <p className="mt-1">Champion: <b>{final.champion.name}</b> · Finalist: <b>{final.finalist.name}</b></p>}
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Button size="sm" asChild><Link to="/tournaments/champions">Add their photos in Champions</Link></Button>
+            {!embedded && <Button size="sm" asChild><Link {...tournamentLink(tournamentId, "close")}>Add their photos</Link></Button>}
             <Button size="sm" variant="ghost" onClick={() => reopen.mutate()} disabled={reopen.isPending}>{reopen.isPending ? "Reopening…" : "Reopen"}</Button>
           </div>
         </div>

@@ -350,3 +350,20 @@ export const getPlans = async () => (await api.get(`/admin/plans`)).data.plans a
 /** Coach assignments: give a player a coach, or change it. The player is told by notification and email. */
 export const assignCoach = async (playerId: string, coachId: string) => (await api.get(`/assigncoach/${playerId}/${coachId}`)).data
 export const changeCoach = async (playerId: string, coachId: string) => (await api.get(`/assigncoach/update/${playerId}/${coachId}`)).data
+
+/** Tournaments section: each tournament with its stage and counts (from /admin/tournaments). */
+export type TournamentSummary = {
+	_id: string, name: string, category: string, location: string, date: string, time?: string, price: string, image?: string
+	closedAt: string | null, membersOnlyUntil: string | null, stage: 'upcoming' | 'underway' | 'closed'
+	registered: number, checkedIn: number, matches: number, results: number
+	draw: { size: number, released: boolean } | null
+	liveScores: { published: boolean, status: string } | null
+}
+export const getTournamentSummaries = async () => (await api.get(`/admin/tournaments`)).data.tournaments as TournamentSummary[]
+export const getTournamentSummary = async (id: string) => (await api.get(`/admin/tournaments/${id}`)).data.tournament as TournamentSummary
+export const createTournament = async (payload: Record<string, unknown>) => (await api.post(`/tour/createTour`, payload)).data
+/** Check a player in with the last 6 characters of their ticket. */
+export const checkInTicket = async (code: string, tournamentId: string) =>
+	(await api.get(`/match/admin/tourCheck/ATP-${code.replace(/^ATP-/i, '').trim()}`, { params: { tournament: tournamentId } })).data as { message: string, player: string, alreadyCheckedIn: boolean }
+/** Player rankings worked out from match results (the same list the website shows). */
+export const getRankings = async () => (await api.get(`/leader/rankings`)).data.rankings as any[]

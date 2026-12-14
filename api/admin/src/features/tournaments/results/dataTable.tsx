@@ -25,7 +25,7 @@ import {
 
 import { Input } from "@/components/ui/input"
 import { DataTablePagination } from "@/components/table/pagination"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { deleteMatchCustom } from "@/apis/endpoints"
 import "@/assets/style/tables.css"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -42,14 +42,18 @@ import { useQueryClient } from "@tanstack/react-query";
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[]
     data: TData[]
+    /** A tournament's id: only its matches, and new matches belong to it. null: friendlies only. Left out: every match. */
+    scope?: string | null
 }
 
 
 
 export function CustomMatchesTab<TData, TValue>({
     columns,
-    data,
+    data: allMatches,
+    scope,
 }: DataTableProps<TData, TValue>) {
+    const data = useMemo(() => scope === undefined ? allMatches : allMatches.filter((m: any) => scope === null ? !m.tournament : (m.tournament?.id || m.tournament?._id || m.tournament) === scope), [allMatches, scope])
     const { toast } = useToast()
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
     const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
@@ -85,7 +89,7 @@ export function CustomMatchesTab<TData, TValue>({
     // Winners and scores are only required once it is moved to "completed".
     const [status, setStatus] = useState("active");
     // "" = a friendly; otherwise the tournament this match is part of, and its round.
-    const [tournamentId, setTournamentId] = useState("");
+    const [tournamentId, setTournamentId] = useState(scope || "");
     const [round, setRound] = useState("");
     const chosenTour = tours.data?.tournaments.find(t => t.id === tournamentId);
     // A tournament match is only open to players who paid to enter that tournament.
@@ -112,9 +116,7 @@ export function CustomMatchesTab<TData, TValue>({
 
 
     const handleParticipantChange = (index: number, key: "userId" | "winner" | "score", value: any) => {
-        const updated = [...participants];
-        updated[index][key] = value;
-        setParticipants(updated);
+        setParticipants(participants.map((p, i) => i === index ? { ...p, [key]: value } : p));
     };
 
     const addParticipant = () => {
@@ -140,7 +142,7 @@ export function CustomMatchesTab<TData, TValue>({
             }]);
             setScheduledAt("");
             setVenue("");
-            setTournamentId("");
+            setTournamentId(scope || "");
             setRound("");
             queryClient.invalidateQueries({ queryKey: ['customMatches'] });
             toast({
