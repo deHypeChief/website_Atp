@@ -1,21 +1,26 @@
 const BillingConfig = {
+    /**
+     * Premium membership. `duration` is in months (auto-renewal adds this much).
+     * Each longer plan must cost less per month than the one before it:
+     *   monthly    ₦6,000
+     *   quarterly ₦15,000 = 3 months for ₦5,000/month (17% off monthly)
+     *   yearly    ₦51,000 = 4 quarters (₦60,000) less 15%, ₦4,250/month (29% off monthly)
+     * The client's plan cards (client/src/libs/membership-plans.js) show the same prices.
+     */
     dues: {
         monthly: {
             price: 6000,
-            dollarPrice: 4,
-            discount: 5,
+            dollarPrice: 5,
             duration: 1
         },
         quarterly: {
             price: 15000,
             dollarPrice: 10,
-            discount: 5,
-            duration: 4
+            duration: 3
         },
         yearly: {
-            price: 70000,
-            dollarPrice: 50,
-            discount: 15,
+            price: 51000,
+            dollarPrice: 34,
             duration: 12
         }
     },

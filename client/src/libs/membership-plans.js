@@ -30,12 +30,19 @@ function benefits(perks, { freeSession }) {
 }
 
 /** The four tiers with their benefit lists. `duration` is the key the payment endpoint expects; "" is free. */
+/**
+ * Prices must match the server's BillingConfig.dues (api/server/.../billingContent.ts), which is
+ * what Paystack charges. The "Save x%" line is worked out against paying monthly for the same time.
+ */
+const MONTHLY_NGN = 6000;
+const saving = (priceNGN, months) => `Save ${Math.round((1 - priceNGN / (MONTHLY_NGN * months)) * 100)}% on this plan`;
+
 export function membershipPlans(perks) {
   return [
     { title: "Free Plan", priceNGN: 0, priceUSD: 0, duration: "", extra: "", content: benefits(perks, { freeSession: false }) },
-    { title: "Premium Monthly", extra: "", priceNGN: 6000, priceUSD: 5, duration: "monthly", content: benefits(perks, { freeSession: false }) },
-    { title: "Premium Quarterly", extra: "Save 17% on this plan", priceNGN: 15000, priceUSD: 10, duration: "quarterly", content: benefits(perks, { freeSession: true }) },
-    { title: "Premium Yearly", extra: "Save 3% on this plan", priceNGN: 70000, priceUSD: 50, duration: "yearly", content: benefits(perks, { freeSession: true }) },
+    { title: "Premium Monthly", extra: "", priceNGN: MONTHLY_NGN, priceUSD: 5, duration: "monthly", content: benefits(perks, { freeSession: false }) },
+    { title: "Premium Quarterly", extra: saving(15000, 3), priceNGN: 15000, priceUSD: 10, duration: "quarterly", content: benefits(perks, { freeSession: true }) },
+    { title: "Premium Yearly", extra: saving(51000, 12), priceNGN: 51000, priceUSD: 34, duration: "yearly", content: benefits(perks, { freeSession: true }) },
   ];
 }
 
