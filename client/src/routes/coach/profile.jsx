@@ -12,6 +12,7 @@ export default function CoachProfile() {
   const [msg, setMsg] = useState(null);
   const [pw, setPw] = useState({ current: "", next: "" });
   const [pwMsg, setPwMsg] = useState(null);
+  const [showPw, setShowPw] = useState(false);
   useEffect(() => {
     if (!data || f) return;
     const c = data.coach;
@@ -49,9 +50,10 @@ export default function CoachProfile() {
       <form className="coachPanel profileForm" onSubmit={(e) => { e.preventDefault(); setPwMsg(null); pass.mutate(); }}>
         <header><h2>Change password</h2></header>
         <div className="classFormRow">
-          <label>Current password<input type="password" required autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
-          <label>New password (8+ characters)<input type="password" required minLength={8} autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></label>
+          <label>Current password<input type={showPw ? "text" : "password"} required autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
+          <label>New password (8+ characters)<input type={showPw ? "text" : "password"} required minLength={8} autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></label>
         </div>
+        <label className="coachCheck"><input type="checkbox" checked={showPw} onChange={(e) => setShowPw(e.target.checked)} />Show passwords</label>
         <Note msg={pwMsg} />
         <div className="coachFormActions"><button type="submit" disabled={pass.isPending}>Change password</button></div>
       </form>
