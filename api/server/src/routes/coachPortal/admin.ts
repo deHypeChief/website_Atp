@@ -25,6 +25,21 @@ const coachPortalAdmin = new Elysia({ prefix: "/coach/admin" })
         await coach.save();
         return { message: body.access ? "Portal access is on." : `${coach.coachName.trim()} is signed out and can't sign in until you turn access back on.` };
     }, { body: t.Object({ access: t.Boolean() }) })
+    // The admin sets a coach's password directly (instead of, or as well as, the emailed invite).
+    // Only a hash is kept, so it can't be shown again later: the admin copies it when setting it.
+    .post("/:id/password", async ({ params, body, set }) => {
+        const coach: any = mongoose.isValidObjectId(params.id) ? await Coach.findById(params.id).select("+password") : null;
+        if (!coach) { set.status = 404; return { message: "Coach not found" }; }
+        const password = body.password.trim();
+        if (password.length < 8) { set.status = 400; return { message: "Use at least 8 characters." }; }
+        coach.password = password;
+        coach.portalAccess = true;
+        coach.tokenVersion = (coach.tokenVersion || 0) + 1;     // any older sign-in ends
+        coach.loginFails = 0; coach.lockedUntil = null;
+        await coach.save();
+        await CoachCode.deleteMany({ coach: coach._id });
+        return { message: `Password set for ${coach.coachName.trim()}. They sign in at /coach with ${coach.email} and this password.` };
+    }, { body: t.Object({ password: t.String() }) })
     // What each coach has been doing, for the coaches table.
     .get("/portal-activity", async () => {
         const since = new Date(Date.now() - 30 * 864e5);

@@ -3,6 +3,23 @@ import CoachAssignment from "../model";
 import User from "../../user/model";
 import Coach from "../../coach/model";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
+import Notify from "../../notifications/model";
+import { atpEmail, sendAtpMail } from "../../../middleware/sendMail";
+
+/** Tells a player who their coach is, in the app and by email. */
+async function tellPlayerTheirCoach(player: any, coach: any, changed: boolean) {
+    const name = coach.coachName.trim();
+    const message = changed
+        ? `Your coach is now ${name}. Open My coach to see their profile, your class times and your progress.`
+        : `${name} is your coach. Open My coach to see their profile, your class times and your progress.`;
+    await Notify.create({ userID: player._id, title: changed ? "Your coach has changed" : "Your coach is assigned", message, type: "success", category: "training", link: "/u/coach" }).catch(() => {});
+    if (player.email) {
+        sendAtpMail(player.email, changed ? "Your ATP coach has changed" : "Your ATP coach is assigned", atpEmail({
+            title: changed ? "Meet your new coach" : "Meet your coach",
+            content: `<p>Hi ${String(player.fullName || player.username || "there").split(" ")[0]},</p><p>${message}</p><p><a href="${process.env.ACTIVE_ORIGIN || "https://atpinternational.org"}/u/coach">Open My coach</a></p>`,
+        })).catch(() => {});
+    }
+}
 
 const assignCaoch = new Elysia()
     .use(isAdmin_Authenticated)
@@ -33,7 +50,6 @@ const assignCaoch = new Elysia()
     })
     .get("/assigncoach/:playerId/:coachId", async ({ set, params: { coachId, playerId } }) => {
         try {
-            console.log(playerId, coachId)
             const player = await User.findById(playerId)
             if (!player) {
                 set.status = 400;
@@ -59,6 +75,7 @@ const assignCaoch = new Elysia()
             existingAssignment.coachId = coachId;
             existingAssignment.status = "Assigned";
             await existingAssignment.save();
+            await tellPlayerTheirCoach(player, coach, false);
 
             // Returning the updated assignment to the client
             set.status = 200;
@@ -82,9 +99,16 @@ const assignCaoch = new Elysia()
                 return { message: "No assigned coach found for this player" };
             }
 
-            // Update the existing assignment with the new coachId
+            const coach = await Coach.findById(coachId);
+            if (!coach) {
+                set.status = 400;
+                return { message: "Invalid Coach" };
+            }
+            const changed = String(existingAssignment.coachId) !== String(coach._id);
             existingAssignment.coachId = coachId;
             await existingAssignment.save();
+            const player = await User.findById(playerId).select("fullName username email");
+            if (player && changed) await tellPlayerTheirCoach(player, coach, true);
 
             // Returning the updated assignment to the client
             set.status = 200;

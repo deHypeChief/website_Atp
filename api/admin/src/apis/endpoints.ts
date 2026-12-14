@@ -61,6 +61,7 @@ export const saveCoach = async (id: string | undefined, payload: Record<string, 
 
 /** Coach portal logins: email an invite code, or switch access on or off. */
 export const inviteCoach = async (id: string) => (await api.post(`/coach/admin/${id}/invite`)).data as { message: string }
+export const setCoachPassword = async (id: string, password: string) => (await api.post(`/coach/admin/${id}/password`, { password })).data as { message: string }
 export const setCoachPortal = async (id: string, access: boolean) => (await api.post(`/coach/admin/${id}/portal`, { access })).data as { message: string }
 export type CoachActivity = Record<string, { classes: number, classesDone: number, assessments: number }>
 export const getCoachActivity = async () => (await api.get(`/coach/admin/portal-activity`)).data.activity as CoachActivity

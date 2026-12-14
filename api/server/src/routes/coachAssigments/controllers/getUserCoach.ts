@@ -18,11 +18,9 @@ const getUserCoach = new Elysia()
                 }
             })
 
+            // No coach yet is a normal state, not an error: the page shows how to get one.
             if (!coachInfo) {
-                set.status = 400;
-                return {
-                    message: "Invald user or record",
-                };
+                return { message: "No coach yet", coachInfo: null };
             }
 
             set.status = 200;

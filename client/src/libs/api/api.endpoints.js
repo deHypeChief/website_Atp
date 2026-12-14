@@ -297,11 +297,11 @@ export const billingInfo = async () => {
 export const getUserCoachData = async () => {
   try {
     const response = await api.get(`/assigncoach/getUserCoach`);
-    // console.log(response)
     return { ...response.data, data: response.data };
   } catch (error) {
-    console.error("Error fetching user coach info:", error);
-    throw new Error(error.response.data.message);
+    // An older server answers 400 when the player has no coach record: that just means no coach yet.
+    if (error?.response?.status === 400) return { coachInfo: null, data: { coachInfo: null } };
+    throw new Error(error?.response?.data?.message || "Couldn't load your coach.");
   }
 }
 
