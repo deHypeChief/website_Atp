@@ -53,9 +53,7 @@ img,video,iframe{max-width:100%}
 @media(max-width:600px){
   .footerV2{padding:52px 20px calc(26px + env(safe-area-inset-bottom))}
   .footerLead{gap:22px;padding-bottom:36px}
-  .footerLead>div{display:flex;align-items:center;justify-content:space-between;gap:16px}
   .footerLead>div img{width:92px}
-  .footerLead>div p{margin-top:0;font-size:.78rem;text-align:right;white-space:nowrap}
   .footerLead h2{font-size:clamp(2.5rem,12vw,3.1rem);line-height:.95}
   .footerLinks{gap:28px 18px;padding:34px 0 30px}
   .footerLinks>div{gap:11px}
@@ -201,7 +199,6 @@ img,video,iframe{max-width:100%}
   /* Closing call to action */
   .pageCta{padding:56px 20px;gap:22px}
   .pageCta h2{font-size:clamp(2.3rem,11vw,2.8rem);line-height:.95;margin-top:12px}
-  .pageCta .atpButton{width:100%}
 }
 
 /* ---------- News ---------- */
@@ -319,7 +316,6 @@ img,video,iframe{max-width:100%}
   /* Closing call to action */
   .trainFinalCta{margin:44px 20px;flex-direction:column;align-items:stretch;gap:20px}
   .trainFinalCta h2{font-size:clamp(2rem,9.5vw,2.5rem);letter-spacing:-.005em}
-  .trainFinalCta .trainCtaBig{width:100%}
 }
 
 /* ---------- Videos ---------- */
@@ -333,7 +329,6 @@ img,video,iframe{max-width:100%}
   .videoNote{gap:16px}
   .videoNote>svg{font-size:2.4rem}
   .videoNote h2{font-size:clamp(2.1rem,10vw,2.6rem)}
-  .videoNote .atpButton{width:100%}
 }
 
 /* ---------- Membership (plan builder) ---------- */
@@ -375,4 +370,30 @@ img,video,iframe{max-width:100%}
   .recoveryV3{padding:96px 20px 56px;gap:32px}
   /* 16px inputs stop iPhones zooming the page when a field is tapped. */
   .authFormV3 input,.authFormV3 select,.recoveryV3 input{font-size:16px}
+}
+
+/* ---------- Centred closing blocks (phones) ----------
+   Page content stays left-aligned; the short sign-off blocks that end a page
+   are centred, with their button directly underneath. */
+@media(max-width:600px){
+  .footerLead{justify-items:center;text-align:center}
+  .footerLead>div{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .footerLead>div p{margin-top:0;font-size:.78rem;text-align:center}
+  .footerLead>a{justify-self:center}
+  .footerBottom{flex-direction:column;align-items:center;text-align:center;gap:6px}
+  .footerBottom>div{justify-content:center;margin-top:4px}
+
+  .pageCta{justify-items:center;text-align:center}
+  .pageCta .atpButton{min-width:220px}
+
+  .trainFinalCta{align-items:center;text-align:center;border-left:0;border-top:5px solid var(--atp-lime)}
+  .trainFinalCta h2,.trainFinalCta p{margin-left:auto;margin-right:auto}
+  .trainFinalCta .trainCtaBig{width:auto;min-width:240px;align-self:center}
+
+  .videoNote{justify-items:center;text-align:center}
+  .videoNote .atpButton{grid-column:1;min-width:220px}
+
+  .homeNewsletter{text-align:center}
+  .homeNewsletter label{text-align:center}
+  .homeNewsletter form>div{text-align:left}
 }
