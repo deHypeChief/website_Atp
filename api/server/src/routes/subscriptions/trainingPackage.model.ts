@@ -24,6 +24,8 @@ interface ITrainingPackage {
     priceInfo: string;
     image: string;
     plans: ITrainingTier[];
+    /** The longest training a player can book on this package, in months (default 12). */
+    maxMonths: number;
     order: number;
     active: boolean;
 }
@@ -57,6 +59,7 @@ const TrainingPackageSchema = new mongoose.Schema<ITrainingPackage>({
     priceInfo: { type: String, default: "", trim: true },
     image: { type: String, default: "" },
     plans: { type: [tierSchema], default: [] },
+    maxMonths: { type: Number, default: 12, min: 1, max: 24 },
     order: { type: Number, default: 0 },
     active: { type: Boolean, default: true },
 }, { timestamps: true });

@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import round from "/round.svg"
 import { useQuery } from "@tanstack/react-query";
 import { checkMatch, getPlans, getTourPayLink, payDues, payTraining, setAutoRenew } from "../../libs/api/api.endpoints";
+import { monthsLabel, trainingPrice } from "../../libs/trainingPrice";
 import { MembershipAction } from "../membership";
 import "../../libs/styles/checkout-v5.css";
 import { MEMBERSHIP_PLANS as plans, perkIncluded } from "../../libs/membership-plans";
@@ -206,6 +207,10 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
         planType: Number(dataFn.planType ?? 0),
         autoRenew: false,
     });
+    // Training: any number of months up to the package's limit (older links carry a tier index instead).
+    const initialTiers = Array.isArray(dataFn.price) ? dataFn.price : [];
+    const [months, setMonths] = useState(() => Math.max(1, Number(dataFn.months) || initialTiers[Number(dataFn.planType ?? 0)]?.months || 1));
+    const maxMonths = Math.max(1, Number(dataFn.maxMonths) || 12, ...initialTiers.map((t) => t.months));
 
     const isTicket = payData.key === "Ticket";
     const isTraining = !isTicket && payData.type === "Training Package";
@@ -241,8 +246,6 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
             else if (payData.key === "yearly") date.setFullYear(date.getFullYear() + 1);
             else return "";
         } else if (isTraining) {
-            const months = tiers[payData.planType]?.months || 0;
-            if (!months) return "";
             date.setMonth(date.getMonth() + months);
         } else {
             return "";
@@ -250,8 +253,9 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
         return date.toLocaleDateString("en-US", LONG_DATE);
     })();
 
-    const basePrice = isTraining ? (tiers[payData.planType]?.price || 0) : naira(dataFn.price);
-    const total = basePrice * (1 - memberDiscount / 100);
+    const quote = isTraining ? trainingPrice(tiers, months) : null;
+    const basePrice = isTraining ? (quote?.price || 0) : naira(dataFn.price);
+    const total = Math.round(basePrice * (1 - memberDiscount / 100));
     const saving = basePrice - total;
 
     const alreadyHas = isTicket
@@ -272,8 +276,7 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
             }
 
             if (isTraining) {
-                const months = tiers[payData.planType]?.months;
-                if (!months) throw new Error("Choose how long you want to train.");
+                if (!quote) throw new Error("Choose how long you want to train.");
                 const payLink = await payTraining(payData.key, `${months}months`, dataFn.coachId);
                 authorizationUrl = payLink?.paystackResponse?.data?.authorization_url;
             }
@@ -336,21 +339,13 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
                     </div>
 
                     <div className="checkoutOrder">
-                        {tiers.length > 1 && (
+                        {isTraining && maxMonths > 1 && (
                             <fieldset className="checkoutDurations">
                                 <legend>Duration</legend>
-                                <div>
-                                    {tiers.map((tier, index) => (
-                                        <button
-                                            key={tier.months}
-                                            type="button"
-                                            className={payData.planType === index ? "isActive" : ""}
-                                            aria-pressed={payData.planType === index}
-                                            onClick={() => setPayData((prev) => ({ ...prev, planType: index }))}
-                                        >
-                                            {tier.months} month{tier.months > 1 ? "s" : ""}
-                                        </button>
-                                    ))}
+                                <div className="checkoutStepper">
+                                    <button type="button" aria-label="One month less" disabled={months <= 1} onClick={() => setMonths((m) => Math.max(1, m - 1))}><Icon icon="solar:minus-circle-linear" /></button>
+                                    <output aria-live="polite">{monthsLabel(months)}</output>
+                                    <button type="button" aria-label="One month more" disabled={months >= maxMonths} onClick={() => setMonths((m) => Math.min(maxMonths, m + 1))}><Icon icon="solar:add-circle-linear" /></button>
                                 </div>
                             </fieldset>
                         )}
@@ -371,8 +366,11 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
                         )}
 
                         <dl className="checkoutLines">
-                            {isTraining && tiers[payData.planType] && (
-                                <div><dt>Duration</dt><dd>{tiers[payData.planType].months} month{tiers[payData.planType].months > 1 ? "s" : ""}</dd></div>
+                            {isTraining && quote && (
+                                <>
+                                    <div><dt>₦{Math.round(quote.perMonth).toLocaleString()} × {monthsLabel(months)}</dt><dd>₦{quote.fullPrice.toLocaleString()}</dd></div>
+                                    {quote.bundle && <div><dt>{monthsLabel(months)} bundle</dt><dd>−₦{(quote.fullPrice - quote.price).toLocaleString()}</dd></div>}
+                                </>
                             )}
                             {endDate && <div><dt>{isMembership ? "Renews on" : "Ends on"}</dt><dd>{endDate}</dd></div>}
                             {saving > 0 && <div><dt>Member saving</dt><dd>−₦{saving.toLocaleString()}</dd></div>}

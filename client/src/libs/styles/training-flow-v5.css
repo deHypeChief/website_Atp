@@ -369,3 +369,42 @@
   .coachRoster .coachCardV3 > div { aspect-ratio: 4 / 3.8; }
   .coachRoster .coachCardV3 h3 { font-size: 1.9rem; }
 }
+
+/* ---------- Duration: any length, with the total worked out as you choose ---------- */
+.durationPicker { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 16px; align-items: start; }
+.durationPick { padding: 26px; background: #fff; border: 1px solid var(--atp-line); }
+.durationLabel { margin: 0 0 14px; font: 800 .7rem var(--atp-body); letter-spacing: .12em; text-transform: uppercase; color: var(--atp-blue); }
+.durationQuick { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.durationQuick button { min-height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 10px 14px; border: 1px solid var(--atp-line); background: #fff; color: var(--atp-navy); text-align: left; cursor: pointer; }
+.durationQuick button span { font: 900 1.25rem/1 var(--atp-display); text-transform: uppercase; }
+.durationQuick button em { font: 800 .6rem var(--atp-body); font-style: normal; color: #3d6600; letter-spacing: .04em; }
+.durationQuick button.selected { border-color: var(--atp-navy); background: var(--atp-navy); color: #fff; box-shadow: inset 0 -4px 0 var(--atp-lime); }
+.durationQuick button.selected em { color: var(--atp-lime); }
+.durationStepper { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; margin-top: 16px; border: 1px solid var(--atp-line); background: var(--atp-chalk); }
+.durationStepper button { height: 56px; border: 0; background: transparent; color: var(--atp-navy); font-size: 1.6rem; display: grid; place-items: center; cursor: pointer; }
+.durationStepper button:disabled { opacity: .3; cursor: default; }
+.durationStepper output { text-align: center; font: 700 .85rem var(--atp-body); color: var(--atp-muted); }
+.durationStepper output b { margin-right: 4px; font: 900 1.8rem/1 var(--atp-display); color: var(--atp-navy); }
+.durationHint { display: block; margin-top: 10px; color: var(--atp-muted); font-size: .74rem; }
+.durationSummary { padding: 26px; background: var(--atp-navy); color: #fff; display: flex; flex-direction: column; gap: 6px; }
+.durationSummary > small:first-child { color: var(--atp-lime); font: 900 .6rem var(--atp-body); letter-spacing: .14em; }
+.durationSummary h3 { margin: 4px 0 0; font: 900 1.9rem/1 var(--atp-display); text-transform: uppercase; }
+.durationSummary > p { margin: 0; color: #b5c6d1; font-size: .82rem; }
+.durationSummary dl { margin: 14px 0 4px; display: grid; gap: 8px; }
+.durationSummary dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: .82rem; color: #c9d6df; }
+.durationSummary dl dd { margin: 0; font-variant-numeric: tabular-nums; }
+.durationSummary dl .isSaving dd { color: var(--atp-lime); }
+.durationSummary dl .isTotal { padding-top: 12px; margin-top: 4px; border-top: 1px solid rgba(255, 255, 255, .16); align-items: baseline; color: #fff; }
+.durationSummary dl .isTotal dt { font: 800 .7rem var(--atp-body); letter-spacing: .12em; text-transform: uppercase; }
+.durationSummary dl .isTotal dd { font: 900 2.4rem/1 var(--atp-display); color: var(--atp-lime); }
+.durationSummary .planNote { color: #9fb3c3; font-size: .72rem; line-height: 1.55; }
+@media (max-width: 760px) {
+  .durationPicker { grid-template-columns: minmax(0, 1fr); }
+  .durationPick, .durationSummary { padding: 20px 18px; }
+  .durationQuick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Coach choice: who they coach and what they train */
+.coachChoiceMeta { display: block; margin-top: 4px; color: var(--atp-blue); font: 800 .66rem var(--atp-body); letter-spacing: .06em; text-transform: uppercase; }
+.coachChoiceTags { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 6px; }
+.coachChoiceTags i { padding: 3px 8px; border-radius: 99px; background: var(--atp-mist); color: var(--atp-navy); font-style: normal; font-size: .66rem; font-weight: 700; }

@@ -35,8 +35,8 @@ export const Route = createFileRoute('/_admin/trainingPackages')({ component: Tr
 const emptyPackage = {
   name: '', slug: '', category: 'normal', audience: 'adult', coachLevels: [] as string[], coachIds: [] as string[],
   discount: '0', info: '', priceInfo: '', image: '',
-  order: '0', active: true,
-  plans: [{ months: '1', price: '', dollarPrice: '' }, { months: '3', price: '', dollarPrice: '' }],
+  order: '0', active: true, maxMonths: '12',
+  plans: [{ months: '1', price: '', dollarPrice: '' }],
 }
 
 /** Which public membership page a package is offered on. */
@@ -104,6 +104,7 @@ function TrainingPackages() {
       coachIds: (item.coachIds || []).map(String),
       discount: String(item.discount ?? 0),
       order: String(item.order ?? 0),
+      maxMonths: String(item.maxMonths ?? 12),
       // The package's own tiers, so a custom duration survives a round trip through this form.
       plans: (item.plans?.length ? item.plans : emptyPackage.plans).map((plan: any) => ({
         months: String(plan.months ?? ''),
@@ -176,6 +177,7 @@ function TrainingPackages() {
       priceInfo: form.priceInfo,
       image: form.image,
       order: Number(form.order) || 0,
+      maxMonths: Math.min(24, Math.max(1, Number(form.maxMonths) || 12)),
       active: form.active,
       plans,
     })
@@ -260,10 +262,12 @@ function TrainingPackages() {
               <div className="grid grid-cols-2 gap-4">
                 <Field label="Member discount (%)"><Input type="number" min="0" max="100" value={form.discount} onChange={event => setForm({ ...form, discount: event.target.value })} /></Field>
                 <Field label="Display order"><Input type="number" min="0" value={form.order} onChange={event => setForm({ ...form, order: event.target.value })} /></Field>
+                <Field label="Longest booking (months)"><Input type="number" min="1" max="24" value={form.maxMonths} onChange={event => setForm({ ...form, maxMonths: event.target.value })} /></Field>
               </div>
 
               <div className="grid gap-2">
-                <Label>Durations and prices</Label>
+                <Label>Monthly price and bundle prices</Label>
+                <p className="text-xs text-muted-foreground">The 1-month row is the monthly rate. Players can book any length up to the longest booking and pay the monthly rate × months. Add a row (for example 3 or 6 months) to sell that length for less; the website shows the saving.</p>
                 {/* Keyed by position, not by months — a months key would remount the input mid-edit. */}
                 {form.plans.map((plan: any, index: number) => <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-3 border rounded-lg bg-muted/30 p-3 items-end" key={index}>
                   <Field label="Months"><Input type="number" min="1" value={plan.months} onChange={event => setPlan(index, 'months', event.target.value)} /></Field>

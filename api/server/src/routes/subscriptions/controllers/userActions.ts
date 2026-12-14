@@ -10,6 +10,7 @@ import Notify from "../../notifications/model";
 import { referenceUser, toKobo } from "../../../lib/paystackHelpers";
 import Coach from "../../coach/model";
 import mongoose from "mongoose";
+import { maxMonthsFor, trainingPrice } from "../../../lib/trainingPrice";
 
 /**
  * Returns the coach when the package offers them: a package that pins coaches only
@@ -18,8 +19,9 @@ import mongoose from "mongoose";
  */
 async function coachForPackage(pkg: { coachIds?: unknown[]; coachLevels?: string[] }, coachId: string) {
     if (!mongoose.isValidObjectId(coachId)) return null;
-    const coach = await Coach.findById(coachId).select("_id level").lean();
-    if (!coach) return null;
+    const coach = await Coach.findById(coachId).select("_id level active").lean();
+    // A hidden coach can't be chosen at checkout.
+    if (!coach || coach.active === false) return null;
     const pinned = (pkg.coachIds || []).map(String);
     if (pinned.length) return pinned.includes(String(coach._id)) ? coach : null;
     const levels = pkg.coachLevels || [];
@@ -190,14 +192,17 @@ const subscriptions = new Elysia()
                 };
             }
 
-            // Durations look like "1month" or "3months" and must name a tier this package sells.
+            // Durations look like "1month" or "7months": any length from 1 month up to the
+            // package's limit. A bundle price set for that length is used; otherwise monthly × months.
             const wantedMonths = Number(String(duration).match(/^(\d+)months?$/)?.[1] ?? 0);
-            const selectedPlan = trainingConfig.plans.find(plan => plan.months === wantedMonths);
+            const quote = wantedMonths >= 1 && wantedMonths <= maxMonthsFor(trainingConfig)
+                ? trainingPrice(trainingConfig.plans, wantedMonths)
+                : null;
 
-            if (!selectedPlan) {
+            if (!quote) {
                 set.status = 400;
                 return {
-                    message: 'This package does not offer that duration',
+                    message: `Choose between 1 and ${maxMonthsFor(trainingConfig)} months for this package.`,
                 };
             }
 
@@ -216,17 +221,18 @@ const subscriptions = new Elysia()
             }
 
             // Calculate price with member discount if applicable
-            const basePrice = selectedPlan.price;
-            const finalPrice = isActive(billing.membership)
+            const basePrice = quote.price;
+            // Whole naira, so the total on the website and the amount charged always match.
+            const finalPrice = Math.round(isActive(billing.membership)
                 ? basePrice * (1 - trainingConfig.discount / 100)
-                : basePrice;
+                : basePrice);
 
             // generate a unique reference for the transaction
             const paystackResponse = await paystack_Transaction({
-                reference: `${referenceUser(user.username)}-training-${type}-${duration}-${Date.now()}`,
+                reference: `${referenceUser(user.username)}-training-${type}-${wantedMonths}months-${Date.now()}`,
                 amount: toKobo(finalPrice),
                 currency: "NGN",
-                callback_url: `${process.env.ACTIVE_ORIGIN}/u/bills/training/${type}/${duration}/none`,
+                callback_url: `${process.env.ACTIVE_ORIGIN}/u/bills/training/${type}/${wantedMonths}months/none`,
                 email: user.email,
                 // Read by the webhook to give the player the coach they chose.
                 metadata: coachId ? { coachId, package: trainingConfig.slug } : { package: trainingConfig.slug },

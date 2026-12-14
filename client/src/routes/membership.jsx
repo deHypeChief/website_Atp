@@ -7,6 +7,7 @@ import { getCoaches, getPlans } from "../libs/api/api.endpoints";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
 import { PageHero } from "../components/system/system";
 import { billingCheckoutPath, isSignedIn } from "../libs/membership-plans";
+import { coachMeta, monthsLabel, quickMonths, trainingPrice } from "../libs/trainingPrice";
 import adultImage from "../assets/brand/pro-serve.jpg";
 import childrenImage from "../assets/brand/youth-training.jpg";
 import comboImage from "../assets/brand/club-community.jpg";
@@ -116,6 +117,8 @@ function CoachChoice({ coach, selected, onSelect }) {
       </span>
       <span className="coachChoiceBody">
         <h3>{coach.coachName?.trim()}</h3>
+        {coachMeta(coach) && <span className="coachChoiceMeta">{coachMeta(coach)}</span>}
+        {coach.specialties?.length > 0 && <span className="coachChoiceTags">{coach.specialties.slice(0, 3).map((s) => <i key={s}>{s}</i>)}</span>}
         <span className="coachChoiceBio">{coach.bioInfo?.trim()}</span>
       </span>
       <span className="coachChoicePick">
@@ -138,7 +141,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
   const [step, setStep] = useState(0);
   const [plan, setPlan] = useState(null);
   const [coach, setCoach] = useState(null);
-  const [billingIndex, setBillingIndex] = useState(0);
+  const [months, setMonths] = useState(1);
   const { data: coaches = [] } = useQuery({
     queryKey: ["coachesMem"],
     queryFn: getCoaches,
@@ -153,16 +156,17 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
   const stepIds = hasCoachChoice ? ["plan", "coach", "duration"] : ["plan", "duration"];
   const current = stepIds[Math.min(step, stepIds.length - 1)];
 
-  const billing = plan?.billingPlans?.[billingIndex];
-  const months = billing?.interval || 1;
-  const discount = billing?.discountPercentage || 0;
-  const total = billing?.billingPrice ?? (plan?.planPrice || 0) * months * (1 - discount / 100);
+  // Any length from 1 month to the package's limit; see libs/trainingPrice.
+  const tiers = plan?.tiers || [];
+  const maxMonths = plan?.maxMonths || 12;
+  const quote = trainingPrice(tiers, months);
+  const total = quote?.price || 0;
 
   const signedIn = isSignedIn();
 
   const choosePlan = (item) => {
     setPlan(item);
-    setBillingIndex(0);
+    setMonths(1);
     setCoach(null);
   };
 
@@ -189,8 +193,10 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
         price: tier.billingPrice,
         dollarPrice: tier.dollarPrice || 0,
       })),
-      planType: billingIndex,
-      duration: `${months} Month${months === 1 ? "" : "s"}`,
+      planType: 0,
+      months,
+      maxMonths,
+      duration: monthsLabel(months),
       message: plan?.description,
       coachId: chosenCoach?._id,
       coachName: chosenCoach?.coachName?.trim(),
@@ -326,38 +332,46 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
             <h2>{copy("membership.step.duration.title", "Set your training rhythm.")}</h2>
             <p>{copy("membership.step.duration.text", "Longer plans reward consistency with better value.")}</p>
           </div>
-          <div className="durationChoiceGrid">
-            {(plan?.billingPlans || []).map((item, index) => (
-              <button
-                key={item._id || index}
-                type="button"
-                className={billingIndex === index ? "selected" : ""}
-                aria-pressed={billingIndex === index}
-                onClick={() => setBillingIndex(index)}
-              >
-                <span>
-                  {item.interval} month{item.interval === 1 ? "" : "s"}
-                </span>
-                <strong>
-                  {item.billingPrice
-                    ? money(item.billingPrice)
-                    : item.discountPercentage
-                      ? `${item.discountPercentage}% off`
-                      : "Standard rate"}
-                </strong>
-                <Icon icon={billingIndex === index ? "solar:check-circle-bold" : "solar:calendar-linear"} />
-              </button>
-            ))}
-            <aside>
+          <div className="durationPicker">
+            <div className="durationPick">
+              <p className="durationLabel">How long do you want to train?</p>
+              <div className="durationQuick" role="group" aria-label="Common lengths">
+                {quickMonths(tiers, maxMonths).map((m) => {
+                  const q = trainingPrice(tiers, m);
+                  return (
+                    <button key={m} type="button" className={months === m ? "selected" : ""} aria-pressed={months === m} onClick={() => setMonths(m)}>
+                      <span>{monthsLabel(m)}</span>
+                      {q?.bundle && <em>Save {money(q.fullPrice - q.price)}</em>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="durationStepper">
+                <button type="button" aria-label="One month less" disabled={months <= 1} onClick={() => setMonths((m) => Math.max(1, m - 1))}>
+                  <Icon icon="solar:minus-circle-linear" />
+                </button>
+                <output aria-live="polite"><b>{months}</b> {months === 1 ? "month" : "months"}</output>
+                <button type="button" aria-label="One month more" disabled={months >= maxMonths} onClick={() => setMonths((m) => Math.min(maxMonths, m + 1))}>
+                  <Icon icon="solar:add-circle-linear" />
+                </button>
+              </div>
+              <small className="durationHint">Choose any length from 1 to {maxMonths} months.</small>
+            </div>
+            <aside className="durationSummary">
               <small>YOUR TRAINING</small>
               <h3>{plan?.planName}</h3>
-              <p>
-                {chosenCoach?.coachName?.trim() || "Coach assigned by ATP"} · {months} month{months === 1 ? "" : "s"}
-              </p>
+              <p>{chosenCoach?.coachName?.trim() || "Coach assigned by ATP"} · {monthsLabel(months)}</p>
               {!hasCoachChoice && chosenCoach && (
                 <small className="planNote">{chosenCoach.coachName?.trim()} is the coach for this plan.</small>
               )}
-              <strong>{money(total)}</strong>
+              <dl>
+                <div><dt>{money(quote?.perMonth || 0)} × {monthsLabel(months)}</dt><dd>{money(quote?.fullPrice || 0)}</dd></div>
+                {quote?.bundle && <div className="isSaving"><dt>{monthsLabel(months)} bundle</dt><dd>−{money(quote.fullPrice - quote.price)}</dd></div>}
+                <div className="isTotal"><dt>Total</dt><dd>{money(total)}</dd></div>
+              </dl>
+              {plan?.memberDiscount > 0 && (
+                <small className="planNote">Premium members get a further {plan.memberDiscount}% off at checkout.</small>
+              )}
               {plan?.priceInfo && <small className="planNote">{plan.priceInfo}</small>}
             </aside>
           </div>
@@ -373,7 +387,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
             Continue <Icon icon="solar:arrow-right-linear" />
           </button>
         ) : (
-          <button type="button" className="primary" disabled={!billing} onClick={continueToCheckout}>
+          <button type="button" className="primary" disabled={!quote} onClick={continueToCheckout}>
             {onCheckout || signedIn ? "Continue to payment" : "Create account & continue"}{" "}
             <Icon icon="solar:arrow-right-up-linear" />
           </button>
