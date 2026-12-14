@@ -378,8 +378,8 @@ function TrainingPackages() {
           </div>
 
           {!items.length
-            ? <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">No {section.title.toLowerCase()} yet.</div>
-            : <div className="grid gap-3">{items.map((item: any, index: number) => <article className="border rounded-xl p-4 bg-card shadow-sm flex flex-wrap items-center gap-4 transition-colors hover:border-primary/30" key={item._id}>
+            ? <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">No {section.title.toLowerCase()} yet.</div>
+            : <div className="grid gap-3">{items.map((item: any, index: number) => <article className="border rounded-lg p-4 bg-card shadow-sm flex flex-wrap items-center gap-4 transition-colors hover:border-primary/30" key={item._id}>
               {item.image
                 ? <img src={item.image} className="w-24 h-20 object-cover rounded-lg border" alt="" />
                 : <div className="w-24 h-20 bg-muted grid place-items-center rounded-lg text-muted-foreground">

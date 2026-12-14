@@ -7,7 +7,7 @@ import {
   updateStoreProduct,
   updateStoreSettings,
 } from '@/apis/endpoints'
-import { PageHeader } from '@/components/page/page'
+import { LoadingState, PageHeader, StatCard } from '@/components/page/page'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Archive, ImagePlus, PackagePlus, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-export const Route = createFileRoute('/_admin/store')({ component: StoreManager })
+export const Route = createFileRoute('/_admin/store')({
+  validateSearch: (s: Record<string, unknown>): { tab?: 'products' | 'orders' | 'settings' } => ({ tab: ['products', 'orders', 'settings'].includes(s.tab as string) ? s.tab as any : undefined }),
+  component: StoreManager,
+})
 
 const emptyProduct = {
   name: '', category: 'Apparel', collection: 'ATP ROYALE', description: '', price: '', compareAtPrice: '',
@@ -53,7 +56,7 @@ const readColors = (value:unknown) => Array.isArray(value)
 function StoreManager() {
   const qc = useQueryClient()
   const { uploadFile } = useCloudinary()
-  const [tab, setTab] = useState<'products'|'orders'|'settings'>('products')
+  const [tab, setTab] = useState<'products'|'orders'|'settings'>(Route.useSearch().tab || 'products')
   const [editing, setEditing] = useState<any>(null)
   const [form, setForm] = useState<any>(emptyProduct)
   const [settings, setSettings] = useState<any>(defaultSettings)
@@ -130,14 +133,17 @@ function StoreManager() {
   const lowStock = data.products.filter((product:any) => product.active && product.stock <= 5).length
 
   return <div className="space-y-6">
-    <PageHeader title="ATP Royale" description="Manage the storefront campaign, products, stock, payments and fulfilment" actions={<><Button onClick={add}><PackagePlus className="h-4 w-4 mr-2" />Add product</Button></>} />
+    <PageHeader title="ATP Royale" description="ATP Royale, the online store: products and stock, orders to pack and ship, and the storefront banner." actions={<><Button onClick={add}><PackagePlus className="h-4 w-4 mr-2" />Add product</Button></>} />
 
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-8">
-      {([['Products', data.products.length], ['Low stock', lowStock], ['Paid orders', data.paidOrders], ['Revenue', money(data.revenue)]] as any[]).map(([label, value]) => <div className="border rounded-xl p-5 bg-card" key={label}><p className="text-xs uppercase tracking-wider text-muted-foreground">{label}</p><strong className="text-2xl mt-2 block">{value}</strong></div>)}
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <StatCard label="Products" value={data.products.length} />
+      <StatCard label="Low stock" value={lowStock} hint="5 or fewer left" tone={lowStock ? 'attention' : 'default'} />
+      <StatCard label="Paid orders" value={data.paidOrders} />
+      <StatCard label="Revenue" value={money(data.revenue)} />
     </div>
 
-    <div className="flex gap-2 mt-8 border-b overflow-x-auto">
-      {([['products', 'Products & stock'], ['orders', 'Orders'], ['settings', 'Storefront settings']] as const).map(([value, label]) => <button key={value} className={`px-4 py-3 text-sm font-semibold whitespace-nowrap ${tab === value ? 'border-b-2 border-primary' : ''}`} onClick={() => setTab(value)}>{label}</button>)}
+    <div className="flex gap-1 border-b overflow-x-auto" role="tablist">
+      {([['products', 'Products & stock'], ['orders', 'Orders'], ['settings', 'Storefront settings']] as const).map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={`-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${tab === value ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`} onClick={() => setTab(value)}>{label}</button>)}
     </div>
 
     <Dialog open={Boolean(editing)} onOpenChange={isOpen => { if (!isOpen) close() }}>
@@ -197,7 +203,7 @@ function StoreManager() {
       </DialogContent>
     </Dialog>
 
-    {tab === 'settings' && <form className="mt-6 border rounded-xl p-6 bg-card grid md:grid-cols-2 gap-4" onSubmit={event => { event.preventDefault(); saveSettings.mutate(settings) }}>
+    {tab === 'settings' && <form className="border rounded-lg p-5 bg-card grid md:grid-cols-2 gap-4" onSubmit={event => { event.preventDefault(); saveSettings.mutate(settings) }}>
       <div className="md:col-span-2"><h2 className="text-xl font-semibold">Storefront campaign</h2><p className="text-sm text-muted-foreground mt-1">These fields control the ATP ROYALE landing page and service messages.</p></div>
       <Field label="Store name"><Input value={settings.name} onChange={event => setSettings({ ...settings, name: event.target.value })} /></Field>
       <Field label="Announcement bar"><Input value={settings.announcement} onChange={event => setSettings({ ...settings, announcement: event.target.value })} /></Field>
@@ -212,10 +218,10 @@ function StoreManager() {
       <div className="md:col-span-2 flex justify-end"><Button disabled={saveSettings.isPending || uploading}><Save className="h-4 w-4 mr-2" />{saveSettings.isPending ? 'Saving…' : 'Save storefront'}</Button></div>
     </form>}
 
-    {isLoading ? <p className="py-12">Loading store…</p> : tab === 'products' ? <div className="mt-6 grid gap-3">{data.products.map((product:any) => {
+    {isLoading ? <LoadingState text="Loading the store…" /> : tab === 'products' ? <div className="grid gap-3">{data.products.map((product:any) => {
       const colors = readColors(product.colors)
       const soldOut = colors.filter((color:any) => !Number(color.stock))
-      return <article className="border rounded-xl p-4 bg-card flex items-center gap-4" key={product._id}>
+      return <article className="border rounded-lg p-4 bg-card flex items-center gap-4" key={product._id}>
         {product.images?.[0] ? <img src={product.images[0]} className="w-20 h-20 object-cover rounded" /> : <div className="w-20 h-20 bg-muted grid place-items-center font-bold">ATP</div>}
         <div className="flex-1">
           <div className="flex items-center gap-2 flex-wrap">
@@ -234,7 +240,7 @@ function StoreManager() {
         </div>
         <Button variant="outline" size="sm" onClick={() => edit(product)}><Pencil className="h-4 w-4 mr-2" />Edit</Button>
       </article>
-    })}</div> : tab === 'orders' ? <div className="mt-6 grid gap-3">{!data.orders.length && <div className="border border-dashed rounded-xl p-12 text-center text-muted-foreground">No store orders yet.</div>}{data.orders.map((order:any) => <article className="border rounded-xl p-5 bg-card grid md:grid-cols-[1fr_auto_auto] gap-5 items-center" key={order._id}><div><div className="flex gap-2 items-center"><strong>{order.orderNumber}</strong><span className={`text-xs px-2 py-1 rounded ${order.paymentStatus === 'Paid' ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>{order.paymentStatus}</span></div><p className="text-sm mt-2">{order.user?.fullName || 'Customer'} · {order.user?.email}</p><p className="text-sm text-muted-foreground">{order.items.map((item:any) => `${item.quantity}× ${item.name}${item.size ? ` / ${item.size}` : ''}${item.color ? ` / ${item.color}` : ''}`).join(', ')}</p></div><strong>{money(order.total)}</strong><select className="border rounded px-3 py-2 bg-background" value={order.status} disabled={order.paymentStatus !== 'Paid'} onChange={event => status.mutate({ id: order._id, status: event.target.value })}>{['Awaiting payment', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map(value => <option key={value}>{value}</option>)}</select></article>)}</div> : null}
+    })}</div> : tab === 'orders' ? <div className="grid gap-3">{!data.orders.length && <div className="border border-dashed rounded-lg p-12 text-center text-muted-foreground">No store orders yet.</div>}{data.orders.map((order:any) => <article className="border rounded-lg p-5 bg-card grid md:grid-cols-[1fr_auto_auto] gap-5 items-center" key={order._id}><div><div className="flex gap-2 items-center"><strong>{order.orderNumber}</strong><span className={`text-xs px-2 py-1 rounded ${order.paymentStatus === 'Paid' ? 'bg-[#9be229]/20 text-[#3d6600] dark:text-[#a6e22e]' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>{order.paymentStatus}</span></div><p className="text-sm mt-2">{order.user?.fullName || 'Customer'} · {order.user?.email}</p><p className="text-sm text-muted-foreground">{order.items.map((item:any) => `${item.quantity}× ${item.name}${item.size ? ` / ${item.size}` : ''}${item.color ? ` / ${item.color}` : ''}`).join(', ')}</p></div><strong>{money(order.total)}</strong><select className="border rounded px-3 py-2 bg-background" value={order.status} disabled={order.paymentStatus !== 'Paid'} onChange={event => status.mutate({ id: order._id, status: event.target.value })}>{['Awaiting payment', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map(value => <option key={value}>{value}</option>)}</select></article>)}</div> : null}
   </div>
 }
 

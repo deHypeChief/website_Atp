@@ -106,7 +106,7 @@ function Analytics() {
     const to = new Date()
     return { from: new Date(to.getTime() - days * DAY).toISOString(), to: to.toISOString(), days }
   }, [preset])
-  const query = useQuery<AnalyticsData>({ queryKey: ['analytics', preset], queryFn: () => getAnalytics(range), staleTime: 60_000 })
+  const query = useQuery<AnalyticsData>({ queryKey: ['analytics', preset], queryFn: async () => { const d = await getAnalytics(range); if (!d?.range) throw new Error('The reports came back incomplete.'); return d }, staleTime: 60_000 })
   const [openTournament, setOpenTournament] = useState<TournamentRow | null>(null)
   const data = query.data
   const periodLabel = `previous ${PRESETS.find(p => p.id === preset)!.label}`

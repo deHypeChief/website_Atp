@@ -23,7 +23,7 @@ function Today() {
     const jobs = a ? [
         { n: a.waitingForCoach, icon: Link2, text: plural(a.waitingForCoach, 'player') + ' paid for training and need a coach', to: '/players/coach-assignments', action: 'Assign coaches' },
         { n: a.freeSessionRequests, icon: Gift, text: plural(a.freeSessionRequests, 'free coaching session request') + ' waiting for a time', to: '/coaching/free-sessions', action: 'Book sessions' },
-        { n: a.ordersToShip, icon: Package, text: plural(a.ordersToShip, 'paid store order') + ' to pack and ship', to: '/store', action: 'Open orders' },
+        { n: a.ordersToShip, icon: Package, text: plural(a.ordersToShip, 'paid store order') + ' to pack and ship', to: '/store', search: { tab: 'orders' }, action: 'Open orders' },
         { n: a.coachesWithoutLogin, icon: UserCog, text: plural(a.coachesWithoutLogin, 'coach', 'coaches') + " can't sign in to the coach portal yet", to: '/coaching/coaches', action: 'Set up logins' },
         { n: a.membershipsEnding + a.trainingEnding, icon: CalendarClock, text: [a.membershipsEnding && plural(a.membershipsEnding, 'membership'), a.trainingEnding && plural(a.trainingEnding, 'training plan')].filter(Boolean).join(' and ') + ' end in the next 7 days', to: '/players/plans', action: 'See who' },
     ].filter(j => j.n > 0) : []
@@ -50,7 +50,7 @@ function Today() {
                                     <li key={j.to + j.text} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
                                         <j.icon className="h-4 w-4 shrink-0 text-[#9be229]" />
                                         <span className="min-w-0 flex-1 text-sm">{j.text}</span>
-                                        <Link to={j.to} className="inline-flex items-center gap-1 text-sm font-medium hover:underline">{j.action}<ArrowRight className="h-4 w-4" /></Link>
+                                        <Link to={j.to} search={('search' in j ? j.search : undefined) as any} className="inline-flex items-center gap-1 text-sm font-medium hover:underline">{j.action}<ArrowRight className="h-4 w-4" /></Link>
                                     </li>
                                 ))}
                             </ul>
