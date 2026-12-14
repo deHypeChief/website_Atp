@@ -27,7 +27,6 @@ export const getTours = async () => {
 export async function getMatches() {
 	try {
 		const response = await api.get('/match/admin/getMatches');
-		//console.log(response.data.matches)// Ensure this endpoint is correct
 		return response.data.matches.reverse();
 	} catch (error) {
 		//console.error("Error fetching matches:", error);
@@ -41,7 +40,6 @@ export async function verifyToken(payload: {
 }) {
 	try {
 		const response = await api.get(`/match/admin/tourCheck/${payload.token}`);
-		//console.log(response.data)// Ensure this endpoint is correct
 		return response.data;
 	} catch (error) {
 		//console.error("Error fetching matches:", error);
@@ -66,29 +64,8 @@ export const setCoachPortal = async (id: string, access: boolean) => (await api.
 export type CoachActivity = Record<string, { classes: number, classesDone: number, assessments: number }>
 export const getCoachActivity = async () => (await api.get(`/coach/admin/portal-activity`)).data.activity as CoachActivity
 
-export async function getLeaders() {
-	try {
-		const response = await api.get(`/leader/getLeaders`);
-		//console.log(response.data.leaders)
-		return response.data.leaders.reverse();
-	} catch (error) {
-		//console.error("Error getting leaders:", error);
-		throw error;
-	}
-}
 
 
-export async function createLeaders(payload) {
-	//console.log(payload)
-	try {
-		const response = await api.post(`/leader/createLeaders`, payload);
-		//console.log(response.data)
-		return response.data.leaders;
-	} catch (error) {
-		//console.error("Error creating leaders:", error);
-		throw error;
-	}
-}
 
 
 export async function delTour(id, force = false) {
@@ -119,7 +96,6 @@ export const deleteCoach = async (id) => {
 export async function getPaidUsers() {
 	try {
 		const response = await api.get(`/billing/pay/all/users/ontraning`);
-		console.log(response.data)
 		return response.data;
 	} catch (error) {
 		//console.error("Error getting coach:", error);
@@ -130,7 +106,6 @@ export async function getPaidUsers() {
 export async function getLinkedPlayers() {
 	try {
 		const response = await api.get(`/assigncoach/listAssignments`);
-		console.log(response.data)
 		return response.data;
 	} catch (error) {
 		//console.error("Error getting coach:", error);
@@ -141,7 +116,6 @@ export async function getLinkedPlayers() {
 export async function getSubedPlayers() {
 	try {
 		const response = await api.get(`/billing/pay/all`);
-		console.log(response.data)
 		return response.data;
 	} catch (error) {
 		//console.error("Error getting coach:", error);
@@ -153,7 +127,6 @@ export async function getSubedPlayers() {
 export async function getMatchCustom() {
 	try {
 		const response = await api.get(`/matchCustom/all`);
-		console.log(response.data)
 		return response.data;
 	} catch (error) {
 		//console.error("Error getting coach:", error);
@@ -167,17 +140,6 @@ export async function updateMatchCustom(id: string, payload: object) {
 	return response.data;
 }
 
-export async function createMatchCustom(payload) {
-	console.log(payload)
-	try {
-		const response = await api.post(`/matchCustom/create`, payload);
-		console.log(response.data)
-		return response.data;
-	} catch (error) {
-		console.error("Error creating match custom:", error);
-		throw error;
-	}
-}
 
 export async function getNewsAdmin() {
 	const response = await api.get('/news/admin');
@@ -366,3 +328,11 @@ export type AdminAccount = { _id: string, name: string, email: string, role: str
 export const getAdminAccounts = async () => (await api.get(`/admin/admins`)).data.admins as AdminAccount[]
 export const addAdminAccount = async (body: { adminName: string, adminEmail: string, pin: string }) => (await api.post(`/admin/createAdmin`, body)).data
 export const removeAdminAccount = async (id: string) => (await api.delete(`/admin/admins/${id}`)).data as { message: string }
+
+/** The Today page: what needs someone now, and headline numbers. */
+export type TodaySummary = {
+	attention: { waitingForCoach: number, freeSessionRequests: number, ordersToShip: number, coachesWithoutLogin: number, membershipsEnding: number, trainingEnding: number }
+	numbers: { members: number, training: number, signupsThisWeek: number, commentsThisWeek: number }
+	tournaments: { _id: string, name: string, date: string, category: string, registered: number, membersOnlyUntil: string | null }[]
+}
+export const getToday = async () => (await api.get(`/admin/today`)).data as TodaySummary

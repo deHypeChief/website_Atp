@@ -6,7 +6,7 @@ export const useAuth = () => {
         localStorage.removeItem('admin-payload');
         toast({
             variant: "default",
-            title: "Admin Logout Valid",
+            title: "Signed out",
         })
     };
 
@@ -25,7 +25,7 @@ export const useAuth = () => {
             })
             return data.data
         } catch (err: Error) {
-            console.log(err)
+            console.error(err)
             toast({
                 variant: "destructive",
                 title: "Login Error",

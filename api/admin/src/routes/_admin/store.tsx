@@ -7,7 +7,7 @@ import {
   updateStoreProduct,
   updateStoreSettings,
 } from '@/apis/endpoints'
-import Header from '@/components/blocks/header/header'
+import { PageHeader } from '@/components/page/page'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -129,10 +129,8 @@ function StoreManager() {
 
   const lowStock = data.products.filter((product:any) => product.active && product.stock <= 5).length
 
-  return <div className="p-6 md:p-10 max-w-7xl mx-auto">
-    <Header title="ATP ROYALE" subText="Manage the storefront campaign, products, stock, payments and fulfilment">
-      <Button onClick={add}><PackagePlus className="h-4 w-4 mr-2" />Add product</Button>
-    </Header>
+  return <div className="space-y-6">
+    <PageHeader title="ATP Royale" description="Manage the storefront campaign, products, stock, payments and fulfilment" actions={<><Button onClick={add}><PackagePlus className="h-4 w-4 mr-2" />Add product</Button></>} />
 
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-8">
       {([['Products', data.products.length], ['Low stock', lowStock], ['Paid orders', data.paidOrders], ['Revenue', money(data.revenue)]] as any[]).map(([label, value]) => <div className="border rounded-xl p-5 bg-card" key={label}><p className="text-xs uppercase tracking-wider text-muted-foreground">{label}</p><strong className="text-2xl mt-2 block">{value}</strong></div>)}

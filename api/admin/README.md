@@ -1,50 +1,65 @@
-# React + TypeScript + Vite
+# ATP Admin
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The back office for atpinternational.org: players, coaching, tournaments, money, the store,
+the community and the website's content. React + TypeScript + Vite, TanStack Router (file
+routes) and TanStack Query, shadcn/ui components and Tailwind.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
-
-- Configure the top-level `parserOptions` property like this:
-
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
+```bash
+bun install
+VITE_SERVER_API=http://localhost:8000 bun run dev   # the API server in ../server
+bun run build                                        # what the Dockerfile runs
 ```
 
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
+Sign in with an admin email and PIN. New admins are added by a signed-in admin under
+**Settings → Admin accounts**.
 
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
+## How it's organised
 
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
+The menu has one section per area of the business. The list lives in
+`src/app/navigation.tsx`, and each page's address matches its place in the menu:
+
+| Section     | Pages (address)                                                                 |
+|-------------|----------------------------------------------------------------------------------|
+| Overview    | Today `/today` · Reports `/reports`                                              |
+| Players     | All players `/players` · Memberships & training `/players/plans` · Coach assignments `/players/coach-assignments` |
+| Coaching    | Coaches `/coaching/coaches` · Training packages `/coaching/packages`             |
+| Tournaments | Tournaments `/tournaments` · Registrations & live scores `/tournaments/registrations` · Draws & results `/tournaments/results` · Champions `/tournaments/champions` |
+| Money       | Membership perks `/money/perks`                                                  |
+| Store       | ATP Royale `/store`                                                              |
+| Community   | Clubhouse `/community` · Quiz & polls `/community/polls`                         |
+| Website     | Site content `/website/text` · News `/website/news` · Gallery `/website/gallery` |
+| Admin       | Settings `/settings`                                                             |
+
+Old addresses (from before the reorganisation) redirect to their new place; the table is
+`MOVED` in `src/app/navigation.tsx`.
+
+## Where code lives
+
 ```
+src/
+  app/navigation.tsx      the menu, and old-address redirects
+  routes/                 one file per page (TanStack file routes); keep them thin
+    _admin.tsx            the frame: menu, page area, per-page error boundary
+    _admin/<section>/…    pages, grouped like the menu
+    index.tsx             sign-in
+  features/<section>/…    the pieces a section's pages are built from (tables, editors, forms)
+  components/page/        PageHeader, Panel, StatCard, LoadingState, ErrorState, EmptyState
+  components/table/       DataTable (search, sort, columns, pages) and its parts
+  components/ui/          shadcn/ui primitives
+  apis/endpoints.ts       every call to the API server
+  hooks/                  sign-in, uploads, toasts
+```
+
+## Conventions
+
+- **Every page** starts with `<PageHeader>` and uses `Panel`, `StatCard` and the three
+  states (`LoadingState`, `ErrorState`, `EmptyState`) from `components/page/page.tsx`.
+  The frame sets the width and padding, so pages don't add their own.
+- **Every list** uses `DataTable` from `components/table/data-table.tsx`.
+- **A crash stays on its page.** The frame wraps each page in an error boundary, so a bad
+  server answer shows an error with "Try again" instead of breaking the whole admin.
+- **Adding a page:** create the route file under `routes/_admin/<section>/`, then add it
+  to `NAV` in `src/app/navigation.tsx`. If it replaces an old address, add that to `MOVED`.
+- Write labels and messages in plain words for the people running ATP, not developers.

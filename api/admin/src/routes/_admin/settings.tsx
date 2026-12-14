@@ -1,7 +1,7 @@
-import Header from '@/components/blocks/header/header'
+import { PageHeader } from '@/components/page/page'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Input } from '@/components/ui/input'
@@ -13,23 +13,14 @@ export const Route = createFileRoute('/_admin/settings')({
 })
 
 function Settings() {
-  const { adminLogout } = useAuth()
-  const navigate = useNavigate()
-
-  function handleLogout() {
-    adminLogout()
-    navigate({ to: "/" })
-  }
   return (
-    <div className="settings">
-      <Header title='Settings' subText='Create and manage your settings here'></Header>
-
-      <div className="userContent grid max-w-2xl gap-6">
+    <>
+      <PageHeader title='Settings' description='Who can sign in to the admin, and whether email is working. Sign out from the bottom of the menu.' />
+      <div className="grid max-w-3xl gap-6">
         <AdminAccounts />
         <MailCheck />
-        <div><Button variant={"destructive"} onClick={handleLogout}>Logout Admin</Button></div>
       </div>
-    </div>
+    </>
   )
 }
 /** Email health: password reset codes, invites and receipts all depend on it. */
@@ -40,7 +31,7 @@ function MailCheck() {
   const s = status.data
   const result = test.data || (test.error as any)?.response?.data
   return (
-    <section className="rounded-lg border p-5 space-y-4">
+    <section className="rounded-lg border bg-card p-5 space-y-4">
       <div>
         <h2 className="text-base font-semibold">Email</h2>
         <p className="text-sm text-muted-foreground">Password reset codes, coach invites, receipts and reminders are sent by email. Check it works here.</p>
@@ -77,7 +68,7 @@ function AdminAccounts() {
   const add = useMutation({ mutationFn: () => addAdminAccount(form), onSuccess: () => { setMsg({ ok: true, text: `${form.adminName} can now sign in with ${form.adminEmail} and the PIN you set.` }); setForm({ adminName: '', adminEmail: '', pin: '' }); qc.invalidateQueries({ queryKey: ['adminAccounts'] }) }, onError: fail })
   const remove = useMutation({ mutationFn: removeAdminAccount, onSuccess: r => { setMsg({ ok: true, text: r.message }); qc.invalidateQueries({ queryKey: ['adminAccounts'] }) }, onError: fail })
   return (
-    <section className="rounded-lg border p-5 space-y-4">
+    <section className="rounded-lg border bg-card p-5 space-y-4">
       <div>
         <h2 className="text-base font-semibold">Admin accounts</h2>
         <p className="text-sm text-muted-foreground">Everyone who can sign in here. Remove any account you don't recognise.</p>
