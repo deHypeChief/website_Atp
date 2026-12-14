@@ -13,8 +13,6 @@
 import { Route as rootRoute } from './routes/__root'
 import { Route as AdminImport } from './routes/_admin'
 import { Route as IndexImport } from './routes/index'
-import { Route as AuthForgotPasswordImport } from './routes/_auth/forgotPassword'
-import { Route as AuthCreateAdminImport } from './routes/_auth/createAdmin'
 import { Route as AdminUsersImport } from './routes/_admin/users'
 import { Route as AdminTrainingPackagesImport } from './routes/_admin/trainingPackages'
 import { Route as AdminTournamentsImport } from './routes/_admin/tournaments'
@@ -46,16 +44,6 @@ const AdminRoute = AdminImport.update({
 
 const IndexRoute = IndexImport.update({
   path: '/',
-  getParentRoute: () => rootRoute,
-} as any)
-
-const AuthForgotPasswordRoute = AuthForgotPasswordImport.update({
-  path: '/forgotPassword',
-  getParentRoute: () => rootRoute,
-} as any)
-
-const AuthCreateAdminRoute = AuthCreateAdminImport.update({
-  path: '/createAdmin',
   getParentRoute: () => rootRoute,
 } as any)
 
@@ -322,20 +310,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersImport
       parentRoute: typeof AdminImport
     }
-    '/_auth/createAdmin': {
-      id: '/_auth/createAdmin'
-      path: '/createAdmin'
-      fullPath: '/createAdmin'
-      preLoaderRoute: typeof AuthCreateAdminImport
-      parentRoute: typeof rootRoute
-    }
-    '/_auth/forgotPassword': {
-      id: '/_auth/forgotPassword'
-      path: '/forgotPassword'
-      fullPath: '/forgotPassword'
-      preLoaderRoute: typeof AuthForgotPasswordImport
-      parentRoute: typeof rootRoute
-    }
     '/_admin/cms/new': {
       id: '/_admin/cms/new'
       path: '/cms/new'
@@ -421,8 +395,6 @@ export interface FileRoutesByFullPath {
   '/tournaments': typeof AdminTournamentsRoute
   '/trainingPackages': typeof AdminTrainingPackagesRoute
   '/users': typeof AdminUsersRoute
-  '/createAdmin': typeof AuthCreateAdminRoute
-  '/forgotPassword': typeof AuthForgotPasswordRoute
   '/cms/new': typeof AdminCmsNewRoute
 }
 
@@ -449,8 +421,6 @@ export interface FileRoutesByTo {
   '/tournaments': typeof AdminTournamentsRoute
   '/trainingPackages': typeof AdminTrainingPackagesRoute
   '/users': typeof AdminUsersRoute
-  '/createAdmin': typeof AuthCreateAdminRoute
-  '/forgotPassword': typeof AuthForgotPasswordRoute
   '/cms/new': typeof AdminCmsNewRoute
 }
 
@@ -478,8 +448,6 @@ export interface FileRoutesById {
   '/_admin/tournaments': typeof AdminTournamentsRoute
   '/_admin/trainingPackages': typeof AdminTrainingPackagesRoute
   '/_admin/users': typeof AdminUsersRoute
-  '/_auth/createAdmin': typeof AuthCreateAdminRoute
-  '/_auth/forgotPassword': typeof AuthForgotPasswordRoute
   '/_admin/cms/new': typeof AdminCmsNewRoute
 }
 
@@ -508,8 +476,6 @@ export interface FileRouteTypes {
     | '/tournaments'
     | '/trainingPackages'
     | '/users'
-    | '/createAdmin'
-    | '/forgotPassword'
     | '/cms/new'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -535,8 +501,6 @@ export interface FileRouteTypes {
     | '/tournaments'
     | '/trainingPackages'
     | '/users'
-    | '/createAdmin'
-    | '/forgotPassword'
     | '/cms/new'
   id:
     | '__root__'
@@ -562,8 +526,6 @@ export interface FileRouteTypes {
     | '/_admin/tournaments'
     | '/_admin/trainingPackages'
     | '/_admin/users'
-    | '/_auth/createAdmin'
-    | '/_auth/forgotPassword'
     | '/_admin/cms/new'
   fileRoutesById: FileRoutesById
 }
@@ -571,15 +533,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
-  AuthCreateAdminRoute: typeof AuthCreateAdminRoute
-  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
-  AuthCreateAdminRoute: AuthCreateAdminRoute,
-  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
 }
 
 export const routeTree = rootRoute
@@ -595,9 +553,7 @@ export const routeTree = rootRoute
       "filePath": "__root.tsx",
       "children": [
         "/",
-        "/_admin",
-        "/_auth/createAdmin",
-        "/_auth/forgotPassword"
+        "/_admin"
       ]
     },
     "/": {
@@ -708,12 +664,6 @@ export const routeTree = rootRoute
     "/_admin/users": {
       "filePath": "_admin/users.tsx",
       "parent": "/_admin"
-    },
-    "/_auth/createAdmin": {
-      "filePath": "_auth/createAdmin.tsx"
-    },
-    "/_auth/forgotPassword": {
-      "filePath": "_auth/forgotPassword.tsx"
     },
     "/_admin/cms/new": {
       "filePath": "_admin/cms_.new.tsx",

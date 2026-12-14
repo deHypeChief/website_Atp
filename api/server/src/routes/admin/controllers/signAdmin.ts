@@ -11,11 +11,24 @@ const signAdmin = new Elysia()
         const { adminEmail, pin } = body;
 
         try{
-            const admin = await Admin.findOne({ adminEmail });
-            if (!admin || !(await admin.comparePin(pin))) {
+            const admin = await Admin.findOne({ adminEmail: String(adminEmail).toLowerCase().trim() });
+            if (!admin) {
                 set.status = 400;
                 return 'Invalid credentials';
             }
+            if (admin.lockedUntil && admin.lockedUntil > new Date()) {
+                set.status = 429;
+                return { message: "Too many wrong PINs. Try again in 15 minutes." };
+            }
+            if (!(await admin.comparePin(pin))) {
+                admin.loginFails = (admin.loginFails || 0) + 1;
+                if (admin.loginFails >= 8) { admin.lockedUntil = new Date(Date.now() + 15 * 60_000); admin.loginFails = 0; }
+                await admin.save();
+                set.status = 400;
+                return 'Invalid credentials';
+            }
+            admin.loginFails = 0; admin.lockedUntil = null; admin.lastLoginAt = new Date();
+            await admin.save();
 
             // Sign the JWT token
             const token = await adminJwt.sign({

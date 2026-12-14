@@ -360,3 +360,9 @@ export const openTournamentRegistration = async (id: string) => (await api.patch
 export type MailStatus = { configured: boolean, sender: string | null, host: string | null, port: number | null, ok: boolean, problem: string | null }
 export const getMailStatus = async () => (await api.get(`/admin/mail/status`)).data as MailStatus
 export const sendTestMail = async (to: string) => (await api.post(`/admin/mail/test`, { to })).data as { ok: boolean, message: string }
+
+/** Admin accounts: who can sign in here. Adding one needs a signed-in admin. */
+export type AdminAccount = { _id: string, name: string, email: string, role: string, createdAt: string, lastLoginAt: string | null }
+export const getAdminAccounts = async () => (await api.get(`/admin/admins`)).data.admins as AdminAccount[]
+export const addAdminAccount = async (body: { adminName: string, adminEmail: string, pin: string }) => (await api.post(`/admin/createAdmin`, body)).data
+export const removeAdminAccount = async (id: string) => (await api.delete(`/admin/admins/${id}`)).data as { message: string }
