@@ -1,7 +1,7 @@
 import Elysia from "elysia";
 import { isUser_Authenticated } from "../../middleware/isUserAuth";
 import CoachAssignment from "../coachAssigments/model";
-import { Assessment, SKILLS, TrainingClass } from "./models";
+import { Assessment, CoachMessage, SKILLS, TrainingClass } from "./models";
 import { membershipOf } from "../../lib/memberPerks";
 import Coach from "../coach/model";
 
@@ -16,7 +16,7 @@ const playerTraining = new Elysia({ prefix: "/training" })
         const assignment: any = await CoachAssignment.findOne({ playerId: user._id }).sort({ updatedAt: -1 }).select("status coachId").lean();
         const { premium } = await membershipOf(user._id);
         const now = Date.now();
-        const [upcoming, recent, assessments, done, attended, coach] = await Promise.all([
+        const [upcoming, recent, assessments, done, attended, coach, messages] = await Promise.all([
             TrainingClass.find({ players: user._id, startsAt: { $gte: new Date(now - 3 * 36e5) }, status: { $ne: "done" } }).sort({ startsAt: 1 }).limit(12)
                 .select("title startsAt minutes venue notes status coach").populate("coach", "coachName").lean(),
             TrainingClass.find({ players: user._id, status: "done" }).sort({ startsAt: -1 }).limit(12).select("title startsAt venue attended").lean(),
@@ -24,6 +24,7 @@ const playerTraining = new Elysia({ prefix: "/training" })
             TrainingClass.countDocuments({ players: user._id, status: "done" }),
             TrainingClass.countDocuments({ players: user._id, status: "done", attended: user._id }),
             assignment?.coachId ? Coach.findById(assignment.coachId).select("comment").lean() : null,
+            CoachMessage.find({ players: user._id }).sort({ createdAt: -1 }).limit(6).select("title message createdAt coach").populate("coach", "coachName imageUrl").lean(),
         ]);
         const me = String(user._id);
         const mine: any = (coach as any)?.comment?.find((c: any) => String(c.userID) === me);
@@ -39,6 +40,7 @@ const playerTraining = new Elysia({ prefix: "/training" })
             totalAssessments: assessments.length,
             historyLocked: !premium && assessments.length > 1,
             myReview,
+            messages,
         };
     });
 

@@ -355,3 +355,8 @@ export type FreeSessionRow = { _id: string, quarter: string, status: "requested"
 export const getFreeSessions = async () => (await api.get(`/perks/admin/free-sessions`)).data.sessions as FreeSessionRow[]
 export const updateFreeSession = async (id: string, payload: Record<string, unknown>) => (await api.patch(`/perks/admin/free-sessions/${id}`, payload)).data as { message: string }
 export const openTournamentRegistration = async (id: string) => (await api.patch(`/tour/admin/tournaments/${id}/registration`, { openNow: true })).data as { message: string }
+
+/** Whether the server can send email (password reset codes depend on it), and a test send. */
+export type MailStatus = { configured: boolean, sender: string | null, host: string | null, port: number | null, ok: boolean, problem: string | null }
+export const getMailStatus = async () => (await api.get(`/admin/mail/status`)).data as MailStatus
+export const sendTestMail = async (to: string) => (await api.post(`/admin/mail/test`, { to })).data as { ok: boolean, message: string }
