@@ -8,6 +8,9 @@ interface IAdmin extends Document {
   pin: string;
   adminName: string;
   adminRole: string;
+  lastLoginAt?: Date | null;
+  loginFails: number;
+  lockedUntil?: Date | null;
   comparePin(candidatePin: string): Promise<boolean>;
 }
 
@@ -22,7 +25,11 @@ const adminSchema = new mongoose.Schema<IAdmin>({
     lowercase: true,
     validate: [validator.isEmail, 'Invalid email address']
   },
-});
+  lastLoginAt: { type: Date, default: null },
+  // Wrong PINs in a row; after 8 the account is locked for 15 minutes.
+  loginFails: { type: Number, default: 0 },
+  lockedUntil: { type: Date, default: null },
+}, { timestamps: true });
 
 adminSchema.pre('save', async function(next) {
   if (!this.isModified('pin')) return next();
