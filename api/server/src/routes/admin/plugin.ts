@@ -4,11 +4,13 @@ import createAdmin from "./controllers/createAdmin";
 import analytics from "./controllers/analytics";
 import userDetails from "./controllers/userDetails";
 import tickets from "./controllers/tickets";
+import mailHealth from "./controllers/mailHealth";
 
 const admin = new Elysia({
     prefix: "/admin"
 })
     .use(signAdmin)
+    .use(mailHealth)
     .use(createAdmin)
     .use(analytics)
     .use(userDetails)
