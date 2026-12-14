@@ -53,7 +53,7 @@ export default function Tournament() {
       <SectionHeading eyebrow={copy("tournaments.calendar.eyebrow","Competition calendar")} title={copy("tournaments.calendar.title","Your next match starts here.")} text={copy("tournaments.calendar.text","Choose an event that fits your level. ATP members can register from their player dashboard.")} />
       <div className="eventList">
         {isLoading ? <p className="pageState">Loading tournaments…</p> : upcoming.slice(0, 6).map((event, index) => { const action = tournamentAction(event, releasedDraws); return <Reveal key={event._id || index}><article className={action.live ? "isLive" : undefined}><span>{String(index + 1).padStart(2, "0")}</span><div><small>{action.live ? <><i className="liveDot" />Live now</> : tourCategory(event)}</small><h2>{tourName(event)}</h2></div><p><Icon icon="solar:calendar-linear" />{formatDate(event.startDate || event.date)}</p><p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p><AtpButton to={action.to} variant="ghost">{action.label}</AtpButton></article></Reveal>; })}
-        {!isLoading && !upcoming.length && <div className="pageState">{copy("tournaments.calendar.empty","There's no tournament underway or coming up right now. New tournaments will appear here as soon as they're announced.")}</div>}
+        {!isLoading && !upcoming.length && <div className="pageState">{copy("tournaments.calendar.empty","No tournament on right now.")}</div>}
       </div>
     </section>
     <section className="championWall pagePad">
