@@ -52,12 +52,20 @@ async function seedOnce() {
 }
 
 import { maxMonthsFor } from "../../../lib/trainingPrice";
+import { getPerks } from "../../../lib/memberPerks";
 
 /** Tiers shortest-first, so `plans[0]` stays the monthly price every caller already assumes. */
 const orderTiers = (plans: ITrainingTier[] = []) => [...plans].sort((a, b) => a.months - b.months);
 
 /** The fields a package is allowed to show outside the admin, in one place. */
-const publicPackage = (item: any) => ({
+/**
+ * A package's member discount: its own, when the admin set one, otherwise the standard
+ * Premium discount on training from the perk settings.
+ */
+export const memberDiscountFor = (item: { discount?: number }, perks?: { trainingDiscount?: number }) =>
+    Number(item?.discount) > 0 ? Number(item.discount) : Number(perks?.trainingDiscount) || 0;
+
+const publicPackage = (item: any, perks?: { trainingDiscount?: number }) => ({
     slug: item.slug,
     name: item.name,
     category: item.category,
@@ -66,7 +74,7 @@ const publicPackage = (item: any) => ({
     coachLevels: item.coachLevels || [],
     // When set, the membership builder shows only these coaches and ignores coachLevels.
     coachIds: (item.coachIds || []).map(String),
-    discount: item.discount,
+    discount: memberDiscountFor(item, perks),
     info: item.info,
     priceInfo: item.priceInfo,
     image: item.image,
@@ -97,9 +105,9 @@ async function findPackage(slug: string) {
  * is the ordered array the billing page renders from, and carries the image and category.
  */
 async function billingConfig() {
-    const list = await listPackages();
+    const [list, perks] = await Promise.all([listPackages(), getPerks()]);
 
-    const packageList = list.map(publicPackage);
+    const packageList = list.map(item => publicPackage(item, perks));
 
     return {
         ...BillingConfig,

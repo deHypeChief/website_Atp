@@ -27,3 +27,6 @@ export const verifyOrder = (id, reference) => request(`/store/orders/${encodeURI
 export const getMyOrders = async () => (await request('/store/orders/me')).orders || []
 export const getSession = session
 export const getUser = () => session()?.user || null
+
+// Premium members' price in the store (0 when not a member or not signed in).
+export const getMemberPrice = () => request('/store/member-price')

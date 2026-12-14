@@ -5,6 +5,7 @@ import { paystack } from "../../middleware/paystack";
 import Product from "./product.model";
 import StoreOrder from "./order.model";
 import StoreSettings from "./settings.model";
+import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
 
 const slugify=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
 
@@ -59,15 +60,24 @@ const customerStore = new Elysia()
       items.push({product:product._id,name:product.name,image:product.images?.[0]||"",price:product.price,quantity,size,color});
     }
     const subtotal=items.reduce((sum,item)=>sum+(item.price*item.quantity),0);
+    // Premium perk: the member price on everything in the order.
+    const [{premium},perks]=await Promise.all([membershipOf(user._id),getPerks()]);
+    const memberDiscount=premium?perks.storeDiscount:0;
+    const total=memberDiscount?memberPrice(subtotal,memberDiscount):subtotal;
     const reference=`ATP-STORE-${Date.now()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
-    const order=await StoreOrder.create({orderNumber:`ATP-${Date.now().toString().slice(-8)}`,user:user._id,items,subtotal,total:subtotal,delivery:payload.delivery,paymentReference:reference});
+    const order=await StoreOrder.create({orderNumber:`ATP-${Date.now().toString().slice(-8)}`,user:user._id,items,subtotal,total,memberDiscount,delivery:payload.delivery,paymentReference:reference});
     try{
       const shopOrigin=(Bun.env.SHOP_ORIGIN||"http://localhost:3003").replace(/\/$/,"");
-      const payment=await paystack_Transaction({amount:String(subtotal*100),email:user.email,reference,callback_url:`${shopOrigin}/payment/callback?orderId=${order._id}`});
+      const payment=await paystack_Transaction({amount:String(total*100),email:user.email,reference,callback_url:`${shopOrigin}/payment/callback?orderId=${order._id}`});
       return {order,paymentUrl:payment.data.authorization_url};
     }catch(error){await StoreOrder.findByIdAndDelete(order._id);set.status=502;return {message:"Payment could not be started"}}
   })
   .get("/orders/me", async ({ user }) => ({orders:await StoreOrder.find({user:user._id}).sort({createdAt:-1})}))
+  // The cart shows the member price before checkout.
+  .get("/member-price", async ({ user }) => {
+    const [{premium},perks]=await Promise.all([membershipOf(user._id),getPerks()]);
+    return {premium,discount:premium?perks.storeDiscount:0,offer:perks.storeDiscount};
+  })
   .get("/orders/:id/verify", async ({ params:{id}, query, user, set, paystack_VerifyTransaction }) => {
     const order=await StoreOrder.findOne({_id:id,user:user._id});
     if(!order){set.status=404;return {message:"Order not found"}}

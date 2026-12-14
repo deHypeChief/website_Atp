@@ -21,6 +21,7 @@ import { Route as AdminTournamentsImport } from './routes/_admin/tournaments'
 import { Route as AdminSubscriptionsImport } from './routes/_admin/subscriptions'
 import { Route as AdminStoreImport } from './routes/_admin/store'
 import { Route as AdminSettingsImport } from './routes/_admin/settings'
+import { Route as AdminPerksImport } from './routes/_admin/perks'
 import { Route as AdminMatchesImport } from './routes/_admin/matches'
 import { Route as AdminLinkedPlayersImport } from './routes/_admin/linkedPlayers'
 import { Route as AdminLeaderboardImport } from './routes/_admin/leaderboard'
@@ -85,6 +86,11 @@ const AdminStoreRoute = AdminStoreImport.update({
 
 const AdminSettingsRoute = AdminSettingsImport.update({
   path: '/settings',
+  getParentRoute: () => AdminRoute,
+} as any)
+
+const AdminPerksRoute = AdminPerksImport.update({
+  path: '/perks',
   getParentRoute: () => AdminRoute,
 } as any)
 
@@ -267,6 +273,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMatchesImport
       parentRoute: typeof AdminImport
     }
+    '/_admin/perks': {
+      id: '/_admin/perks'
+      path: '/perks'
+      fullPath: '/perks'
+      preLoaderRoute: typeof AdminPerksImport
+      parentRoute: typeof AdminImport
+    }
     '/_admin/settings': {
       id: '/_admin/settings'
       path: '/settings'
@@ -349,6 +362,7 @@ interface AdminRouteChildren {
   AdminLeaderboardRoute: typeof AdminLeaderboardRoute
   AdminLinkedPlayersRoute: typeof AdminLinkedPlayersRoute
   AdminMatchesRoute: typeof AdminMatchesRoute
+  AdminPerksRoute: typeof AdminPerksRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminStoreRoute: typeof AdminStoreRoute
   AdminSubscriptionsRoute: typeof AdminSubscriptionsRoute
@@ -372,6 +386,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminLeaderboardRoute: AdminLeaderboardRoute,
   AdminLinkedPlayersRoute: AdminLinkedPlayersRoute,
   AdminMatchesRoute: AdminMatchesRoute,
+  AdminPerksRoute: AdminPerksRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminStoreRoute: AdminStoreRoute,
   AdminSubscriptionsRoute: AdminSubscriptionsRoute,
@@ -399,6 +414,7 @@ export interface FileRoutesByFullPath {
   '/leaderboard': typeof AdminLeaderboardRoute
   '/linkedPlayers': typeof AdminLinkedPlayersRoute
   '/matches': typeof AdminMatchesRoute
+  '/perks': typeof AdminPerksRoute
   '/settings': typeof AdminSettingsRoute
   '/store': typeof AdminStoreRoute
   '/subscriptions': typeof AdminSubscriptionsRoute
@@ -426,6 +442,7 @@ export interface FileRoutesByTo {
   '/leaderboard': typeof AdminLeaderboardRoute
   '/linkedPlayers': typeof AdminLinkedPlayersRoute
   '/matches': typeof AdminMatchesRoute
+  '/perks': typeof AdminPerksRoute
   '/settings': typeof AdminSettingsRoute
   '/store': typeof AdminStoreRoute
   '/subscriptions': typeof AdminSubscriptionsRoute
@@ -454,6 +471,7 @@ export interface FileRoutesById {
   '/_admin/leaderboard': typeof AdminLeaderboardRoute
   '/_admin/linkedPlayers': typeof AdminLinkedPlayersRoute
   '/_admin/matches': typeof AdminMatchesRoute
+  '/_admin/perks': typeof AdminPerksRoute
   '/_admin/settings': typeof AdminSettingsRoute
   '/_admin/store': typeof AdminStoreRoute
   '/_admin/subscriptions': typeof AdminSubscriptionsRoute
@@ -483,6 +501,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/linkedPlayers'
     | '/matches'
+    | '/perks'
     | '/settings'
     | '/store'
     | '/subscriptions'
@@ -509,6 +528,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/linkedPlayers'
     | '/matches'
+    | '/perks'
     | '/settings'
     | '/store'
     | '/subscriptions'
@@ -535,6 +555,7 @@ export interface FileRouteTypes {
     | '/_admin/leaderboard'
     | '/_admin/linkedPlayers'
     | '/_admin/matches'
+    | '/_admin/perks'
     | '/_admin/settings'
     | '/_admin/store'
     | '/_admin/subscriptions'
@@ -598,6 +619,7 @@ export const routeTree = rootRoute
         "/_admin/leaderboard",
         "/_admin/linkedPlayers",
         "/_admin/matches",
+        "/_admin/perks",
         "/_admin/settings",
         "/_admin/store",
         "/_admin/subscriptions",
@@ -657,6 +679,10 @@ export const routeTree = rootRoute
     },
     "/_admin/matches": {
       "filePath": "_admin/matches.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/perks": {
+      "filePath": "_admin/perks.tsx",
       "parent": "/_admin"
     },
     "/_admin/settings": {

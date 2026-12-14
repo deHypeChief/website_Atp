@@ -13,9 +13,10 @@ import communityImage from "../assets/brand/club-community.jpg";
 import clubhousePreview from "../assets/product/clubhouse-preview.jpg";
 import StorePromo from "../components/store-promo/store-promo";
 import "../libs/styles/home-tournament-v5.css";
+import { usePerks } from "../libs/hooks/use-perks";
 import "../libs/styles/home-calm-v5.css";
 import { tourCategory, tourDate, tourFee, tourName, tournamentAction, upcomingTournaments } from "../libs/tournaments";
-import { MEMBERSHIP_PLANS, DURATION_SUFFIX, FREE_PLAN_INCLUDED, billingCheckoutPath, isSignedIn, membershipPayload, perkIncluded } from "../libs/membership-plans";
+import { DURATION_SUFFIX, FREE_PLAN_INCLUDED, billingCheckoutPath, isSignedIn, membershipPayload, perkIncluded } from "../libs/membership-plans";
 import kit1 from "../assets/slides/kit-1.jpg";
 import kit2 from "../assets/slides/kit-2.jpg";
 import kit3 from "../assets/slides/kit-3.jpg";
@@ -145,8 +146,9 @@ const BILLING_LABEL={monthly:"Monthly",quarterly:"Quarterly",yearly:"Yearly"};
  * share one benefit list, so it is shown once instead of four near-identical columns.
  */
 function HomeMembership({copy}){
-  const free=MEMBERSHIP_PLANS.find(plan=>!plan.duration);
-  const paid=MEMBERSHIP_PLANS.filter(plan=>plan.duration);
+  const {plans:tiers}=usePerks();
+  const free=tiers.find(plan=>!plan.duration);
+  const paid=tiers.filter(plan=>plan.duration);
   const monthly=paid.find(plan=>plan.duration==="monthly");
   const [period,setPeriod]=useState(paid.some(plan=>plan.duration==="quarterly")?"quarterly":paid[0]?.duration);
   const plan=paid.find(item=>item.duration===period)||paid[0];

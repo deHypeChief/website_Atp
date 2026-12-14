@@ -1,5 +1,6 @@
 import Elysia from "elysia";
 import { listPackages, publicPackage } from "./packageStore";
+import { getPerks } from "../../../lib/memberPerks";
 
 /**
  * The admin-managed packages the public membership pages are built from.
@@ -11,7 +12,8 @@ import { listPackages, publicPackage } from "./packageStore";
 const publicPackages = new Elysia()
     .get("/packages", async ({ set }) => {
         try {
-            const packages = (await listPackages()).map(publicPackage);
+            const [list, perks] = await Promise.all([listPackages(), getPerks()]);
+            const packages = list.map(item => publicPackage(item, perks));
             // Prices change rarely, so a short cache keeps the marketing pages quick.
             set.headers["cache-control"] = "public, max-age=120";
             return { message: "Packages retrieved successfully", packages };

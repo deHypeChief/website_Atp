@@ -2,6 +2,7 @@ import Elysia from "elysia";
 import Match from "../../match/model";
 import { CustomMatch } from "../../customMatch/model";
 import User from "../../user/model";
+import { premiumIds } from "../../../lib/memberPerks";
 
 /**
  * Player standings: points for how far players go.
@@ -136,7 +137,9 @@ const rankings = new Elysia()
       const players = await User.find({ _id: { $in: [...rows.keys()] } })
         .select("fullName username picture level")
         .lean();
-      const playerById = new Map(players.map(player => [player._id.toString(), player]));
+      // Premium badge on the board.
+      const premium = await premiumIds(players.map(player => player._id));
+      const playerById = new Map(players.map(player => [player._id.toString(), { ...player, isPremium: premium.has(player._id.toString()) }]));
 
       const standings = [...rows.values()]
         // A row can outlive its user (deleted account); those are dropped rather than shown blank.

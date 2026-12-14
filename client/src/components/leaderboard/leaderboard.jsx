@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { getRankings } from "../../libs/api/api.endpoints";
 import "./leaderboard.css";
+import { PremiumBadge } from "../perks/memberPerks";
 
 const MEDAL_LABEL = { gold: "Gold", silver: "Silver", bronze: "Bronze" };
 const playerName = player => player?.fullName || player?.username || "ATP player";
@@ -35,7 +36,7 @@ export default function Leaderboard({ variant = "public", highlightId, limit }) 
           <span className="ledPodiumFace">{row.player?.picture ? <img src={row.player.picture} alt="" /> : initials(row.player)}</span>
           <span className="ledPodiumWho">
             <em>{MEDAL_LABEL[row.medal]}</em>
-            <strong>{playerName(row.player)}</strong>
+            <strong>{playerName(row.player)}{row.player?.isPremium && <PremiumBadge compact />}</strong>
             <small>{row.wins}W · {row.losses}L · {row.gamesPlayed} played</small>
           </span>
           <span className="ledPodiumPts"><b>{row.points}</b><i>points</i></span>
@@ -78,7 +79,7 @@ function Row({ row, isYou, separated }) {
       <span className="ledPlayer">
         <span className="ledAvatar">{row.player?.picture ? <img src={row.player.picture} alt="" /> : initials(row.player)}</span>
         <span className="ledPlayerText">
-          <strong>{playerName(row.player)}{isYou && <em>You</em>}</strong>
+          <strong>{playerName(row.player)}{row.player?.isPremium && <PremiumBadge compact />}{isYou && <em>You</em>}</strong>
           <small>{row.medals.gold + row.medals.silver + row.medals.bronze > 0
             ? `${row.medals.gold}G · ${row.medals.silver}S · ${row.medals.bronze}B`
             : row.player?.level || "ATP player"}</small>

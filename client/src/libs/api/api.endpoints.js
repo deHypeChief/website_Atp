@@ -408,3 +408,10 @@ export const getDraw = async (tournamentId) => (await api.get(`/draws/${tourname
 export const getMyDraw = async (tournamentId) => (await api.get(`/draws/${tournamentId}/me`)).data;
 export const getMyDraws = async () => (await api.get('/draws/mine')).data.draws || [];
 export const markDrawRevealed = async (tournamentId) => (await api.post(`/draws/${tournamentId}/me/revealed`)).data;
+
+// Membership perks: the numbers (public), the player's own perks, and the free session.
+export const getPerkNumbers = async () => (await api.get('/perks')).data.perks;
+export const getMyPerks = async () => (await api.get('/perks/me')).data;
+export const claimFreeSession = async (note) => (await api.post('/perks/free-session', { note })).data;
+export const cancelFreeSession = async (id) => (await api.post(`/perks/free-session/${id}/cancel`)).data;
+export const getStoreMemberPrice = async () => (await api.get('/store/member-price')).data;

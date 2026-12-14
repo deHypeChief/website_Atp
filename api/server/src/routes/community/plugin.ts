@@ -3,6 +3,7 @@ import { isAdmin_Authenticated } from "../../middleware/isAdminAuth";
 import { isUser_Authenticated } from "../../middleware/isUserAuth";
 import { CommunityComment, CommunityTopic } from "./model";
 import { sendNotifications } from "../notifications/service";
+import { flagPremiumAuthors } from "../../lib/memberPerks";
 
 const publicCommunity = new Elysia()
   .get("/topics", async ({ query }) => {
@@ -18,14 +19,15 @@ const publicCommunity = new Elysia()
       .sort({ createdAt: -1 })
       .limit(5)
       .lean()));
+    // Premium badge beside members' names.
     return {
-      topics: topics.map(({ likedBy = [], ...topic }, index) => ({
+      topics: await flagPremiumAuthors(topics.map(({ likedBy = [], ...topic }, index) => ({
         ...topic,
         likeCount: topic.likeCount || 0,
         viewCount: topic.viewCount || 0,
         hasLiked: Boolean(participantId && likedBy.includes(participantId)),
         previewComments: previews[index],
-      })),
+      }))),
     };
   })
   .get("/topics/:id", async ({ params: { id }, query, set }) => {
@@ -38,7 +40,9 @@ const publicCommunity = new Elysia()
     if (!topic) topic = await CommunityTopic.findOne({ _id: id, status: { $in: ["published", "locked"] } }).populate("author", "fullName username picture");
     if (!topic) { set.status = 404; return { message: "Discussion not found." }; }
     const comments = await CommunityComment.find({ topic: id }).populate("author", "fullName username picture").sort({ createdAt: 1 });
-    return { topic, comments: comments.map(comment => { const value = comment.toObject(); return value.status === "removed" ? { ...value, body: "" } : value; }) };
+    const [topicOut] = await flagPremiumAuthors([topic.toObject()]);
+    const commentsOut = await flagPremiumAuthors(comments.map(comment => { const value = comment.toObject(); return value.status === "removed" ? { ...value, body: "" } : value; }));
+    return { topic: topicOut, comments: commentsOut };
   });
 
 const memberCommunity = new Elysia()

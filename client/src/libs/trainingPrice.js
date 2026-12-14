@@ -20,6 +20,9 @@ export function quickMonths(plans = [], maxMonths = 12) {
   return [...set].filter((m) => m >= 1 && m <= maxMonths).sort((a, b) => a - b);
 }
 
+/** "10" for a bundle 10% under the monthly rate × months (0 when there's no saving). */
+export const savingPercent = (quote) => (quote?.bundle && quote.fullPrice ? Math.round((1 - quote.price / quote.fullPrice) * 100) : 0);
+
 export const monthsLabel = (months) => `${months} month${months === 1 ? "" : "s"}`;
 
 /** A short line about a coach for cards: who they coach and how long they've coached. */

@@ -340,3 +340,12 @@ export const saveResults = async (tournamentId: string, round: string, results: 
 // Exception: register a player who has paid but whose Paystack reference can't be traced.
 export const manualTicket = async (userId: string, tournamentId: string, note: string) =>
 	(await api.post(`/admin/tickets/manual`, { userId, tournamentId, note })).data as { message: string, ticket?: string };
+
+// Membership perks: the numbers the checkout applies and the website shows, and free-session requests.
+export type PerkSettings = { trainingDiscount: number, tournamentDiscount: number, storeDiscount: number, earlyAccessHours: number, freeSessions: boolean, freeGroupLink: string, premiumGroupLink: string }
+export const getPerkSettings = async () => (await api.get(`/perks/admin`)).data.settings as PerkSettings
+export const savePerkSettings = async (settings: PerkSettings) => (await api.put(`/perks/admin`, settings)).data as { message: string, settings: PerkSettings }
+export type FreeSessionRow = { _id: string, quarter: string, status: "requested" | "scheduled" | "done" | "cancelled", note: string, reply: string, venue: string, scheduledAt: string | null, createdAt: string, user?: { _id: string, fullName?: string, username?: string, email?: string, phoneNumber?: string }, coach?: { _id: string, coachName: string } | null }
+export const getFreeSessions = async () => (await api.get(`/perks/admin/free-sessions`)).data.sessions as FreeSessionRow[]
+export const updateFreeSession = async (id: string, payload: Record<string, unknown>) => (await api.patch(`/perks/admin/free-sessions/${id}`, payload)).data as { message: string }
+export const openTournamentRegistration = async (id: string) => (await api.patch(`/tour/admin/tournaments/${id}/registration`, { openNow: true })).data as { message: string }
