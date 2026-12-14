@@ -13,7 +13,7 @@ import "../libs/styles/draw.css";
 const CARD = 96;
 const GAP = 14;
 
-function Side({ side, winner, highlight, walkover }) {
+function Side({ side, winner, highlight, walkover, champ }) {
   if (side.bye) return <div className="bkSide bye"><span>BYE</span></div>;
   if (side.tbd) return <div className="bkSide tbd"><span>To be decided</span></div>;
   const won = winner && winner === side.id;
@@ -21,7 +21,9 @@ function Side({ side, winner, highlight, walkover }) {
   const hit = highlight && side.name?.toLowerCase().includes(highlight);
   return (
     <div className={`bkSide${won ? " won" : ""}${lost ? " lost" : ""}${hit ? " hit" : ""}`}>
-      <span className="bkName">{side.name}</span>
+      {champ && champ === side.id
+        ? <><span className="bkName champName">{side.name}</span><Icon className="bkTrophy" icon="solar:cup-star-bold" aria-label="Champion" /><i className="bkGrow" /></>
+        : <span className="bkName">{side.name}</span>}
       {walkover
         ? won && <span className="bkWo" title="Walkover: the opponent did not play">W/O</span>
         : side.sets?.length
@@ -81,8 +83,8 @@ export default function DrawPage() {
                   {round.games.map((g, i) => (
                     <article className={`bkGame ${g.status}`} key={i}>
                       <small>Match {i + 1}{g.status === "completed" ? (g.walkover ? " · Walkover" : " · Final score") : g.scheduledAt ? ` · ${new Date(g.scheduledAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}</small>
-                      <Side side={g.a} winner={g.winner} walkover={g.walkover} highlight={highlight} />
-                      <Side side={g.b} winner={g.winner} walkover={g.walkover} highlight={highlight} />
+                      <Side side={g.a} winner={g.winner} walkover={g.walkover} highlight={highlight} champ={bracket.champion?.id} />
+                      <Side side={g.b} winner={g.winner} walkover={g.walkover} highlight={highlight} champ={bracket.champion?.id} />
                     </article>
                   ))}
                 </div>

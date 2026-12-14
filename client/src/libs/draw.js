@@ -52,7 +52,7 @@ export function buildBracket({ size, slots, matches = [] }) {
     current = next;
   });
   const final = rounds[rounds.length - 1]?.games[0];
-  return { rounds, champion: final?.winner && final.winner !== BYE ? byId.get(final.winner) : null };
+  return { rounds, champion: final?.winner && final.winner !== BYE ? { ...byId.get(final.winner), id: final.winner } : null };
 }
 
 // Share a link: the phone's share sheet when there is one (WhatsApp, Instagram, ...), otherwise WhatsApp.
