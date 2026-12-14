@@ -1,0 +1,46 @@
+/* ---------- Premium badge and the dashboard perks panel ---------- */
+.premiumBadge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;background:linear-gradient(135deg,#f6dc8b,#e8c25a);color:#3d2a00;font:900 .56rem/1 var(--atp-body);letter-spacing:.1em;text-transform:uppercase;vertical-align:middle;white-space:nowrap}
+.premiumBadge svg{font-size:.85rem}
+.premiumBadge.compact{padding:2px 4px;margin-left:5px}
+.memberPanel{margin:18px 0;padding:24px;background:#fff;border:1px solid var(--atp-line);border-left:5px solid var(--atp-blue)}
+.memberPanel.isPremium{background:var(--atp-navy);color:#fff;border-color:#244b67;border-left-color:#e8c25a}
+.memberPanel>header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.memberPanel>header>div>span{display:block;color:var(--atp-blue);font:900 .6rem var(--atp-body);letter-spacing:.15em}
+.memberPanel h2{margin-top:8px;font:900 clamp(1.6rem,3vw,2.2rem)/1 var(--atp-display);text-transform:uppercase}
+.memberPanelCta{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border-radius:99px;background:var(--atp-lime);color:var(--atp-navy);font:900 .66rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase;text-decoration:none}
+.memberPanelPerks{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding:0;list-style:none}
+.memberPanelPerks li{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:99px;background:var(--atp-mist);color:var(--atp-navy);font-size:.74rem;font-weight:700}
+.memberPanel.isPremium .memberPanelPerks li{background:rgba(255,255,255,.08);color:#e3ebf1}
+.memberPanelPerks svg{color:var(--atp-blue);font-size:1rem}
+.memberPanel.isPremium .memberPanelPerks svg{color:var(--atp-lime)}
+.memberPanelGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;margin-top:18px}
+.memberPanelGroups,.memberPanelSession{padding:16px;border:1px solid var(--atp-line);display:flex;flex-direction:column;gap:9px}
+.memberPanel.isPremium .memberPanelGroups,.memberPanel.isPremium .memberPanelSession{border-color:rgba(255,255,255,.14)}
+.memberPanelGroups small,.memberPanelSession small{color:var(--atp-muted);font:900 .58rem var(--atp-body);letter-spacing:.14em}
+.memberPanel.isPremium small{color:#9fb3c3}
+.memberPanelGroups a{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 12px;border:1px solid var(--atp-line);color:inherit;text-decoration:none;font-size:.82rem;font-weight:700}
+.memberPanelGroups a svg:last-child{margin-left:auto}
+.memberPanelGroups a.isPremium{border-color:#e8c25a}
+.memberPanel.isPremium .memberPanelGroups a{border-color:rgba(255,255,255,.2)}
+.memberPanel.isPremium .memberPanelGroups a.isPremium{border-color:#e8c25a}
+.memberPanelGroups p,.sessionState{display:flex;align-items:flex-start;gap:7px;font-size:.8rem;line-height:1.5;color:inherit}
+.memberPanelGroups p.isLocked,.sessionState.isMuted{color:var(--atp-muted)}
+.memberPanel.isPremium .sessionState.isMuted{color:#9fb3c3}
+.sessionState svg{flex:none;margin-top:2px;font-size:1.05rem;color:var(--atp-lime)}
+.memberPanel:not(.isPremium) .sessionState svg{color:var(--atp-blue)}
+.sessionState a,.memberPanelSession .sessionLink{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;font-size:.76rem;align-self:flex-start}
+.sessionReply{font-size:.78rem;color:#c9d6df;font-style:italic}
+.memberPanelSession form{display:grid;gap:8px}
+.memberPanelSession textarea{width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;font:500 16px/1.4 var(--atp-body);resize:vertical}
+.memberPanel:not(.isPremium) .memberPanelSession textarea{border-color:var(--atp-line);background:#fff}
+.memberPanelSession form button{min-height:44px;border:0;border-radius:99px;background:var(--atp-lime);color:var(--atp-navy);font:900 .68rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
+.sessionMsg{font-size:.76rem;color:var(--atp-lime)}
+.memberPanel:not(.isPremium) .sessionMsg{color:#3d6600}
+.sessionMsg.isError{color:#ff8a6b}
+@media(max-width:700px){.memberPanel{padding:20px 16px}.memberPanelGrid{grid-template-columns:minmax(0,1fr)}}
+/* Members-first line on tournament cards and in the payment sheet */
+.tournamentMembersFirst{display:flex;align-items:center;gap:6px;color:#8a6410;font-size:.72rem;font-weight:700}
+.tournamentMembersFirst svg{color:#c99a1c}
+.checkoutPerk.isLocked{color:#8a6410}
+.checkoutPerk.isLocked a{color:inherit;font-weight:800}
+.memberPanel .premiumBadge{display:inline-flex;width:auto}

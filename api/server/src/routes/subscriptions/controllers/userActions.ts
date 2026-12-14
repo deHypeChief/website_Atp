@@ -3,7 +3,8 @@ import { paystack } from "../../../middleware/paystack";
 import { sendMail } from "../../../middleware/sendMail";
 import { isUser_Authenticated } from "../../../middleware/isUserAuth";
 import BillingConfig from "./billingContent";
-import { billingConfig, findPackage } from "./packageStore";
+import { billingConfig, findPackage, memberDiscountFor } from "./packageStore";
+import { getPerks, memberPrice } from "../../../lib/memberPerks";
 import { effectiveStatus, isActive } from "../../../lib/planStatus";
 import { Subscription } from "../model";
 import Notify from "../../notifications/model";
@@ -223,9 +224,9 @@ const subscriptions = new Elysia()
             // Calculate price with member discount if applicable
             const basePrice = quote.price;
             // Whole naira, so the total on the website and the amount charged always match.
-            const finalPrice = Math.round(isActive(billing.membership)
-                ? basePrice * (1 - trainingConfig.discount / 100)
-                : basePrice);
+            const finalPrice = isActive(billing.membership)
+                ? memberPrice(basePrice, memberDiscountFor(trainingConfig, await getPerks()))
+                : Math.round(basePrice);
 
             // generate a unique reference for the transaction
             const paystackResponse = await paystack_Transaction({

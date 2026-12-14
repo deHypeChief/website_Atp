@@ -7,7 +7,7 @@ import { getCoaches, getPlans } from "../libs/api/api.endpoints";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
 import { PageHero } from "../components/system/system";
 import { billingCheckoutPath, isSignedIn } from "../libs/membership-plans";
-import { coachMeta, monthsLabel, quickMonths, trainingPrice } from "../libs/trainingPrice";
+import { coachMeta, monthsLabel, quickMonths, savingPercent, trainingPrice } from "../libs/trainingPrice";
 import adultImage from "../assets/brand/pro-serve.jpg";
 import childrenImage from "../assets/brand/youth-training.jpg";
 import comboImage from "../assets/brand/club-community.jpg";
@@ -196,6 +196,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
       planType: 0,
       months,
       maxMonths,
+      memberDiscount: plan?.memberDiscount || 0,
       duration: monthsLabel(months),
       message: plan?.description,
       coachId: chosenCoach?._id,
@@ -341,7 +342,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
                   return (
                     <button key={m} type="button" className={months === m ? "selected" : ""} aria-pressed={months === m} onClick={() => setMonths(m)}>
                       <span>{monthsLabel(m)}</span>
-                      {q?.bundle && <em>Save {money(q.fullPrice - q.price)}</em>}
+                      {q?.bundle && <em>Save {savingPercent(q)}%</em>}
                     </button>
                   );
                 })}
@@ -366,7 +367,7 @@ export function MembershipAction({ planData = [], type = "adult", onCheckout, em
               )}
               <dl>
                 <div><dt>{money(quote?.perMonth || 0)} × {monthsLabel(months)}</dt><dd>{money(quote?.fullPrice || 0)}</dd></div>
-                {quote?.bundle && <div className="isSaving"><dt>{monthsLabel(months)} bundle</dt><dd>−{money(quote.fullPrice - quote.price)}</dd></div>}
+                {quote?.bundle && <div className="isSaving"><dt>Save {savingPercent(quote)}% on {monthsLabel(months)}</dt><dd>−{money(quote.fullPrice - quote.price)}</dd></div>}
                 <div className="isTotal"><dt>Total</dt><dd>{money(total)}</dd></div>
               </dl>
               {plan?.memberDiscount > 0 && (

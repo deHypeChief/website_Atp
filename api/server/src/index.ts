@@ -27,6 +27,7 @@ import communityPlugin from "./routes/community/plugin";
 import matchCentrePlugin from "./routes/matchCentre/plugin";
 import drawPlugin from "./routes/draw/plugin";
 import honoursPlugin from "./routes/honours/plugin";
+import perksPlugin from "./routes/perks/plugin";
 
 
 // Connect to the database
@@ -62,6 +63,7 @@ app
   .use(matchCentrePlugin)
   .use(drawPlugin)
   .use(honoursPlugin)
+  .use(perksPlugin)
   .get("/", () => "Server is Up and running 🦊")
   .listen(Bun.env.PORT || 3002);
 

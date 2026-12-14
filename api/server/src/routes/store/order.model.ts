@@ -9,6 +9,7 @@ const orderSchema = new mongoose.Schema({
   }],
   subtotal: { type:Number, required:true },
   total: { type:Number, required:true },
+  memberDiscount: { type:Number, default:0 },  // % off for a Premium member; total = subtotal less this
   delivery: { name:String, phone:String, address:String },
   paymentReference: { type:String, required:true, unique:true },
   paymentStatus: { type:String, enum:["Pending","Paid","Failed"], default:"Pending" },

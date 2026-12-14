@@ -19,8 +19,14 @@ const paymentDetails = (event, userId) => ({
   type: event.name,
   key: "Ticket",
   price: event.price,
+  // Members-first: before this, only Premium members can register.
+  publicRegistrationAt: event.publicRegistrationAt || null,
   message: "You are about to pay for the selected tournament",
 });
+const membersFirstUntil = (event) => {
+  const at = event?.publicRegistrationAt ? new Date(event.publicRegistrationAt) : null;
+  return at && at.getTime() > Date.now() ? at : null;
+};
 
 // This internal panel always receives its state and close handler from Tournaments.
 function LiveDraw({ onClose, draws, isLoading }) {
@@ -205,6 +211,9 @@ export default function Tournaments() {
                 <h2>{event.name}</h2>
                 <p><Icon icon="solar:calendar-linear" />{new Date(event.date).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
                 <p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p>
+                {membersFirstUntil(event) && !ticket && (
+                  <p className="tournamentMembersFirst"><Icon icon="solar:crown-star-linear" />Premium members register first · open to everyone {membersFirstUntil(event).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
+                )}
                 <footer>
                   <strong>{money(event.price)}</strong>
                   {ticket ? (

@@ -7,6 +7,7 @@ import { useAuth } from "../../libs/hooks/use-auth";
 import communityImage from "../../assets/brand/club-community.jpg";
 import { shopLinkProps } from "../../libs/shop";
 import StorePromo from "../../components/store-promo/store-promo";
+import { MemberPerksPanel, PremiumBadge, useMyPerks } from "../../components/perks/memberPerks";
 
 const tournamentId = (ticket) => String(ticket?.tournament?._id || ticket?.tournament || "");
 
@@ -24,6 +25,7 @@ export default function Dashboard() {
     staleTime: 300000,
   });
   const firstName = (player?.fullName || player?.username || "Player").split(" ")[0];
+  const { data: perksMe } = useMyPerks();
   const matches = data?.matches || {};
   const plan = data?.billing?.data?.membership?.plan || "Free";
   const tickets = data?.registrations?.matches || [];
@@ -32,7 +34,7 @@ export default function Dashboard() {
   return (
     <main className="playerOverview">
       <section className="playerWelcome">
-        <div><p>PLAYER OVERVIEW</p><h1>Ready for your<br />next point, {firstName}?</h1><span>Your training, competition and ATP community together in one place.</span></div>
+        <div><p>PLAYER OVERVIEW{perksMe?.premium && <> <PremiumBadge /></>}</p><h1>Ready for your<br />next point, {firstName}?</h1><span>Your training, competition and ATP community together in one place.</span></div>
         <Link to="/u/tournaments">Find a tournament <Icon icon="solar:arrow-right-up-linear" /></Link>
       </section>
       <StorePromo placement="dashboard" />
@@ -42,6 +44,7 @@ export default function Dashboard() {
         <Stat icon="solar:chart-2-linear" label="Matches played" value={matches.totalMatches ?? "—"} />
         <Stat icon="solar:verified-check-linear" label="Membership" value={plan} />
       </section>
+      <MemberPerksPanel />
       <div className="playerGrid">
         <section className="playerNext">
           <header><div><span>UP NEXT</span><h2>Your competition calendar</h2></div><Link to="/u/tournaments">View all</Link></header>

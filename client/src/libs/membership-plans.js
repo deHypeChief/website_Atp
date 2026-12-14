@@ -5,84 +5,42 @@
  * benefit only has to be changed in one place to be right in both. `duration` is the key
  * the payment endpoint expects, and "" marks the tier that is never charged for.
  */
-export const MEMBERSHIP_PLANS = [
-  {
-    title: "Free Plan",
-    priceNGN: 0,
-    priceUSD: 0,
-    duration: "",
-    extra: "",
-    content: [
-      "Access to Dashboard",
-      "Access to ATP Tournaments Page",
-      "Join Free WhatsApp Community",
-      "Join Premium WhatsApp Community",
-      "Access to Progress Tracker",
-      "Training / Coaching Discounts",
-      "1 Free Training / Quarter",
-      "Exclusive Social Events",
-      "Tournament Priority Access & 5% Discount",
-      "Premium Badge on Dashboard",
-    ],
-  },
-  {
-    title: "Premium Monthly",
-    extra: "",
-    priceNGN: 6000,
-    priceUSD: 5,
-    duration: "monthly",
-    content: [
-      "Access to Dashboard",
-      "Access to ATP Tournaments Page",
-      "Join Free WhatsApp Community",
-      "Join Premium WhatsApp Community",
-      "Access to Progress Tracker",
-      "Training / Coaching Discounts",
-      "No Free Training / Quarter",
-      "Exclusive Social Events",
-      "Tournament Priority Access & 5% Discount",
-      "Premium Badge on Dashboard",
-    ],
-  },
-  {
-    title: "Premium Quarterly",
-    extra: "Save 17% on this plan",
-    priceNGN: 15000,
-    priceUSD: 10,
-    duration: "quarterly",
-    content: [
-      "Access to Dashboard",
-      "Access to ATP Tournaments Page",
-      "Join Free WhatsApp Community",
-      "Join Premium WhatsApp Community",
-      "Access to Progress Tracker",
-      "Training / Coaching Discounts",
-      "1 Free Training / Quarter",
-      "Exclusive Social Events",
-      "Tournament Priority Access & 5% Discount",
-      "Premium Badge on Dashboard",
-    ],
-  },
-  {
-    title: "Premium Yearly",
-    extra: "Save 3% on this plan",
-    priceNGN: 70000,
-    priceUSD: 50,
-    duration: "yearly",
-    content: [
-      "Access to Dashboard",
-      "Access to ATP Tournaments Page",
-      "Join Free WhatsApp Community",
-      "Join Premium WhatsApp Community",
-      "Access to Progress Tracker",
-      "Training / Coaching Discounts",
-      "1 Free Training / Quarter",
-      "Exclusive Social Events",
-      "Tournament Priority Access & 5% Discount",
-      "Premium Badge on Dashboard",
-    ],
-  },
-];
+/** The perk numbers the admin sets (see /perks). These defaults show until they load. */
+export const DEFAULT_PERKS = { trainingDiscount: 10, tournamentDiscount: 10, storeDiscount: 10, earlyAccessHours: 48, freeSessions: true };
+
+/**
+ * The benefit list for each tier, written from the admin's perk numbers. The first
+ * FREE_PLAN_INCLUDED lines come with every account; the rest are Premium.
+ */
+function benefits(perks, { freeSession }) {
+  const p = { ...DEFAULT_PERKS, ...(perks || {}) };
+  const lines = [
+    "Player dashboard, tournament entry and draws",
+    "Leaderboard and the community clubhouse",
+    "Free ATP WhatsApp community",
+    p.trainingDiscount > 0 && `${p.trainingDiscount}% off every training package`,
+    p.tournamentDiscount > 0 && `${p.tournamentDiscount}% off tournament entry`,
+    p.earlyAccessHours > 0 && `Register for tournaments ${p.earlyAccessHours} hours before everyone else`,
+    p.storeDiscount > 0 && `${p.storeDiscount}% off at ATP Royale`,
+    "Premium badge on the leaderboard and in the community",
+    "Premium WhatsApp group and member socials",
+    p.freeSessions && (freeSession ? "1 free coaching session every quarter" : "No 1 free coaching session every quarter"),
+  ];
+  return lines.filter(Boolean);
+}
+
+/** The four tiers with their benefit lists. `duration` is the key the payment endpoint expects; "" is free. */
+export function membershipPlans(perks) {
+  return [
+    { title: "Free Plan", priceNGN: 0, priceUSD: 0, duration: "", extra: "", content: benefits(perks, { freeSession: false }) },
+    { title: "Premium Monthly", extra: "", priceNGN: 6000, priceUSD: 5, duration: "monthly", content: benefits(perks, { freeSession: false }) },
+    { title: "Premium Quarterly", extra: "Save 17% on this plan", priceNGN: 15000, priceUSD: 10, duration: "quarterly", content: benefits(perks, { freeSession: true }) },
+    { title: "Premium Yearly", extra: "Save 3% on this plan", priceNGN: 70000, priceUSD: 50, duration: "yearly", content: benefits(perks, { freeSession: true }) },
+  ];
+}
+
+/** With the default numbers, for anything rendered before the perk settings load. */
+export const MEMBERSHIP_PLANS = membershipPlans();
 
 /** Benefits from this position on are the paid extras the free tier does not include. */
 export const FREE_PLAN_INCLUDED = 3;

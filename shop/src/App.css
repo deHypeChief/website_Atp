@@ -487,3 +487,4 @@
    product comes in it and that it will be back. */
 .RoyaleOptions button.soldOut { position: relative; opacity: .45; cursor: not-allowed; }
 .RoyaleOptions button.soldOut em { margin-left: 7px; font-size: .58rem; font-style: normal; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.RoyaleMemberPrice{margin:6px 0 0;color:#8a6410;font-size:.78rem;font-weight:700}.RoyaleMemberPrice s{opacity:.6;margin-right:4px;font-weight:500}

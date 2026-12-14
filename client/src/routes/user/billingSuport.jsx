@@ -4,13 +4,17 @@ import { useEffect, useState } from "react"
 import { Icon } from "@iconify/react/dist/iconify.js";
 import round from "/round.svg"
 import { useQuery } from "@tanstack/react-query";
-import { checkMatch, getPlans, getTourPayLink, payDues, payTraining, setAutoRenew } from "../../libs/api/api.endpoints";
-import { monthsLabel, trainingPrice } from "../../libs/trainingPrice";
+import { Link } from "react-router-dom";
+import { checkMatch, getMyPerks, getPlans, getTourPayLink, payDues, payTraining, setAutoRenew } from "../../libs/api/api.endpoints";
+import { monthsLabel, savingPercent, trainingPrice } from "../../libs/trainingPrice";
 import { MembershipAction } from "../membership";
 import "../../libs/styles/checkout-v5.css";
-import { MEMBERSHIP_PLANS as plans, perkIncluded } from "../../libs/membership-plans";
+import { perkIncluded } from "../../libs/membership-plans";
+import { usePerks } from "../../libs/hooks/use-perks";
 
 export function BillingContent({ setAction }) {
+    // The tiers' benefit lists, written from the admin's perk numbers.
+    const { plans } = usePerks();
     const [opens, setOpens] = useState(false)
     return (
         <div className="topWrapContent billingChoice billingChoiceMembership">
@@ -216,8 +220,16 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
     const isTraining = !isTicket && payData.type === "Training Package";
     const isMembership = !isTicket && payData.type === "Membership Package";
     const tiers = isTraining && Array.isArray(dataFn.price) ? dataFn.price : [];
-    const onMembership = subData?.data?.membership?.plan && subData.data.membership.plan !== "none";
-    const memberDiscount = isTraining && onMembership ? (payDataRec?.packages?.[payData.key]?.discount || 0) : 0;
+    // The player's own perks: whether they're Premium right now, and the member discounts.
+    const { data: mine } = useQuery({ queryKey: ["myPerks"], queryFn: getMyPerks, staleTime: 60_000, retry: false });
+    const onMembership = mine ? mine.premium : subData?.data?.membership?.status === "Paid";
+    const memberDiscount = !onMembership ? 0
+        : isTraining ? (Number(dataFn.memberDiscount) || payDataRec?.packages?.[payData.key]?.discount || mine?.perks?.trainingDiscount || 0)
+        : isTicket ? (mine?.perks?.tournamentDiscount || 0)
+        : 0;
+    // Members-first: a non-member can't register until the tournament opens to everyone.
+    const opensAt = isTicket && dataFn.publicRegistrationAt ? new Date(dataFn.publicRegistrationAt) : null;
+    const membersOnly = Boolean(opensAt && opensAt.getTime() > Date.now() && mine && !mine.premium);
 
     useEffect(() => {
         const previousOverflow = document.body.style.overflow;
@@ -334,7 +346,7 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
                         )}
 
                         {memberDiscount > 0 && (
-                            <p className="checkoutPerk"><Icon icon="solar:tag-price-linear" /> Member price: {memberDiscount}% off applied</p>
+                            <p className="checkoutPerk"><Icon icon="solar:tag-price-linear" /> Premium member price: {memberDiscount}% off applied</p>
                         )}
                     </div>
 
@@ -369,7 +381,7 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
                             {isTraining && quote && (
                                 <>
                                     <div><dt>₦{Math.round(quote.perMonth).toLocaleString()} × {monthsLabel(months)}</dt><dd>₦{quote.fullPrice.toLocaleString()}</dd></div>
-                                    {quote.bundle && <div><dt>{monthsLabel(months)} bundle</dt><dd>−₦{(quote.fullPrice - quote.price).toLocaleString()}</dd></div>}
+                                    {quote.bundle && <div><dt>Save {savingPercent(quote)}% on {monthsLabel(months)}</dt><dd>−₦{(quote.fullPrice - quote.price).toLocaleString()}</dd></div>}
                                 </>
                             )}
                             {endDate && <div><dt>{isMembership ? "Renews on" : "Ends on"}</dt><dd>{endDate}</dd></div>}
@@ -377,7 +389,10 @@ export function BillingSummary({ action, dataFn, payDataRec, subData }) {
                             <div className="checkoutTotal"><dt>Total</dt><dd>₦{total.toLocaleString()}</dd></div>
                         </dl>
 
-                        <button type="button" className="checkoutPay" disabled={loading || alreadyHas} onClick={handleSubmit}>
+                        {membersOnly && (
+                            <p className="checkoutPerk isLocked"><Icon icon="solar:crown-star-linear" /> Premium members are registering first. This opens to everyone on {opensAt.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}. <Link to="/u/billings">Go Premium</Link> to register now.</p>
+                        )}
+                        <button type="button" className="checkoutPay" disabled={loading || alreadyHas || membersOnly} onClick={handleSubmit}>
                             {alreadyHas ? alreadyLabel : loading ? "Opening Paystack…" : <>Pay ₦{total.toLocaleString()} <Icon icon="solar:arrow-right-up-linear" /></>}
                         </button>
                         {paymentError && <p className="checkoutError" role="alert">{paymentError}</p>}

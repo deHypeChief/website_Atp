@@ -56,6 +56,15 @@ const handleTour = new Elysia({
         };
     })
     .use(isAdmin_Authenticated)
+    // Members-first registration: open it to everyone now, or set when it opens (null = open).
+    .patch("/tournaments/:id/registration", async ({ set, params: { id }, body }) => {
+        const b = (body || {}) as { openNow?: boolean, publicRegistrationAt?: string | null };
+        const when = b.openNow || !b.publicRegistrationAt ? null : new Date(b.publicRegistrationAt);
+        if (when && isNaN(when.getTime())) { set.status = 400; return { message: "That date could not be read." }; }
+        const tour = await Tournament.findByIdAndUpdate(id, { $set: { publicRegistrationAt: when } }, { new: true }).catch(() => null);
+        if (!tour) { set.status = 404; return { message: "Tournament not found" }; }
+        return { message: when ? "Members-only registration updated." : "Registration is now open to everyone.", tour };
+    })
     // Deletes a tournament. In this app every paid entry is stored as a Match,
     // so a tournament with entries holds players' tickets and results:
     // - without entries it is deleted straight away;

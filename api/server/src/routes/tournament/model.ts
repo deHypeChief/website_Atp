@@ -10,6 +10,7 @@ interface ITour extends Document{
     tournamentImgURL: string;
     price: string;
     closedAt?: Date | null;   // set when the admin closes it: off the match centre, into past tournaments
+    publicRegistrationAt?: Date | null; // before this, only Premium members can register (members-first perk)
 }
 
 const tourSchema = new mongoose.Schema<ITour>({
@@ -21,6 +22,7 @@ const tourSchema = new mongoose.Schema<ITour>({
   tournamentImgURL: { type: String, required: true },
   price: { type: String, required: true },
   closedAt: { type: Date, default: null },
+  publicRegistrationAt: { type: Date, default: null },
 })
 
 const Tournament = mongoose.model<ITour>('Tournament', tourSchema)

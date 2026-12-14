@@ -1,6 +1,7 @@
 import Elysia from "elysia";
 import Tournament from "../model";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
+import { getPerks } from "../../../lib/memberPerks";
 
 const createTour = new Elysia()
     .use(isAdmin_Authenticated)
@@ -24,7 +25,10 @@ const createTour = new Elysia()
 
         try {
             // Create a new video document
+            // Members-first: Premium members can register straight away, everyone else after the head start.
+            const { earlyAccessHours } = await getPerks();
             const newTour = new Tournament({
+                publicRegistrationAt: earlyAccessHours > 0 ? new Date(Date.now() + earlyAccessHours * 3600_000) : null,
                 name,
                 category,
                 location,

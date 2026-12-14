@@ -69,13 +69,14 @@ export async function issueTicket(opts: {
         throw err;
     }
 
-    await announceTicket(match, tour, user, mail, "Tournament Registration");
+    await announceTicket(match, tour, user, mail, "Tournament Registration", Number(payment?.amount) > 0 ? Number(payment.amount) / 100 : undefined);
     return { status: "created", match, tournament: tour };
 }
 
 /** Records the registration and tells the player: notification with their ticket code, and email. */
-async function announceTicket(match: any, tour: any, user: Player, mail: Mailer | undefined, transactionType: string) {
-    await Transaction.create({ amount: tour.price, type: transactionType, date: new Date(), status: "Complete", user: user._id });
+async function announceTicket(match: any, tour: any, user: Player, mail: Mailer | undefined, transactionType: string, paid?: number) {
+    // What the player actually paid (a member pays less); manual tickets fall back to the list price.
+    await Transaction.create({ amount: paid ?? tour.price, type: transactionType, date: new Date(), status: "Complete", user: user._id });
     await Notify.create({
         userID: user._id,
         title: `Tournament Registration Successful 🎉`,

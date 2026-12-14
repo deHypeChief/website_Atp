@@ -15,6 +15,7 @@ import {
 } from "../../libs/api/api.endpoints";
 import { useAuth } from "../../libs/hooks/use-auth";
 import "./clubhouse.css";
+import { PremiumBadge } from "../perks/memberPerks";
 
 const participantId = () => {
   let id = localStorage.getItem("atp-participant-id");
@@ -193,9 +194,9 @@ function PostCard({ item, open, voterId, signedIn }) {
   });
   const comments = (item.previewComments || []).slice(0, 5);
   return <article className="clubhouseCard clubhousePost">
-    <header><Avatar member={item.author} /><div><strong>{memberName(item.author)}</strong><span>{timeAgo(item.createdAt)} · {item.tag || "Open court"}</span></div>{item.pinned && <em><Icon icon="solar:pin-linear" />Pinned</em>}</header>
+    <header><Avatar member={item.author} /><div><strong>{memberName(item.author)}{item.author?.isPremium && <PremiumBadge compact />}</strong><span>{timeAgo(item.createdAt)} · {item.tag || "Open court"}</span></div>{item.pinned && <em><Icon icon="solar:pin-linear" />Pinned</em>}</header>
     <button className="clubhousePostOpen" onClick={open}><h2>{item.title}</h2><p>{item.prompt}</p></button>
-    {!!comments.length && <div className="clubhouseCommentPreview">{comments.map(comment => <button key={comment._id} onClick={open}><Avatar member={comment.author} /><span className="clubhouseCommentText"><strong>{memberName(comment.author)}</strong><small>{comment.body}</small></span><time>{timeAgo(comment.createdAt)}</time></button>)}</div>}
+    {!!comments.length && <div className="clubhouseCommentPreview">{comments.map(comment => <button key={comment._id} onClick={open}><Avatar member={comment.author} /><span className="clubhouseCommentText"><strong>{memberName(comment.author)}{comment.author?.isPremium && <PremiumBadge compact />}</strong><small>{comment.body}</small></span><time>{timeAgo(comment.createdAt)}</time></button>)}</div>}
     <footer><div className="clubhousePostMetrics"><button className={item.hasLiked ? "liked" : ""} aria-pressed={Boolean(item.hasLiked)} disabled={like.isPending} onClick={() => signedIn ? like.mutate({ topicId: item._id, participantId: voterId }) : setGated(true)}><Icon icon={item.hasLiked ? "solar:heart-bold" : "solar:heart-linear"} /><strong>{item.likeCount || 0}</strong> likes</button><span><Icon icon="solar:eye-linear" /><strong>{item.viewCount || 0}</strong> views</span><button onClick={open}><Icon icon="solar:chat-round-dots-linear" /><strong>{item.replyCount || 0}</strong> comments</button></div><button onClick={open}>{signedIn ? "Join discussion" : "Read discussion"} <Icon icon="solar:arrow-right-linear" /></button></footer>
     {gated && <SignInHint action="like this post" />}
   </article>;
@@ -217,7 +218,7 @@ function PollCard({ item, voterId, signedIn }) {
   const revealed = answered || !signedIn;
   const total = revealed ? options.reduce((sum, option) => sum + option.votes, 0) : item.totalResponses;
   return <article className="clubhouseCard clubhousePoll">
-    <header><Avatar member={item.author} /><div><strong>{memberName(item.author)}</strong><span>{timeAgo(item.createdAt)} · Member poll</span></div><em><Icon icon="solar:chart-square-linear" />Poll</em></header>
+    <header><Avatar member={item.author} /><div><strong>{memberName(item.author)}{item.author?.isPremium && <PremiumBadge compact />}</strong><span>{timeAgo(item.createdAt)} · Member poll</span></div><em><Icon icon="solar:chart-square-linear" />Poll</em></header>
     <h2>{item.question}</h2>
     <div className="clubhousePollOptions">{options.map(option => { const percentage = total ? Math.round(option.votes / total * 100) : 0; return <button key={option._id} disabled={answered || vote.isPending} onClick={() => signedIn ? vote.mutate({ id: item._id, optionId: option._id, participantId: voterId }) : setGated(true)}><span>{option.label}</span>{revealed && <strong>{option.votes || 0} · {percentage}%</strong>}{revealed && <i style={{ "--poll-fill": `${percentage}%` }} />}</button>; })}</div>
     <footer><span><Icon icon="solar:users-group-rounded-linear" />{total || 0} votes</span>{vote.isError && !answered && <span className="clubhouseError">{errorMessage(vote.error)}</span>}{answered && <span className="clubhouseSuccess">{result ? "Vote recorded" : "Results shown"}</span>}</footer>
@@ -242,7 +243,7 @@ function CommunityThread({ id, viewerId, back, signedIn }) {
   const reply = commentId => { if (!signedIn) { navigate("/login"); return; } setParentId(commentId); };
   return <main className="clubhouseThread">
     <button className="clubhouseBack" onClick={back}><Icon icon="solar:arrow-left-linear" />Back to club feed</button>
-    <article className="clubhouseThreadLead"><header><Avatar member={data?.topic?.author} /><div><strong>{memberName(data?.topic?.author)}</strong><span>{timeAgo(data?.topic?.createdAt)} · {data?.topic?.tag}</span></div></header><h1>{data?.topic?.title}</h1><p>{data?.topic?.prompt}</p><footer><span><Icon icon="solar:eye-linear" />{data?.topic?.viewCount || 0} views</span><span><Icon icon="solar:heart-linear" />{data?.topic?.likeCount || 0} likes</span><span><Icon icon="solar:chat-round-dots-linear" />{data?.topic?.replyCount || 0} replies</span></footer></article>
+    <article className="clubhouseThreadLead"><header><Avatar member={data?.topic?.author} /><div><strong>{memberName(data?.topic?.author)}{data?.topic?.author?.isPremium && <PremiumBadge compact />}</strong><span>{timeAgo(data?.topic?.createdAt)} · {data?.topic?.tag}</span></div></header><h1>{data?.topic?.title}</h1><p>{data?.topic?.prompt}</p><footer><span><Icon icon="solar:eye-linear" />{data?.topic?.viewCount || 0} views</span><span><Icon icon="solar:heart-linear" />{data?.topic?.likeCount || 0} likes</span><span><Icon icon="solar:chat-round-dots-linear" />{data?.topic?.replyCount || 0} replies</span></footer></article>
     {signedIn
       ? <form className="clubhouseReply" onSubmit={event => { event.preventDefault(); post.mutate({ topicId: id, body, parentId }); }}><label>{parentId ? "Reply to this member" : "Add to the discussion"}<textarea required value={body} onChange={event => setBody(event.target.value)} placeholder={parentId ? "Write your reply..." : "Share a useful response with the club..."} /></label><div>{parentId && <button type="button" onClick={() => setParentId(null)}>Cancel reply</button>}<button disabled={!body.trim() || post.isPending}>{post.isPending ? "Posting..." : "Post response"}</button></div>{post.isError && <p className="clubhouseError">{errorMessage(post.error)}</p>}</form>
       : <section className="clubhouseGuestGate"><Icon icon="solar:pen-new-square-linear" /><div><strong>Sign in to reply.</strong><p>You can read every response here. Adding your own needs a free ATP player account.</p></div><div className="clubhouseGuestActions"><Link to="/login">Sign in</Link><Link to="/signup">Create account</Link></div></section>}
@@ -251,5 +252,5 @@ function CommunityThread({ id, viewerId, back, signedIn }) {
 }
 
 function Comment({ comment, replies, reply }) {
-  return <article className="clubhouseComment"><Avatar member={comment.author} /><div><header><strong>{memberName(comment.author)}</strong><time>{timeAgo(comment.createdAt)}</time></header><p>{comment.status === "removed" ? "Response removed by moderator." : comment.body}</p>{comment.status !== "removed" && <button onClick={reply}><Icon icon="solar:reply-linear" />Reply</button>}{replies.map(item => <aside key={item._id}><Avatar member={item.author} /><div><strong>{memberName(item.author)}</strong><time>{timeAgo(item.createdAt)}</time><p>{item.status === "removed" ? "Reply removed by moderator." : item.body}</p></div></aside>)}</div></article>;
+  return <article className="clubhouseComment"><Avatar member={comment.author} /><div><header><strong>{memberName(comment.author)}{comment.author?.isPremium && <PremiumBadge compact />}</strong><time>{timeAgo(comment.createdAt)}</time></header><p>{comment.status === "removed" ? "Response removed by moderator." : comment.body}</p>{comment.status !== "removed" && <button onClick={reply}><Icon icon="solar:reply-linear" />Reply</button>}{replies.map(item => <aside key={item._id}><Avatar member={item.author} /><div><strong>{memberName(item.author)}{item.author?.isPremium && <PremiumBadge compact />}</strong><time>{timeAgo(item.createdAt)}</time><p>{item.status === "removed" ? "Reply removed by moderator." : item.body}</p></div></aside>)}</div></article>;
 }

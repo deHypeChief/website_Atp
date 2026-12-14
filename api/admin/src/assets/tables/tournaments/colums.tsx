@@ -2,7 +2,7 @@ import { ColumnDef } from "@tanstack/react-table"
 import { DataTableColumnHeader } from "../components/tableHeader"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/hooks/use-toast"
-import { delTour } from "@/apis/endpoints"
+import { delTour, openTournamentRegistration } from "@/apis/endpoints"
 import { useQueryClient } from "@tanstack/react-query"
 
 
@@ -15,6 +15,7 @@ export type Tour = {
 	date: string
 	tournamentImgURL: string
 	price: string
+	publicRegistrationAt?: string | null
 }
 
 
@@ -41,6 +42,11 @@ export const columns: ColumnDef<Tour>[] = [
 	{
 		accessorKey: "price",
 		header: "Tour Price"
+	},
+	{
+		id: "registration",
+		header: "Registration",
+		cell: ({ row }) => <RegistrationCell tour={row.original} />
 	},
 	{
 		accessorKey: "actionDel",
@@ -111,5 +117,29 @@ function DelTourComponent({ row }) {
 				}
 			}}>Delete</Button>
 		</>
+	)
+}
+
+
+/** Members-first: shows when registration opens to everyone, with a button to open it now. */
+function RegistrationCell({ tour }: { tour: Tour }) {
+	const queryClient = useQueryClient()
+	const opensAt = tour.publicRegistrationAt ? new Date(tour.publicRegistrationAt) : null
+	if (!opensAt || opensAt.getTime() <= Date.now()) return <span className="text-xs text-muted-foreground">Open to everyone</span>
+	const openNow = async () => {
+		if (!window.confirm(`Open ${tour.name} to everyone now? Premium members' head start ends.`)) return
+		try {
+			const r = await openTournamentRegistration(tour._id)
+			toast({ title: r.message })
+			queryClient.invalidateQueries({ queryKey: ["tour"] })
+		} catch (err: any) {
+			toast({ variant: "destructive", title: err?.response?.data?.message || "Could not open registration" })
+		}
+	}
+	return (
+		<div className="grid gap-1 text-xs">
+			<span>Premium only until {opensAt.toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+			<Button size="sm" variant="outline" className="h-7 w-fit text-xs" onClick={openNow}>Open to everyone now</Button>
+		</div>
 	)
 }

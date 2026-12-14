@@ -3,6 +3,7 @@ import { isUser_Authenticated } from "../../../middleware/isUserAuth";
 import Tournament from "../model";
 import { paystack } from "../../../middleware/paystack";
 import { referenceUser, parseNaira, toKobo, paystackError, PAYMENT_MESSAGES } from "../../../lib/paystackHelpers";
+import { getPerks, memberPrice, membershipOf } from "../../../lib/memberPerks";
 
 const registerTour = new Elysia()
     .use(isUser_Authenticated)
@@ -18,8 +19,8 @@ const registerTour = new Elysia()
                 };
             }
 
-            const price = parseNaira(tour.price);
-            if (price === null) {
+            const fullPrice = parseNaira(tour.price);
+            if (fullPrice === null) {
                 console.error(`[PAY-PRICE] Tournament ${tourId} has a price Paystack can't be charged: "${tour.price}"`);
                 set.status = 400;
                 return { message: PAYMENT_MESSAGES.price };
@@ -29,6 +30,17 @@ const registerTour = new Elysia()
                 set.status = 400;
                 return { message: PAYMENT_MESSAGES.email };
             }
+
+            // Premium perks: members register first, and pay the member price.
+            const [{ premium }, perks] = await Promise.all([membershipOf(user._id), getPerks()]);
+            const opensAt = (tour as any).publicRegistrationAt ? new Date((tour as any).publicRegistrationAt) : null;
+            if (!premium && opensAt && opensAt.getTime() > Date.now()) {
+                set.status = 403;
+                const when = opensAt.toLocaleString("en-GB", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true });
+                return { message: `Premium members are registering first. Registration opens to everyone on ${when}. Go Premium to register now.`, code: "MEMBERS_FIRST", opensAt };
+            }
+            const discount = premium ? perks.tournamentDiscount : 0;
+            const price = discount > 0 ? memberPrice(fullPrice, discount) : fullPrice;
 
             if (!process.env.ACTIVE_ORIGIN) {
                 console.error("[PAY-CONFIG] ACTIVE_ORIGIN is not set, so Paystack has no page to return players to.");
@@ -48,6 +60,8 @@ const registerTour = new Elysia()
                     purpose: "tournament_ticket",
                     tournamentId: String(tour._id),
                     userId: String(user._id),
+                    // Set here, by the server: the ticket check accepts the member price only when this is present.
+                    ...(discount > 0 ? { memberDiscount: discount } : {}),
                 },
             })
 

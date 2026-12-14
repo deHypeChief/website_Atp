@@ -178,6 +178,18 @@ function AdminLayout() {
             )
         },
         {
+            name: "Membership Perks",
+            group: "Commerce",
+            link: "/perks",
+            icon: (
+                <svg xmlns="http://www.w3.org/2000/svg" width={20} height={20} viewBox="0 0 24 24">
+                    <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7}>
+                        <path d="M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3 1.2-6.5L2.5 8.9 9.1 8z"></path>
+                    </g>
+                </svg>
+            )
+        },
+        {
             name: "Linked Players",
             group: "People",
             link: "/linkedPlayers",
