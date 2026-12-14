@@ -54,7 +54,7 @@ const adminAction = new Elysia()
     .use(isAdmin_Authenticated)
     .get("/pay/all", async ({ set }) => {
         try {
-            const payments = await Subscription.find({}).populate("user")
+            const payments = await Subscription.find({}).populate("user", "fullName username email phoneNumber picture level")
             set.status = 200;
             return { payments };
         } catch (error) {
@@ -64,7 +64,7 @@ const adminAction = new Elysia()
     })
     .get("/pay/all/users/ontraning", async ({ set }) => {
         try {
-            const payments = await Subscription.find(activeFilter("training")).populate("user").select("user")
+            const payments = await Subscription.find(activeFilter("training")).populate("user", "fullName username email phoneNumber picture level").select("user")
             set.status = 200;
             return { payments };
         } catch (error) {

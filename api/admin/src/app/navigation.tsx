@@ -31,6 +31,7 @@ export const NAV: NavSection[] = [
         label: "Coaching", items: [
             { label: "Coaches", to: "/coaching/coaches", icon: UserCog },
             { label: "Training packages", to: "/coaching/packages", icon: Package },
+            { label: "Free sessions", to: "/coaching/free-sessions", icon: Gift },
         ],
     },
     {

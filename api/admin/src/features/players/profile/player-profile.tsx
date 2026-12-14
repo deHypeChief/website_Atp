@@ -4,9 +4,9 @@ import type { ReactNode } from "react"
 import { AtSign, CalendarDays, CreditCard, Dumbbell, Mail, MapPin, Medal, Phone, Ticket, Trophy, UserRound, Users } from "lucide-react"
 import { getMatchTournaments, getUserOverview, manualTicket, ticketFromReference, updateUserEmail, updateUserLevel } from "@/apis/endpoints"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { Users as UserRow } from "./columns"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { PlanBadge, type PlanState } from "@/features/players/plan-state"
 
-type PlanState = "active" | "grace" | "expired" | "unpaid" | "none"
 type Entry = { id: string, name: string, date: string | null, location: string, fee: number, ticket: string, checkedIn: boolean, medal: string | null, upcoming: boolean }
 type Payment = { date: string, amount: number, status: string, reference: string, kind: string }
 
@@ -14,19 +14,8 @@ const naira = (n: number) => `₦${Math.round(n || 0).toLocaleString("en-NG")}`
 const day = (d?: string | null) => d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—"
 const cap = (s?: string | null) => s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ") : ""
 
-const STATE: Record<PlanState, { label: string, cls: string }> = {
-  active: { label: "Active", cls: "bg-[#8bd000]/15 text-[#4d7a00] dark:text-[#a6e22e]" },
-  grace: { label: "Grace period", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  expired: { label: "Expired", cls: "bg-red-500/10 text-red-700 dark:text-red-300" },
-  unpaid: { label: "Not paid", cls: "bg-muted text-muted-foreground" },
-  none: { label: "None", cls: "bg-muted text-muted-foreground" },
-}
 const KIND: Record<string, string> = { membership: "Membership", training: "Training", renewal: "Auto-renewal", tournament: "Tournament", store: "Store" }
 
-function StateBadge({ state }: { state: PlanState }) {
-  const s = STATE[state] || STATE.none
-  return <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${s.cls}`}>{s.label}</span>
-}
 
 function Section({ title, icon, aside, children }: { title: string, icon: ReactNode, aside?: ReactNode, children: ReactNode }) {
   return <section className="border-t pt-5">
@@ -44,7 +33,7 @@ function PlanCard({ title, name, state, endDate, graceUntil, note, empty }: { ti
   return <div className="rounded-lg border bg-muted/25 p-3.5">
     <div className="flex items-start justify-between gap-2">
       <p className="text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">{title}</p>
-      <StateBadge state={has ? state : "none"} />
+      <PlanBadge state={has ? state : "none"} />
     </div>
     <p className="mt-1.5 text-sm font-semibold">{has ? cap(name) : empty}</p>
     {has && <p className="mt-1 text-xs text-muted-foreground">{state === "active" ? `Runs until ${day(endDate)}` : state === "grace" ? `Ended ${day(endDate)} · grace until ${day(graceUntil)}` : state === "unpaid" ? "Payment not completed" : `Ended ${day(endDate)}`}{note ? ` · ${note}` : ""}</p>}
@@ -188,23 +177,23 @@ function ManualRegistration({ userId }: { userId: string }) {
   </div>
 }
 
-export function UserDetails({ user }: { user: UserRow }) {
-  const q = useQuery({ queryKey: ["userOverview", user._id], queryFn: () => getUserOverview(user._id), staleTime: 30_000 })
+/** Everything about one player, for the profile panel: contact (editable), plans, coach, tournaments, payments. */
+function PlayerProfile({ playerId }: { playerId: string }) {
+  const q = useQuery({ queryKey: ["userOverview", playerId], queryFn: () => getUserOverview(playerId), staleTime: 30_000 })
   const d = q.data
+  const u = d?.user
 
-  return <div className="space-y-5 p-6 sm:p-7">
+  if (q.isLoading) return <div className="space-y-3 p-6"><Skeleton className="h-16 w-full" /><Skeleton className="h-20 w-full" /><Skeleton className="h-28 w-full" /></div>
+  if (q.isError || !d) return <p className="m-6 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">Couldn't load this player. Close the panel and open it again.</p>
+
+  return <div className="space-y-5 p-6">
     <div className="grid gap-3 sm:grid-cols-2">
-      <EmailField userId={user._id} email={user.email} />
-      <Field icon={<Phone />} label="Phone number" value={user.phoneNumber || "Not provided"} />
-      <Field icon={<AtSign />} label="Username" value={user.username ? `@${user.username}` : "Not provided"} />
-      <LevelField userId={user._id} level={user.level} />
+      <EmailField userId={playerId} email={u.email} />
+      <Field icon={<Phone />} label="Phone number" value={u.phoneNumber || "Not provided"} />
+      <Field icon={<AtSign />} label="Username" value={u.username ? `@${u.username}` : "Not provided"} />
+      <LevelField userId={playerId} level={u.level} />
     </div>
-
-    {q.isLoading && <div className="space-y-3 border-t pt-5"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /><Skeleton className="h-28 w-full" /></div>}
-    {q.isError && <p className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">Couldn't load this user's sign-ups. Close and open the profile to try again.</p>}
-
-    {d && <>
-      <Section title="Plans" icon={<CreditCard />}>
+    <Section title="Plans" icon={<CreditCard />}>
         <div className="grid gap-3 sm:grid-cols-2">
           <PlanCard title="Membership" name={d.membership.plan} state={d.membership.state} endDate={d.membership.endDate} graceUntil={d.membership.graceUntil} note={d.membership.state === "active" ? (d.membership.autoRenew ? "auto-renews" : "doesn't auto-renew") : undefined} empty="No membership" />
           <PlanCard title="Training plan" name={d.training.name} state={d.training.state} endDate={d.training.endDate} graceUntil={d.training.graceUntil} empty="No training plan" />
@@ -241,7 +230,7 @@ export function UserDetails({ user }: { user: UserRow }) {
                 </div>
               </li>)}
             </ul>}
-        <AddPaidRegistration userId={user._id} />
+        <AddPaidRegistration userId={playerId} />
       </Section>
 
       <Section title="Payments" icon={<Users />} aside={<span className="text-xs text-muted-foreground">Plans: {naira(d.totals.subscriptionPayments)}{d.store.paidOrders ? ` · Store: ${naira(d.store.spent)} (${d.store.paidOrders})` : ""}</span>}>
@@ -256,8 +245,43 @@ export function UserDetails({ user }: { user: UserRow }) {
             </ul>}
         {d.payments.length > 8 && <p className="mt-2 text-xs text-muted-foreground">Showing the latest 8 of {d.payments.length}.</p>}
       </Section>
-    </>}
 
-    <div className="flex items-center gap-2 border-t pt-4 text-xs text-muted-foreground"><UserRound className="h-4 w-4" /><span>Account ID</span><code className="ml-auto rounded bg-muted px-2 py-1 font-mono">{user._id.slice(-8).toUpperCase()}</code></div>
+    <div className="flex items-center gap-2 border-t pt-4 text-xs text-muted-foreground"><UserRound className="h-4 w-4" /><span>Account ID</span><code className="ml-auto rounded bg-muted px-2 py-1 font-mono">{playerId.slice(-8).toUpperCase()}</code></div>
   </div>
+}
+
+/**
+ * The player profile as a side panel. Open it from any list with <PlayerName>, or control
+ * it yourself with `playerId` / `onClose`.
+ */
+export function PlayerProfileSheet({ playerId, name, picture, onClose }: { playerId: string | null, name?: string, picture?: string, onClose: () => void }) {
+  return <Sheet open={!!playerId} onOpenChange={open => { if (!open) onClose() }}>
+    <SheetContent className="w-full overflow-y-auto p-0 sm:max-w-xl">
+      <SheetHeader className="border-b p-6 text-left">
+        <div className="flex items-center gap-4">
+          <span className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-xl font-semibold">{picture ? <img src={picture} alt="" className="h-full w-full object-cover" /> : (name || "P").charAt(0)}</span>
+          <div className="min-w-0">
+            <SheetTitle className="truncate">{name || "Player"}</SheetTitle>
+            <SheetDescription>Contact, plans, coach, tournaments and payments</SheetDescription>
+          </div>
+        </div>
+      </SheetHeader>
+      {playerId && <PlayerProfile playerId={playerId} />}
+    </SheetContent>
+  </Sheet>
+}
+
+/** A player's name (with photo and an optional second line) that opens their profile. */
+export function PlayerName({ id, name, picture, sub }: { id: string, name: string, picture?: string, sub?: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return <>
+    <button type="button" onClick={() => setOpen(true)} className="flex min-w-0 items-center gap-3 text-left">
+      <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-sm font-semibold">{picture ? <img src={picture} alt="" className="h-full w-full object-cover" /> : (name || "P").charAt(0)}</span>
+      <span className="min-w-0">
+        <span className="block truncate font-medium hover:underline">{name}</span>
+        {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+      </span>
+    </button>
+    <PlayerProfileSheet playerId={open ? id : null} name={name} picture={picture} onClose={() => setOpen(false)} />
+  </>
 }

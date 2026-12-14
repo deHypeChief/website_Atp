@@ -31,6 +31,7 @@ import { Route as AdminPlayersCoachAssignmentsImport } from './routes/_admin/pla
 import { Route as AdminMoneyPerksImport } from './routes/_admin/money/perks'
 import { Route as AdminCommunityPollsImport } from './routes/_admin/community/polls'
 import { Route as AdminCoachingPackagesImport } from './routes/_admin/coaching/packages'
+import { Route as AdminCoachingFreeSessionsImport } from './routes/_admin/coaching/free-sessions'
 import { Route as AdminCoachingCoachesImport } from './routes/_admin/coaching/coaches'
 import { Route as AdminWebsiteNewsIndexImport } from './routes/_admin/website/news/index'
 import { Route as AdminWebsiteNewsNewImport } from './routes/_admin/website/news/new'
@@ -139,6 +140,11 @@ const AdminCoachingPackagesRoute = AdminCoachingPackagesImport.update({
   getParentRoute: () => AdminRoute,
 } as any)
 
+const AdminCoachingFreeSessionsRoute = AdminCoachingFreeSessionsImport.update({
+  path: '/coaching/free-sessions',
+  getParentRoute: () => AdminRoute,
+} as any)
+
 const AdminCoachingCoachesRoute = AdminCoachingCoachesImport.update({
   path: '/coaching/coaches',
   getParentRoute: () => AdminRoute,
@@ -212,6 +218,13 @@ declare module '@tanstack/react-router' {
       path: '/coaching/coaches'
       fullPath: '/coaching/coaches'
       preLoaderRoute: typeof AdminCoachingCoachesImport
+      parentRoute: typeof AdminImport
+    }
+    '/_admin/coaching/free-sessions': {
+      id: '/_admin/coaching/free-sessions'
+      path: '/coaching/free-sessions'
+      fullPath: '/coaching/free-sessions'
+      preLoaderRoute: typeof AdminCoachingFreeSessionsImport
       parentRoute: typeof AdminImport
     }
     '/_admin/coaching/packages': {
@@ -331,6 +344,7 @@ interface AdminRouteChildren {
   AdminStoreRoute: typeof AdminStoreRoute
   AdminTodayRoute: typeof AdminTodayRoute
   AdminCoachingCoachesRoute: typeof AdminCoachingCoachesRoute
+  AdminCoachingFreeSessionsRoute: typeof AdminCoachingFreeSessionsRoute
   AdminCoachingPackagesRoute: typeof AdminCoachingPackagesRoute
   AdminCommunityPollsRoute: typeof AdminCommunityPollsRoute
   AdminMoneyPerksRoute: typeof AdminMoneyPerksRoute
@@ -355,6 +369,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminStoreRoute: AdminStoreRoute,
   AdminTodayRoute: AdminTodayRoute,
   AdminCoachingCoachesRoute: AdminCoachingCoachesRoute,
+  AdminCoachingFreeSessionsRoute: AdminCoachingFreeSessionsRoute,
   AdminCoachingPackagesRoute: AdminCoachingPackagesRoute,
   AdminCommunityPollsRoute: AdminCommunityPollsRoute,
   AdminMoneyPerksRoute: AdminMoneyPerksRoute,
@@ -383,6 +398,7 @@ export interface FileRoutesByFullPath {
   '/store': typeof AdminStoreRoute
   '/today': typeof AdminTodayRoute
   '/coaching/coaches': typeof AdminCoachingCoachesRoute
+  '/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/coaching/packages': typeof AdminCoachingPackagesRoute
   '/community/polls': typeof AdminCommunityPollsRoute
   '/money/perks': typeof AdminMoneyPerksRoute
@@ -409,6 +425,7 @@ export interface FileRoutesByTo {
   '/store': typeof AdminStoreRoute
   '/today': typeof AdminTodayRoute
   '/coaching/coaches': typeof AdminCoachingCoachesRoute
+  '/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/coaching/packages': typeof AdminCoachingPackagesRoute
   '/community/polls': typeof AdminCommunityPollsRoute
   '/money/perks': typeof AdminMoneyPerksRoute
@@ -436,6 +453,7 @@ export interface FileRoutesById {
   '/_admin/store': typeof AdminStoreRoute
   '/_admin/today': typeof AdminTodayRoute
   '/_admin/coaching/coaches': typeof AdminCoachingCoachesRoute
+  '/_admin/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/_admin/coaching/packages': typeof AdminCoachingPackagesRoute
   '/_admin/community/polls': typeof AdminCommunityPollsRoute
   '/_admin/money/perks': typeof AdminMoneyPerksRoute
@@ -464,6 +482,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/today'
     | '/coaching/coaches'
+    | '/coaching/free-sessions'
     | '/coaching/packages'
     | '/community/polls'
     | '/money/perks'
@@ -489,6 +508,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/today'
     | '/coaching/coaches'
+    | '/coaching/free-sessions'
     | '/coaching/packages'
     | '/community/polls'
     | '/money/perks'
@@ -514,6 +534,7 @@ export interface FileRouteTypes {
     | '/_admin/store'
     | '/_admin/today'
     | '/_admin/coaching/coaches'
+    | '/_admin/coaching/free-sessions'
     | '/_admin/coaching/packages'
     | '/_admin/community/polls'
     | '/_admin/money/perks'
@@ -570,6 +591,7 @@ export const routeTree = rootRoute
         "/_admin/store",
         "/_admin/today",
         "/_admin/coaching/coaches",
+        "/_admin/coaching/free-sessions",
         "/_admin/coaching/packages",
         "/_admin/community/polls",
         "/_admin/money/perks",
@@ -609,6 +631,10 @@ export const routeTree = rootRoute
     },
     "/_admin/coaching/coaches": {
       "filePath": "_admin/coaching/coaches.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/coaching/free-sessions": {
+      "filePath": "_admin/coaching/free-sessions.tsx",
       "parent": "/_admin"
     },
     "/_admin/coaching/packages": {

@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageHeader } from '@/components/page/page'
@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Badge } from '@/components/ui/badge'
-import { getFreeSessions, getPerkSettings, savePerkSettings, updateFreeSession, type FreeSessionRow, type PerkSettings } from '@/apis/endpoints'
+import { getPerkSettings, savePerkSettings, type PerkSettings } from '@/apis/endpoints'
 
 export const Route = createFileRoute('/_admin/money/perks')({
   component: () => <PerksPage />,
@@ -20,7 +19,7 @@ function PerksPage() {
     <div className="space-y-8">
       <PageHeader title="Membership perks" description="What Premium members get. The checkout applies these numbers and the website's perk lists show them." />
       <PerkSettingsCard />
-      <FreeSessions />
+      <p className="text-sm text-muted-foreground">Free coaching session requests are booked under <Link to="/coaching/free-sessions" className="font-medium underline underline-offset-2">Coaching → Free sessions</Link>.</p>
     </div>
   )
 }
@@ -64,72 +63,6 @@ function PerkSettingsCard() {
     </form>
   )
 }
-
-const STATUS_STYLE: Record<FreeSessionRow['status'], string> = {
-  requested: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  scheduled: 'bg-[#9be229]/20 text-[#3d6600] dark:text-[#a6e22e]',
-  done: 'bg-muted text-muted-foreground',
-  cancelled: 'bg-red-500/10 text-red-700 dark:text-red-300',
-}
-
-function FreeSessions() {
-  const { data: sessions = [], isLoading } = useQuery({ queryKey: ['freeSessions'], queryFn: getFreeSessions })
-  const open = sessions.filter(s => s.status === 'requested').length
-  return (
-    <section className="space-y-3">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-semibold">Free session requests</h2>
-        <span className="text-sm text-muted-foreground">{open} waiting to be booked</span>
-      </div>
-      {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : !sessions.length
-        ? <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No requests yet.</p>
-        : <div className="space-y-2">{sessions.map(s => <SessionRow key={s._id} s={s} />)}</div>}
-    </section>
-  )
-}
-
-function SessionRow({ s }: { s: FreeSessionRow }) {
-  const qc = useQueryClient()
-  const [booking, setBooking] = useState(false)
-  const [when, setWhen] = useState(s.scheduledAt ? toLocalInput(s.scheduledAt) : '')
-  const [venue, setVenue] = useState(s.venue || '')
-  const [reply, setReply] = useState(s.reply || '')
-  const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null)
-  const act = useMutation({
-    mutationFn: (payload: Record<string, unknown>) => updateFreeSession(s._id, payload),
-    onSuccess: r => { setMsg({ ok: true, text: r.message }); setBooking(false); qc.invalidateQueries({ queryKey: ['freeSessions'] }) },
-    onError: e => setMsg({ ok: false, text: errorText(e) }),
-  })
-  const name = s.user?.fullName || s.user?.username || 'Player'
-  return (
-    <div className="rounded-lg border p-4 text-sm">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-medium">{name}</span>
-        <span className={`rounded px-1.5 py-px text-[11px] font-semibold uppercase ${STATUS_STYLE[s.status]}`}>{s.status}</span>
-        <Badge variant="outline">{s.quarter}</Badge>
-        <span className="text-xs text-muted-foreground">{s.coach ? `Coach: ${s.coach.coachName?.trim()}` : 'No coach yet'} · {s.user?.email}{s.user?.phoneNumber ? ` · ${s.user.phoneNumber}` : ''}</span>
-        <span className="ml-auto flex gap-2">
-          {s.status !== 'done' && s.status !== 'cancelled' && <Button size="sm" variant="outline" onClick={() => setBooking(b => !b)}>{s.status === 'scheduled' ? 'Change booking' : 'Book'}</Button>}
-          {s.status === 'scheduled' && <Button size="sm" variant="outline" onClick={() => act.mutate({ status: 'done' })}>Mark done</Button>}
-          {(s.status === 'requested' || s.status === 'scheduled') && <Button size="sm" variant="ghost" onClick={() => { if (window.confirm(`Cancel ${name}'s free session? They'll be told and can claim it again this quarter.`)) act.mutate({ status: 'cancelled', reply }) }}>Cancel</Button>}
-        </span>
-      </div>
-      {s.note && <p className="mt-2 text-muted-foreground">“{s.note}”</p>}
-      {s.scheduledAt && <p className="mt-1 text-xs">Booked: {new Date(s.scheduledAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{s.venue ? ` · ${s.venue}` : ''}</p>}
-      {booking && (
-        <div className="mt-3 grid gap-3 md:grid-cols-[200px_1fr_1fr_auto] items-end">
-          <Field label="Date and time"><Input type="datetime-local" value={when} onChange={e => setWhen(e.target.value)} /></Field>
-          <Field label="Venue"><Input value={venue} onChange={e => setVenue(e.target.value)} placeholder="Moshood Abiola National Stadium" /></Field>
-          <Field label="Message to the player (optional)"><Input value={reply} onChange={e => setReply(e.target.value)} placeholder="Bring water and your racket." /></Field>
-          <Button size="sm" disabled={!when || act.isPending} onClick={() => act.mutate({ status: 'scheduled', scheduledAt: new Date(when).toISOString(), venue, reply })}>Book &amp; notify</Button>
-        </div>
-      )}
-      {msg && <p className={`mt-2 text-xs ${msg.ok ? 'text-[#4d7a00] dark:text-[#a6e22e]' : 'text-red-600 dark:text-red-400'}`}>{msg.text}</p>}
-    </div>
-  )
-}
-
-const toLocalInput = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
 
 function Field({ label, hint, children }: { label: string, hint?: string, children: ReactNode }) {
   return <div className="grid gap-1.5"><Label className="text-xs">{label}</Label>{children}{hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}</div>

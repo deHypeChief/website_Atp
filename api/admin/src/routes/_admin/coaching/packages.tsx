@@ -5,7 +5,7 @@ import {
   getTrainingPackages,
   updateTrainingPackage,
 } from '@/apis/endpoints'
-import { PageHeader, StatCard } from '@/components/page/page'
+import { LoadingState, PageHeader, StatCard } from '@/components/page/page'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -188,9 +188,9 @@ function TrainingPackages() {
   ]
 
   return <div className="space-y-6">
-    <PageHeader title="Training packages" description="Create, price and publish the plans shown on the public membership pages and bought on a player's billing page" actions={<><Button onClick={add}><PackagePlus className="h-4 w-4 mr-2" />Add package</Button></>} />
+    <PageHeader title="Training packages" description="The training plans players buy: price, length, which coaches teach them, and which membership page shows them." actions={<><Button onClick={add}><PackagePlus className="h-4 w-4 mr-2" />Add package</Button></>} />
 
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-8">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <StatCard label="Total packages" value={packages.length} hint="Across every membership page" icon={<><Layers className="h-4 w-4 text-muted-foreground" /></>} />
       <StatCard label="Visible" value={packages.filter((item: any) => item.active).length} hint="Shown on the billing page" icon={<Eye className="h-4 w-4 text-muted-foreground" />} />
       <StatCard label="Standard" value={packages.filter((item: any) => item.category === 'normal').length} hint="In the main training grid" icon={<PackagePlus className="h-4 w-4 text-muted-foreground" />} />
@@ -365,7 +365,7 @@ function TrainingPackages() {
       </DialogContent>
     </Dialog>
 
-    {isLoading ? <p className="py-12 text-sm text-muted-foreground">Loading training packages…</p> : <div className="mt-8 grid gap-10">
+    {isLoading ? <LoadingState text="Loading training packages…" /> : <div className="grid gap-10">
       {sections.map(section => {
         const items = packages.filter((item: any) => item.category === section.key)
         return <section key={section.key}>

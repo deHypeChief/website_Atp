@@ -35,10 +35,10 @@ export const Route = createFileRoute('/')({
 
 const formSchema = z.object({
     adminEmail: z.string().min(2, {
-        message: 'Not a valid email address',
+        message: 'Enter your admin email',
     }),
     pin: z.string().min(6, {
-        message: 'Not a valid pin must be a max of 6 and have a symbol, an upper and a lower case',
+        message: 'Your PIN has at least 6 characters',
     }),
 })
 
@@ -62,7 +62,7 @@ function Login() {
         },
     })
     async function onSubmit(values: z.infer<typeof formSchema>) {
-        await signAdminMutation(values)
+        await signAdminMutation({ adminEmail: values.adminEmail, pin: values.pin })
     }
 
 

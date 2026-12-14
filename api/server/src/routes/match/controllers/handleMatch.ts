@@ -21,7 +21,7 @@ const handleTour = new Elysia({
     .use(isAdmin_Authenticated)
     .get("/getMatches", async ({ set }) => {
         const matches = await Match.find()
-            .populate("user")
+            .populate("user", "fullName username email phoneNumber picture level")
             .populate("tournament");
 
         set.status = 200;
