@@ -29,6 +29,7 @@ import { Route as AdminTournamentsChampionsImport } from './routes/_admin/tourna
 import { Route as AdminTournamentsTournamentIdImport } from './routes/_admin/tournaments/$tournamentId'
 import { Route as AdminPlayersPlansImport } from './routes/_admin/players/plans'
 import { Route as AdminPlayersCoachAssignmentsImport } from './routes/_admin/players/coach-assignments'
+import { Route as AdminMoneyPricesImport } from './routes/_admin/money/prices'
 import { Route as AdminMoneyPerksImport } from './routes/_admin/money/perks'
 import { Route as AdminMoneyPaymentsImport } from './routes/_admin/money/payments'
 import { Route as AdminCommunityPollsImport } from './routes/_admin/community/polls'
@@ -133,6 +134,11 @@ const AdminPlayersCoachAssignmentsRoute =
     path: '/players/coach-assignments',
     getParentRoute: () => AdminRoute,
   } as any)
+
+const AdminMoneyPricesRoute = AdminMoneyPricesImport.update({
+  path: '/money/prices',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 const AdminMoneyPerksRoute = AdminMoneyPerksImport.update({
   path: '/money/perks',
@@ -269,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMoneyPerksImport
       parentRoute: typeof AdminImport
     }
+    '/_admin/money/prices': {
+      id: '/_admin/money/prices'
+      path: '/money/prices'
+      fullPath: '/money/prices'
+      preLoaderRoute: typeof AdminMoneyPricesImport
+      parentRoute: typeof AdminImport
+    }
     '/_admin/players/coach-assignments': {
       id: '/_admin/players/coach-assignments'
       path: '/players/coach-assignments'
@@ -377,6 +390,7 @@ interface AdminRouteChildren {
   AdminCommunityPollsRoute: typeof AdminCommunityPollsRoute
   AdminMoneyPaymentsRoute: typeof AdminMoneyPaymentsRoute
   AdminMoneyPerksRoute: typeof AdminMoneyPerksRoute
+  AdminMoneyPricesRoute: typeof AdminMoneyPricesRoute
   AdminPlayersCoachAssignmentsRoute: typeof AdminPlayersCoachAssignmentsRoute
   AdminPlayersPlansRoute: typeof AdminPlayersPlansRoute
   AdminTournamentsTournamentIdRoute: typeof AdminTournamentsTournamentIdRoute
@@ -404,6 +418,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCommunityPollsRoute: AdminCommunityPollsRoute,
   AdminMoneyPaymentsRoute: AdminMoneyPaymentsRoute,
   AdminMoneyPerksRoute: AdminMoneyPerksRoute,
+  AdminMoneyPricesRoute: AdminMoneyPricesRoute,
   AdminPlayersCoachAssignmentsRoute: AdminPlayersCoachAssignmentsRoute,
   AdminPlayersPlansRoute: AdminPlayersPlansRoute,
   AdminTournamentsTournamentIdRoute: AdminTournamentsTournamentIdRoute,
@@ -435,6 +450,7 @@ export interface FileRoutesByFullPath {
   '/community/polls': typeof AdminCommunityPollsRoute
   '/money/payments': typeof AdminMoneyPaymentsRoute
   '/money/perks': typeof AdminMoneyPerksRoute
+  '/money/prices': typeof AdminMoneyPricesRoute
   '/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
   '/players/plans': typeof AdminPlayersPlansRoute
   '/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
@@ -464,6 +480,7 @@ export interface FileRoutesByTo {
   '/community/polls': typeof AdminCommunityPollsRoute
   '/money/payments': typeof AdminMoneyPaymentsRoute
   '/money/perks': typeof AdminMoneyPerksRoute
+  '/money/prices': typeof AdminMoneyPricesRoute
   '/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
   '/players/plans': typeof AdminPlayersPlansRoute
   '/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
@@ -494,6 +511,7 @@ export interface FileRoutesById {
   '/_admin/community/polls': typeof AdminCommunityPollsRoute
   '/_admin/money/payments': typeof AdminMoneyPaymentsRoute
   '/_admin/money/perks': typeof AdminMoneyPerksRoute
+  '/_admin/money/prices': typeof AdminMoneyPricesRoute
   '/_admin/players/coach-assignments': typeof AdminPlayersCoachAssignmentsRoute
   '/_admin/players/plans': typeof AdminPlayersPlansRoute
   '/_admin/tournaments/$tournamentId': typeof AdminTournamentsTournamentIdRoute
@@ -525,6 +543,7 @@ export interface FileRouteTypes {
     | '/community/polls'
     | '/money/payments'
     | '/money/perks'
+    | '/money/prices'
     | '/players/coach-assignments'
     | '/players/plans'
     | '/tournaments/$tournamentId'
@@ -553,6 +572,7 @@ export interface FileRouteTypes {
     | '/community/polls'
     | '/money/payments'
     | '/money/perks'
+    | '/money/prices'
     | '/players/coach-assignments'
     | '/players/plans'
     | '/tournaments/$tournamentId'
@@ -581,6 +601,7 @@ export interface FileRouteTypes {
     | '/_admin/community/polls'
     | '/_admin/money/payments'
     | '/_admin/money/perks'
+    | '/_admin/money/prices'
     | '/_admin/players/coach-assignments'
     | '/_admin/players/plans'
     | '/_admin/tournaments/$tournamentId'
@@ -640,6 +661,7 @@ export const routeTree = rootRoute
         "/_admin/community/polls",
         "/_admin/money/payments",
         "/_admin/money/perks",
+        "/_admin/money/prices",
         "/_admin/players/coach-assignments",
         "/_admin/players/plans",
         "/_admin/tournaments/$tournamentId",
@@ -697,6 +719,10 @@ export const routeTree = rootRoute
     },
     "/_admin/money/perks": {
       "filePath": "_admin/money/perks.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/money/prices": {
+      "filePath": "_admin/money/prices.tsx",
       "parent": "/_admin"
     },
     "/_admin/players/coach-assignments": {

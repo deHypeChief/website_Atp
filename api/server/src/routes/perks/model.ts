@@ -35,3 +35,17 @@ const freeSessionSchema = new mongoose.Schema({
 freeSessionSchema.index({ user: 1, quarter: 1 });
 
 export const FreeSession = mongoose.model("FreeSession", freeSessionSchema);
+
+/**
+ * Premium membership prices, as the admin sets them (Money → Membership prices). One document.
+ * Read through lib/membershipPrices.ts, which fills in defaults and checks a change before saving.
+ */
+const planPrice = { price: { type: Number, min: 0 }, dollarPrice: { type: Number, min: 0 } };
+const membershipPricesSchema = new mongoose.Schema({
+    key: { type: String, default: "main", unique: true },
+    monthly: planPrice,
+    quarterly: planPrice,
+    yearly: planPrice,
+    updatedBy: { type: String, default: "" },
+}, { timestamps: true });
+export const MembershipPrices = mongoose.model("MembershipPrices", membershipPricesSchema);

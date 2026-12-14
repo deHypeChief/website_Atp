@@ -122,7 +122,7 @@ export function BillingContent({ setAction }) {
                                                             }}
                                                         ></div>
 
-                                                        <h2>₦{item.priceNGN} / ${item.priceUSD}</h2>
+                                                        <h2>₦{Number(item.priceNGN).toLocaleString("en-NG")} / ${item.priceUSD}</h2>
                                                         <p>{item.duration || "per month"}</p>
                                                     </div>
 

@@ -29,13 +29,35 @@ function benefits(perks, { freeSession }) {
   return lines.filter(Boolean);
 }
 
+/**
+ * Premium prices until the server's load. The admin sets the real ones (Money → Membership
+ * prices) and they arrive with the perk numbers; checkout charges the same saved prices.
+ */
+export const DEFAULT_PRICES = {
+  monthly: { price: 6000, dollarPrice: 5 },
+  quarterly: { price: 15000, dollarPrice: 10 },
+  yearly: { price: 51000, dollarPrice: 34 },
+};
+const PLAN_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 };
+
+/** "Save 17% on this plan": against paying monthly for the same time. Empty when there's no saving. */
+function savingLine(prices, plan) {
+  const pct = Math.round((1 - prices[plan].price / (prices.monthly.price * PLAN_MONTHS[plan])) * 100);
+  return pct > 0 ? `Save ${pct}% on this plan` : "";
+}
+
 /** The four tiers with their benefit lists. `duration` is the key the payment endpoint expects; "" is free. */
 export function membershipPlans(perks) {
+  const prices = { ...DEFAULT_PRICES, ...(perks?.prices || {}) };
+  const tier = (title, plan, freeSession) => ({
+    title, priceNGN: prices[plan].price, priceUSD: prices[plan].dollarPrice, duration: plan,
+    extra: plan === "monthly" ? "" : savingLine(prices, plan), content: benefits(perks, { freeSession }),
+  });
   return [
     { title: "Free Plan", priceNGN: 0, priceUSD: 0, duration: "", extra: "", content: benefits(perks, { freeSession: false }) },
-    { title: "Premium Monthly", extra: "", priceNGN: 6000, priceUSD: 5, duration: "monthly", content: benefits(perks, { freeSession: false }) },
-    { title: "Premium Quarterly", extra: "Save 17% on this plan", priceNGN: 15000, priceUSD: 10, duration: "quarterly", content: benefits(perks, { freeSession: true }) },
-    { title: "Premium Yearly", extra: "Save 3% on this plan", priceNGN: 70000, priceUSD: 50, duration: "yearly", content: benefits(perks, { freeSession: true }) },
+    tier("Premium Monthly", "monthly", false),
+    tier("Premium Quarterly", "quarterly", true),
+    tier("Premium Yearly", "yearly", true),
   ];
 }
 
