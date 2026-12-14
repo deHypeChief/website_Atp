@@ -13,7 +13,7 @@ function explain(err: any): string {
 }
 
 /** Lets the admin see whether email works, and send a test, because password resets depend on it. */
-const mailHealth = new Elysia({ prefix: "/admin/mail" })
+const mailHealth = new Elysia({ prefix: "/mail" })   // mounted inside the admin plugin, which adds "/admin"
     .use(isAdmin_Authenticated)
     .get("/status", async () => {
         const opts: any = (transporter as any).options || {};
