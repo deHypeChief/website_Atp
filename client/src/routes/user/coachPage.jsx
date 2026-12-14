@@ -1,7 +1,143 @@
+/* eslint-disable react/prop-types */
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
-import { getUserCoachData, postComment } from "../../libs/api/api.endpoints";
+import { getMyTraining, getUserCoachData, postComment } from "../../libs/api/api.endpoints";
 import { PlayerEmpty, PlayerLoading, PlayerPageHeader } from "../../components/system/player-system";
+import { ProgressTrend, ReportNotes, SkillBars, shortDate } from "../../components/progress/progress";
+import { coachMeta } from "../../libs/trainingPrice";
+import "../../libs/styles/coach-portal.css";
 
-export default function YourCoach(){const [reviewOpen,setReviewOpen]=useState(false);const [review,setReview]=useState({rating:"5",comment:""});const qc=useQueryClient();const query=useQuery({queryKey:["coachUserData"],queryFn:getUserCoachData});const coachInfo=query.data?.data?.coachInfo;const coach=coachInfo?.coachId;const mutation=useMutation({mutationFn:()=>postComment({coachId:coach?._id,rating:Number(review.rating),comment:review.comment}),onSuccess:()=>{qc.invalidateQueries({queryKey:["coachUserData"]});setReviewOpen(false);setReview({rating:"5",comment:""})}});if(query.isLoading)return <main className="playerUtility"><PlayerPageHeader eyebrow="YOUR TRAINING TEAM" title="My coach" text="Your coaching relationship, feedback and reviews."/><PlayerLoading text="Loading your coach…"/></main>;if(coachInfo?.status==="Pending")return <main className="playerUtility"><PlayerPageHeader eyebrow="YOUR TRAINING TEAM" title="My coach" text="Your coaching relationship, feedback and reviews."/><PlayerEmpty icon="solar:clock-circle-linear" title="Your coach match is underway." text="We’re pairing you with the right ATP coach. You’ll receive an email as soon as the assignment is ready."/></main>;if(coachInfo?.status!=="Assigned"||!coach)return <main className="playerUtility"><PlayerPageHeader eyebrow="YOUR TRAINING TEAM" title="My coach" text="Your coaching relationship, feedback and reviews."/><PlayerEmpty icon="solar:user-plus-linear" title="No coach assigned yet." text="Choose a training plan and we’ll connect you with an ATP coach for your level." to="/u/billings" label="Explore training plans"/></main>;const comments=coach.comment||[];return <main className="playerUtility coachDesk">{reviewOpen&&<div className="reviewModal" role="dialog" aria-modal="true"><form onSubmit={e=>{e.preventDefault();mutation.mutate()}}><button type="button" aria-label="Close" onClick={()=>setReviewOpen(false)}><Icon icon="solar:close-circle-linear"/></button><small>PLAYER FEEDBACK</small><h2>Review your coach.</h2><label>Rating<select value={review.rating} onChange={e=>setReview({...review,rating:e.target.value})}>{[5,4,3,2,1].map(value=><option key={value} value={value}>{value} / 5</option>)}</select></label><label>Your review<textarea required value={review.comment} onChange={e=>setReview({...review,comment:e.target.value})} placeholder="Share what has helped your game…"/></label><button className="submit" disabled={mutation.isPending}>{mutation.isPending?"Posting…":"Post review"}</button></form></div>}<PlayerPageHeader eyebrow="YOUR TRAINING TEAM" title="My coach" text="Your coaching relationship, feedback and reviews."/><section className="assignedCoach"><div>{coach.imageUrl?<img src={coach.imageUrl} alt={coach.coachName}/>:<span>{coach.coachName?.charAt(0)}</span>}</div><section><small>ASSIGNED ATP COACH</small><h2>{coach.coachName}</h2><p>{coach.bioInfo||"Your ATP coach is here to guide your development and help turn training goals into confident habits."}</p><div><span><Icon icon="solar:star-bold"/>{Number(coach.avgRate||0).toFixed(1)} average rating</span><span><Icon icon="solar:medal-ribbons-star-linear"/>ATP coach</span></div><button onClick={()=>setReviewOpen(true)}>Add your review <Icon icon="solar:arrow-right-linear"/></button></section></section><section className="coachReviews"><header><div><small>PLAYER FEEDBACK</small><h2>Reviews & progress notes</h2></div><strong>{comments.length} review{comments.length===1?"":"s"}</strong></header>{!comments.length?<PlayerEmpty icon="solar:chat-round-linear" title="No reviews yet." text="After a few sessions, share what is working for your game."/>:<div>{comments.slice().reverse().map((item,index)=><article key={item._id||index}><span>{(item.userID?.fullName||"P").charAt(0)}</span><div><header><strong>{item.userID?.fullName||"ATP player"}</strong><small>{item.rating}/5 <Icon icon="solar:star-bold"/></small></header><p>{item.comment}</p></div></article>)}</div>}</section></main>}
+const header = <PlayerPageHeader eyebrow="YOUR TRAINING TEAM" title="My coach" text="Your coach, your class times and how your game is progressing." />;
+const fullWhen = (d) => new Date(d).toLocaleString(undefined, { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+function ReviewDialog({ coach, mine, onClose }) {
+  const qc = useQueryClient();
+  const [review, setReview] = useState({ rating: String(mine?.rating || 5), comment: mine?.comment || "" });
+  const [error, setError] = useState("");
+  const mutation = useMutation({
+    mutationFn: () => postComment({ coachId: coach._id, rating: Number(review.rating), comment: review.comment }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["coachUserData"] }); qc.invalidateQueries({ queryKey: ["myTraining"] }); onClose(); },
+    onError: (e) => setError(e.message || "Couldn't post your review. Try again."),
+  });
+  return (
+    <div className="reviewModal" role="dialog" aria-modal="true" aria-labelledby="review-title">
+      <form onSubmit={(e) => { e.preventDefault(); mutation.mutate(); }}>
+        <button type="button" aria-label="Close" onClick={onClose}><Icon icon="solar:close-circle-linear" /></button>
+        <small>PLAYER FEEDBACK</small>
+        <h2 id="review-title">{mine ? "Update your review." : "Review your coach."}</h2>
+        <label>Rating<select value={review.rating} onChange={(e) => setReview({ ...review, rating: e.target.value })}>{[5, 4, 3, 2, 1].map((v) => <option key={v} value={v}>{v} / 5</option>)}</select></label>
+        <label>Your review<textarea required maxLength={1000} value={review.comment} onChange={(e) => setReview({ ...review, comment: e.target.value })} placeholder="Share what has helped your game…" /></label>
+        {error && <p className="coachFormError" role="alert">{error}</p>}
+        <button className="submit" disabled={mutation.isPending}>{mutation.isPending ? "Posting…" : mine ? "Update review" : "Post review"}</button>
+      </form>
+    </div>
+  );
+}
+
+export default function YourCoach() {
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const query = useQuery({ queryKey: ["coachUserData"], queryFn: getUserCoachData, retry: false });
+  const training = useQuery({ queryKey: ["myTraining"], queryFn: getMyTraining, retry: false });
+  const coachInfo = query.data?.data?.coachInfo;
+  const coach = coachInfo?.coachId;
+
+  if (query.isLoading) return <main className="playerUtility">{header}<PlayerLoading text="Loading your coach…" /></main>;
+  if (coachInfo?.status === "Pending") return <main className="playerUtility">{header}<PlayerEmpty icon="solar:clock-circle-linear" title="Your coach match is underway." text="We're pairing you with the right ATP coach. You'll get a notification as soon as it's done." /></main>;
+  if (coachInfo?.status !== "Assigned" || !coach) return <main className="playerUtility">{header}<PlayerEmpty icon="solar:user-plus-linear" title="No coach assigned yet." text="Choose a training plan and we'll connect you with an ATP coach for your level." to="/u/billings" label="Explore training plans" /></main>;
+
+  const t = training.data;
+  const comments = coach.comment || [];
+  const mine = t?.myReview;
+  const assessments = t?.assessments || [];
+  const meta = coachMeta(coach);
+
+  return (
+    <main className="playerUtility coachDeskPlayer">
+      {reviewOpen && <ReviewDialog coach={coach} mine={mine} onClose={() => setReviewOpen(false)} />}
+      {header}
+      <section className="assignedCoach">
+        <div>{coach.imageUrl ? <img src={coach.imageUrl} alt={coach.coachName} /> : <span>{coach.coachName?.charAt(0)}</span>}</div>
+        <section>
+          <small>{coach.title ? coach.title.toUpperCase() : "YOUR ATP COACH"}</small>
+          <h2>{coach.coachName}</h2>
+          {meta && <p className="assignedMeta">{meta}</p>}
+          <p>{coach.bioInfo || "Your ATP coach is here to guide your development and help turn training goals into confident habits."}</p>
+          <div>
+            <span><Icon icon="solar:star-bold" />{Number(coach.avgRate || 0).toFixed(1)} average rating</span>
+            {coach.venues?.length > 0 && <span><Icon icon="solar:map-point-linear" />{coach.venues.join(" · ")}</span>}
+            {coach.availability && <span><Icon icon="solar:clock-circle-linear" />{coach.availability}</span>}
+          </div>
+          <button onClick={() => setReviewOpen(true)}>{mine ? "Update your review" : "Add your review"} <Icon icon="solar:arrow-right-linear" /></button>
+        </section>
+      </section>
+
+      <div className="trainingGrid">
+        <section className="coachPanel">
+          <header><h2>Your classes</h2>{t?.attendance?.done > 0 && <span className="coachMuted">Attended {t.attendance.attended} of {t.attendance.done}</span>}</header>
+          {training.isLoading ? <PlayerLoading text="Loading classes…" /> : !t?.upcoming?.length ? (
+            <p className="coachMuted">Your coach hasn't set class times yet. When they do, they show here and you'll get a reminder the day before.</p>
+          ) : (
+            <ul className="playerClasses">
+              {t.upcoming.map((c) => (
+                <li key={c._id} className={c.status === "cancelled" ? "isCancelled" : ""}>
+                  <div className="coachWhen"><b>{new Date(c.startsAt).getDate()}</b><small>{new Date(c.startsAt).toLocaleDateString(undefined, { month: "short" })}</small></div>
+                  <div>
+                    <strong>{c.title}{c.status === "cancelled" && <em className="coachTag cancelled">Cancelled</em>}</strong>
+                    <span>{fullWhen(c.startsAt)} · {c.minutes} min</span>
+                    {c.venue && <span><Icon icon="solar:map-point-linear" />{c.venue}</span>}
+                    {c.notes && <p>{c.notes}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {t?.recent?.length > 0 && (
+            <details className="playerRegister"><summary>Past classes</summary>
+              <ul>{t.recent.map((c) => <li key={c._id}><span>{c.title} · {shortDate(c.startsAt)}</span><em className={`coachTag ${c.attended ? "ok" : "miss"}`}>{c.attended ? "Came" : "Missed"}</em></li>)}</ul>
+            </details>
+          )}
+        </section>
+
+        <section className="coachPanel">
+          <header><h2>Your progress</h2>{assessments[0] && <span className="coachMuted">Latest {shortDate(assessments[0].date)}</span>}</header>
+          {training.isLoading ? <PlayerLoading text="Loading progress…" /> : !assessments.length ? (
+            <p className="coachMuted">After a few sessions your coach scores your strokes, movement and match play from 1 to 5. Your reports show here.</p>
+          ) : (
+            <>
+              <SkillBars skills={t.skills} latest={assessments[0]} previous={assessments[1]} />
+              <ReportNotes a={assessments[0]} />
+              {t.historyLocked ? (
+                <div className="progressLocked">
+                  <Icon icon="solar:lock-keyhole-minimalistic-linear" />
+                  <div><strong>See all {t.totalAssessments} reports and your trend</strong><span>Your full progress history is a Premium perk.</span></div>
+                  <Link to="/u/billings">Go Premium</Link>
+                </div>
+              ) : assessments.length > 1 && (
+                <>
+                  <ProgressTrend assessments={assessments} />
+                  <details className="playerRegister"><summary>Earlier reports ({assessments.length - 1})</summary>
+                    <ol className="assessHistory">{assessments.slice(1).map((a) => <li key={a._id}><header><strong>{shortDate(a.date)}</strong><span>{a.coach?.coachName?.trim()}</span></header><p className="assessScores">{t.skills.filter((s) => a.scores?.[s.key]).map((s) => `${s.label} ${a.scores[s.key]}`).join(" · ")}</p><ReportNotes a={a} /></li>)}</ol>
+                  </details>
+                </>
+              )}
+            </>
+          )}
+        </section>
+      </div>
+
+      <section className="coachReviews">
+        <header><div><small>PLAYER FEEDBACK</small><h2>Reviews</h2></div><strong>{comments.length} review{comments.length === 1 ? "" : "s"}</strong></header>
+        {!comments.length ? <PlayerEmpty icon="solar:chat-round-linear" title="No reviews yet." text="After a few sessions, share what is working for your game." /> : (
+          <div>{comments.slice().reverse().map((item, index) => (
+            <article key={item._id || index}>
+              <span>{(item.userID?.fullName || "P").charAt(0)}</span>
+              <div><header><strong>{(item.userID?.fullName || "ATP player").split(" ")[0]}</strong><small>{item.rating}/5 <Icon icon="solar:star-bold" /></small></header><p>{item.comment}</p></div>
+            </article>
+          ))}</div>
+        )}
+      </section>
+    </main>
+  );
+}

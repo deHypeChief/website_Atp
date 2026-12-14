@@ -1,6 +1,7 @@
 import Elysia from "elysia";
 import { isUser_Authenticated } from "../../../middleware/isUserAuth";
 import CoachAssignment from "../model";
+import { PLAYER_VIEW_FIELDS } from "../../coach/fields";
 
 const getUserCoach = new Elysia()
     .use(isUser_Authenticated)
@@ -8,11 +9,12 @@ const getUserCoach = new Elysia()
         try {
             const coachInfo = await CoachAssignment.findOne({
                 playerId: user._id
-            }).populate({
+            }).sort({ updatedAt: -1 }).populate({
                 path: "coachId",
+                select: PLAYER_VIEW_FIELDS,
                 populate: {
                     path: "comment.userID",
-                    select: "fullName email"
+                    select: "fullName"
                 }
             })
 

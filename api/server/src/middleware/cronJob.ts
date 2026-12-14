@@ -2,6 +2,7 @@ import { cron, Patterns } from "@elysiajs/cron";
 import Elysia from "elysia";
 import { atpEmail, sendAtpMail } from "./sendMail";
 import { runSubscriptionExpiry } from "../routes/jobs/expiry";
+import { sendClassReminders } from "../routes/coachPortal/reminders";
 
 // Every hour: remind players a week, 3 days and a day before a plan ends; end plans whose
 // time is up, and tell the players.
@@ -18,6 +19,23 @@ export const membershipJob = new Elysia({ name: "cron_Membership" })
                     if (r.membershipsEnded || r.trainingEnded || r.renewed || r.failed) console.log("Plan expiry:", JSON.stringify(r));
                 } catch (err) {
                     console.error("Plan expiry check failed:", err);
+                }
+            },
+        })
+    );
+
+// Every hour: remind players of a class in the next 24 hours, once per class.
+export const classReminderJob = new Elysia({ name: "cron_ClassReminders" })
+    .use(
+        cron({
+            name: "classReminders",
+            pattern: Patterns.EVERY_HOUR,
+            async run() {
+                try {
+                    const n = await sendClassReminders();
+                    if (n) console.log(`Class reminders sent for ${n} class(es)`);
+                } catch (err) {
+                    console.error("Class reminders failed:", err);
                 }
             },
         })

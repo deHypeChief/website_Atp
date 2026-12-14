@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import mongoose, { Document, Schema } from "mongoose";
 
 // Interface for the coach document
@@ -16,6 +17,15 @@ interface ICoach extends Document {
     /** Hidden coaches stay in the admin and keep their players, but the website doesn't list or offer them. */
     active: boolean;
     order: number;
+    /** Coach portal login. The password is set by the coach from an invite code; never sent out. */
+    password?: string;
+    portalAccess: boolean;
+    tokenVersion: number;
+    lastLoginAt?: Date | null;
+    passwordSetAt?: Date | null;
+    loginFails: number;
+    lockedUntil?: Date | null;
+    comparePassword(candidate: string): Promise<boolean>;
     coachName: string;
     email: string;
     bioInfo: string;
@@ -66,6 +76,13 @@ const coachSchema = new mongoose.Schema<ICoach>({
     availability: { type: String, default: "", trim: true },
     active: { type: Boolean, default: true },
     order: { type: Number, default: 0 },
+    password: { type: String, select: false },
+    portalAccess: { type: Boolean, default: false },
+    tokenVersion: { type: Number, default: 0 },   // raised to sign the coach out everywhere
+    lastLoginAt: { type: Date, default: null },
+    passwordSetAt: { type: Date, default: null },
+    loginFails: { type: Number, default: 0 },
+    lockedUntil: { type: Date, default: null },
     comment: [
         {
             userID: {
@@ -85,6 +102,17 @@ const coachSchema = new mongoose.Schema<ICoach>({
         },
     ],
 });
+
+coachSchema.pre("save", async function (next) {
+    if (this.isModified("password") && this.password) {
+        this.password = await bcrypt.hash(this.password, 10);
+        this.passwordSetAt = new Date();
+    }
+    next();
+});
+coachSchema.methods.comparePassword = function (candidate: string) {
+    return this.password ? bcrypt.compare(candidate, this.password) : Promise.resolve(false);
+};
 
 // Creating the model
 const Coach = mongoose.model<ICoach>("Coach", coachSchema);

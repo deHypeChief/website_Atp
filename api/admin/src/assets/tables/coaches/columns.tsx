@@ -1,11 +1,11 @@
 import { ColumnDef } from "@tanstack/react-table"
 import { useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
-import { deleteCoach } from "@/apis/endpoints"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { deleteCoach, getCoachActivity, inviteCoach, setCoachPortal } from "@/apis/endpoints"
 import { Badge } from "@/components/ui/badge"
 import { CoachEditor, type CoachRecord } from "./coachEditor"
 
-export type Coaches = CoachRecord & { _id: string; coachName: string; email: string; imageUrl: string; avgRate: number; bioInfo: string; level: string; comment: [] }
+export type Coaches = CoachRecord & { portalAccess?: boolean; passwordSetAt?: string | null; lastLoginAt?: string | null; _id: string; coachName: string; email: string; imageUrl: string; avgRate: number; bioInfo: string; level: string; comment: [] }
 
 export const columns: ColumnDef<Coaches>[] = [
 	{
@@ -56,6 +56,11 @@ export const columns: ColumnDef<Coaches>[] = [
 		cell: ({ row }) => row.original.active === false ? <Badge variant="outline">Hidden</Badge> : <Badge className="bg-[#9be229] text-[#06182e] hover:bg-[#9be229]">Shown</Badge>,
 	},
 	{
+		id: "portal",
+		header: "Coach portal",
+		cell: ({ row }) => <PortalCell coach={row.original} />,
+	},
+	{
 		id: "action",
 		header: "Action",
 		cell: ({ row }) => <CoachActions coach={row.original} />,
@@ -81,4 +86,36 @@ function CoachActions({ coach }: { coach: Coaches }) {
 			<CoachEditor coach={coach} open={open} onOpenChange={setOpen} />
 		</div>
 	)
+}
+
+const shortDate = (d?: string | null) => d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : ""
+
+/** Login status for the coach portal, with invite / re-send / switch off. */
+function PortalCell({ coach }: { coach: Coaches }) {
+	const qc = useQueryClient()
+	const { data: activity } = useQuery({ queryKey: ["coachActivity"], queryFn: getCoachActivity, staleTime: 60_000 })
+	const [busy, setBusy] = useState(false)
+	const [note, setNote] = useState("")
+	const run = async (fn: () => Promise<{ message: string }>) => {
+		setBusy(true); setNote("")
+		try { setNote((await fn()).message); qc.invalidateQueries({ queryKey: ["coaches"] }) }
+		catch (e: any) { setNote(e?.response?.data?.message || "That didn't work. Try again.") }
+		finally { setBusy(false) }
+	}
+	const a = activity?.[coach._id]
+	const status = !coach.portalAccess ? (coach.passwordSetAt ? "Switched off" : "Not invited") : coach.passwordSetAt ? "Active" : "Invite sent"
+	return <div className="grid max-w-[220px] gap-1 text-xs">
+		<div className="flex flex-wrap items-center gap-1">
+			<Badge variant={status === "Active" ? "default" : "outline"} className={status === "Active" ? "bg-[#9be229] text-[#06182e] hover:bg-[#9be229]" : ""}>{status}</Badge>
+			{coach.lastLoginAt && <span className="text-muted-foreground">seen {shortDate(coach.lastLoginAt)}</span>}
+		</div>
+		{a && <span className="text-muted-foreground">30 days: {a.classes} classes · {a.assessments} progress reports</span>}
+		<div className="flex flex-wrap gap-2">
+			{(!coach.passwordSetAt || !coach.portalAccess) && <button type="button" disabled={busy} className="underline underline-offset-2" onClick={() => run(() => coach.passwordSetAt ? setCoachPortal(coach._id, true) : inviteCoach(coach._id))}>
+				{coach.passwordSetAt ? "Turn access on" : status === "Invite sent" ? "Re-send invite" : "Invite to portal"}
+			</button>}
+			{coach.portalAccess && <button type="button" disabled={busy} className="text-red-600 underline underline-offset-2" onClick={() => { if (window.confirm(`Sign ${coach.coachName?.trim()} out and stop them signing in to the coach portal?`)) run(() => setCoachPortal(coach._id, false)) }}>Switch off</button>}
+		</div>
+		{note && <span role="status" className="text-muted-foreground">{note}</span>}
+	</div>
 }

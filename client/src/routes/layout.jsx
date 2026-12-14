@@ -33,6 +33,15 @@ import PlayerLeaderboard from "./user/leaderboardPage";
 import GalleryPage from "./gallery";
 import FriendlyMatches from "./user/matchesPage";
 import DrawPage from "./draw";
+import CoachLayout from "./coach/layout";
+import { CoachLogin, CoachSetup } from "./coach/login";
+import CoachOverview from "./coach/overview";
+import { CoachPlayer, CoachPlayers } from "./coach/players";
+import CoachSchedule from "./coach/schedule";
+import CoachMessages from "./coach/messages";
+import CoachReviews from "./coach/reviews";
+import CoachFreeSessions from "./coach/freeSessions";
+import CoachProfile from "./coach/profile";
 import LiveScoreTicker from "../components/system/live-score-ticker";
 import { ScrollToTop } from "../libs/hooks/use-scrollTop";
 import "../libs/styles/routes-v2.css";
@@ -95,6 +104,19 @@ export default function App() {
                         <Route path="/u/billings/history" element={<BillingHistory />} />
                         <Route path="/u/ticket/:tournamentID" element={<YourTicket />} />
                         <Route path="/u/bills/:type/:subType/:duration/:autoRenew" element={<Billing />} />
+                    </Route>
+                    {/* Coach portal: coaches sign in separately from players. */}
+                    <Route path="/coach/login" element={<CoachLogin />} />
+                    <Route path="/coach/setup" element={<CoachSetup />} />
+                    <Route path="/coach" element={<CoachLayout />}>
+                        <Route index element={<CoachOverview />} />
+                        <Route path="/coach/players" element={<CoachPlayers />} />
+                        <Route path="/coach/players/:id" element={<CoachPlayer />} />
+                        <Route path="/coach/schedule" element={<CoachSchedule />} />
+                        <Route path="/coach/messages" element={<CoachMessages />} />
+                        <Route path="/coach/free-sessions" element={<CoachFreeSessions />} />
+                        <Route path="/coach/reviews" element={<CoachReviews />} />
+                        <Route path="/coach/profile" element={<CoachProfile />} />
                     </Route>
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
