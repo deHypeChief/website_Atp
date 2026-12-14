@@ -1,3 +1,4 @@
+import { tournamentLink } from '@/features/tournaments/stage'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, CheckCircle2, CalendarClock, Gift, Link2, Mail, Package, UserCog, WalletCards } from 'lucide-react'
@@ -69,7 +70,7 @@ function Today() {
                                             <p className="text-sm text-muted-foreground">{longDate(t.date)} · {d > 0 ? `in ${plural(d, 'day')}` : d === 0 ? 'today' : 'underway'}</p>
                                             <p className="mt-3 text-2xl font-semibold tabular-nums">{t.registered}<span className="ml-1 text-sm font-normal text-muted-foreground">registered</span></p>
                                             {t.membersOnlyUntil && <p className="mt-1 text-xs text-muted-foreground">Premium members only until {longDate(t.membersOnlyUntil)}</p>}
-                                            <Link to="/tournaments/registrations" className="mt-3 inline-flex items-center gap-1 text-sm font-medium hover:underline">Registrations<ArrowRight className="h-4 w-4" /></Link>
+                                            <Link {...tournamentLink(t._id)} className="mt-3 inline-flex items-center gap-1 text-sm font-medium hover:underline">Open tournament<ArrowRight className="h-4 w-4" /></Link>
                                         </li>
                                     )
                                 })}

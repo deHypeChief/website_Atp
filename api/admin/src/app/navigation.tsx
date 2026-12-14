@@ -1,16 +1,22 @@
 import {
     BarChart3, BrainCircuit, Crown, Gift, Images, Link2, ListOrdered, MessagesSquare, Newspaper, Package,
-    PanelsTopLeft, Radio, Settings, ShoppingBag, Sun, Trophy, UserCog, Users, WalletCards,
+    PanelsTopLeft, Settings, Swords, ShoppingBag, Sun, Trophy, UserCog, Users, WalletCards,
 } from "lucide-react"
 import type { ComponentType } from "react"
 
 /**
  * The admin's sections and pages, in menu order. This is the single list the sidebar is
  * built from: to add a page, create its route file and add it here.
- *   exact: highlight only on this address (for a section's first page, so its sub-pages
- *          don't light it up too)
+ *   exact:       highlight only on this address (for a section's first page, so its
+ *                sibling pages don't light it up too)
+ *   exactExcept: highlight on this address and anything under it except the pages listed
  */
-export type NavItem = { label: string, to: string, icon: ComponentType<{ className?: string }>, exact?: boolean }
+export type NavItem = {
+    label: string, to: string, icon: ComponentType<{ className?: string }>
+    exact?: boolean
+    /** Highlight on this address and its sub-pages (e.g. one tournament), except these sibling pages. */
+    exactExcept?: string[]
+}
 export type NavSection = { label: string, items: NavItem[] }
 
 export const NAV: NavSection[] = [
@@ -36,9 +42,9 @@ export const NAV: NavSection[] = [
     },
     {
         label: "Tournaments", items: [
-            { label: "Tournaments", to: "/tournaments", icon: Trophy, exact: true },
-            { label: "Registrations & live scores", to: "/tournaments/registrations", icon: Radio },
-            { label: "Draws & results", to: "/tournaments/results", icon: ListOrdered },
+            { label: "Tournaments", to: "/tournaments", icon: Trophy, exactExcept: ["/tournaments/friendlies", "/tournaments/rankings", "/tournaments/champions"] },
+            { label: "Friendlies", to: "/tournaments/friendlies", icon: Swords },
+            { label: "Rankings", to: "/tournaments/rankings", icon: ListOrdered },
             { label: "Champions", to: "/tournaments/champions", icon: Crown },
         ],
     },
@@ -80,8 +86,10 @@ export const MOVED: Record<string, string> = {
     "/linkedPlayers": "/players/coach-assignments",
     "/coaches": "/coaching/coaches",
     "/trainingPackages": "/coaching/packages",
-    "/matches": "/tournaments/registrations",
-    "/customMatches": "/tournaments/results",
+    "/matches": "/tournaments",
+    "/customMatches": "/tournaments",
+    "/tournaments/registrations": "/tournaments",
+    "/tournaments/results": "/tournaments",
     "/champions": "/tournaments/champions",
     "/leaderboard": "/tournaments/champions",
     "/perks": "/money/perks",

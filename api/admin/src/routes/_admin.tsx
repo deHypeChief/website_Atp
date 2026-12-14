@@ -26,6 +26,8 @@ function AdminFrame() {
     // A new page starts at the top, and the phone menu closes.
     useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); setMenuOpen(false) }, [pathname])
     const me = admin()
+    // An item with exactExcept lights up on its sub-pages, but not on the sibling pages it lists.
+    const isExcluded = (item: { exactExcept?: string[] }) => !!item.exactExcept?.some(p => pathname === p || pathname.startsWith(p + '/'))
     const logout = async () => { await adminLogout(); window.location.assign("/") }
 
     return (
@@ -47,7 +49,7 @@ function AdminFrame() {
                                 <Link
                                     key={item.to}
                                     to={item.to}
-                                    activeOptions={{ exact: !!item.exact }}
+                                    activeOptions={{ exact: !!item.exact || isExcluded(item) }}
                                     className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
                                     activeProps={{ className: "!bg-muted !text-foreground font-medium", "aria-current": "page" } as any}
                                 >

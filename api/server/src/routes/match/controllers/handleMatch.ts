@@ -64,36 +64,33 @@ const handleTour = new Elysia({
             };
         }
     })
-    .get("/tourCheck/:token", async ({ set, params: { token } }) => {
+    // Check a player in with their ticket code. With ?tournament=<id>, a ticket for a
+    // different tournament is refused. Says whose ticket it is and if they're already in.
+    .get("/tourCheck/:token", async ({ set, params: { token }, query }) => {
         try {
-            const matchTokenFound = await Match.findOne({ token });
-
-            if (!matchTokenFound) {
+            const ticket: any = await Match.findOne({ token }).populate("user", "fullName username").populate("tournament", "name");
+            if (!ticket) {
                 set.status = 400;
-                return {
-                    message: "Token provided does not exist"
-                };
+                return { message: "No ticket has that code. Check the last 6 characters and try again." };
             }
-
-            const match = await Match.findByIdAndUpdate(
-                matchTokenFound._id,
-                {
-                    tourCheck: true,
-                },
-                { new: true }
-            );
-
+            const player = ticket.user?.fullName || ticket.user?.username || "The player";
+            const wanted = (query as any)?.tournament;
+            if (wanted && String(ticket.tournament?._id || ticket.tournament) !== String(wanted)) {
+                set.status = 400;
+                return { message: `That ticket is ${player}'s for ${ticket.tournament?.name || "another tournament"}, not this one.` };
+            }
+            const already = !!ticket.tourCheck;
+            if (!already) await Match.updateOne({ _id: ticket._id }, { $set: { tourCheck: true } });
             set.status = 200;
             return {
-                message: "Match ticket is valid",
-                match
+                message: already ? `${player} is already checked in.` : `${player} is checked in.`,
+                player, alreadyCheckedIn: already,
+                match: { _id: ticket._id, tourCheck: true },
             };
         } catch (err) {
             console.error(err);
             set.status = 500;
-            return {
-                message: "Error updating match status"
-            };
+            return { message: "Couldn't check the ticket. Try again." };
         }
     })
     .get("/leaderboard", async ({ set }) => {

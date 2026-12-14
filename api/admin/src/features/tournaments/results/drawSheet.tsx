@@ -12,11 +12,13 @@ const firstRound = (size: number) => size === 8 ? "Quarter-finals" : size === 16
 
 // The organisers' draw: line 1 plays line 2, 3 plays 4 ... An empty line is a bye.
 // Players see nothing until it's released; then each can reveal who they're drawn against.
-export function DrawSheet() {
+// Inside a tournament's workspace `tournamentId` is given and the tournament picker is hidden.
+export function DrawSheet({ tournamentId }: { tournamentId?: string } = {}) {
   const qc = useQueryClient()
-  const tours = useQuery({ queryKey: ["matchTournaments"], queryFn: getMatchTournaments })
-  const [tid, setTid] = useState("")
-  useEffect(() => { if (!tid && tours.data?.tournaments.length) setTid(tours.data.tournaments[0].id) }, [tours.data, tid])
+  const tours = useQuery({ queryKey: ["matchTournaments"], queryFn: getMatchTournaments, enabled: !tournamentId })
+  const [picked, setTid] = useState("")
+  const tid = tournamentId || picked
+  useEffect(() => { if (!tournamentId && !picked && tours.data?.tournaments.length) setTid(tours.data.tournaments[0].id) }, [tours.data, picked, tournamentId])
   const sheet = useQuery({ queryKey: ["drawAdmin", tid], queryFn: () => getDrawAdmin(tid), enabled: !!tid })
   const [size, setSize] = useState(16)
   const [slots, setSlots] = useState<Array<string | null>>(Array(16).fill(null))
@@ -92,17 +94,17 @@ export function DrawSheet() {
   const changedLine = (i: number) => !!sheet.data?.draw && (saved[i] || null) !== (slots[i] || null)
   const resize = (n: number) => { setSize(n); setSlots(prev => [...prev.slice(0, n), ...Array(Math.max(0, n - prev.length)).fill(null)]); setDirty(true) }
 
-  if (!tours.data?.tournaments.length) return null
+  if (!tournamentId && !tours.data?.tournaments.length) return null
   return (
-    <section className="mb-6 rounded-xl border bg-card p-4 sm:p-5">
+    <section className="rounded-lg border bg-card p-5">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
           <h2 className="text-base font-bold">Tournament draw</h2>
           <p className="text-xs text-muted-foreground">Place each paid player on a line. Line 1 plays line 2, 3 plays 4, and so on; an empty line is a bye. Pick a player who is already on another line to swap the two.</p>
         </div>
-        <select aria-label="Tournament" className="rounded-md border bg-background px-2 py-1.5 text-sm" value={tid} onChange={e => setTid(e.target.value)}>
-          {tours.data.tournaments.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
+        {!tournamentId && <select aria-label="Tournament" className="rounded-md border bg-background px-2 py-1.5 text-sm" value={tid} onChange={e => setTid(e.target.value)}>
+          {tours.data?.tournaments.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>}
         <select aria-label="Draw size" className="rounded-md border bg-background px-2 py-1.5 text-sm" value={size} onChange={e => resize(Number(e.target.value))} disabled={released}>
           {[8, 16, 32].map(n => <option key={n} value={n}>{n}-player draw</option>)}
         </select>
@@ -199,7 +201,7 @@ export function DrawSheet() {
         {released && <p className="mt-2 text-xs text-muted-foreground">Changes you save show straight away, and players whose first-round match changes are notified and can reveal their new opponent. Matches that already have a result are never changed. Changed lines are outlined until you save. {sheet.data?.draw?.revealed || 0} player(s) have revealed their opponent.</p>}
         {msg && <p className={`mt-2 text-xs ${msg.ok ? "text-[#4d7a00] dark:text-[#a6e22e]" : "text-red-600 dark:text-red-400"}`}>{msg.text}</p>}
         {sheet.data?.draw && <PasteResults tournamentId={tid} />}
-        {sheet.data?.draw?.released && <CloseTournament tournamentId={tid} data={sheet.data} />}
+        {sheet.data?.draw?.released && !tournamentId && <CloseTournament tournamentId={tid} data={sheet.data} />}
       </>}
     </section>
   )

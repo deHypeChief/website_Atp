@@ -19,7 +19,7 @@ const createTour = new Elysia()
         if(nameCheck){
             set.status = 400
             return { 
-                message: 'The tour name is already in use' 
+                message: 'A tournament with that name already exists. Choose another name.' 
             };
         }
 
