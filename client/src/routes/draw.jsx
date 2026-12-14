@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
@@ -11,6 +11,8 @@ import "../libs/styles/draw.css";
 
 // Every match card is the same height, so each round can sit centred between the two it comes from.
 const CARD = 96;
+// Short round names for the phone tabs, so four fit across the screen.
+const shortRound = (name = "") => /32|round 1\b/i.test(name) ? "Last 32" : /16/.test(name) ? "Last 16" : /quarter/i.test(name) ? "Quarters" : /semi/i.test(name) ? "Semis" : /final/i.test(name) ? "Final" : name;
 const GAP = 14;
 
 function Side({ side, winner, highlight, walkover, champ }) {
@@ -41,6 +43,18 @@ export default function DrawPage() {
   const data = q.data;
   const bracket = useMemo(() => (data ? buildBracket(data) : null), [data]);
   const highlight = find.trim().toLowerCase();
+  // Phones show one round at a time. Start on the first round still being played, or the final once it's all done.
+  const [roundTab, setRoundTab] = useState(null);
+  const openRound = bracket ? Math.max(0, bracket.rounds.findIndex((r) => r.games.some((g) => g.status !== "completed" && !g.a.bye && !g.b.bye))) : 0;
+  const allDone = bracket ? bracket.rounds.every((r) => r.games.every((g) => g.status === "completed" || g.a.bye || g.b.bye)) : false;
+  const activeRound = roundTab ?? (allDone ? (bracket?.rounds.length || 1) - 1 : openRound);
+  // Searching for a player jumps the phone view to the latest round they appear in.
+  useEffect(() => {
+    if (!bracket || !highlight) return;
+    for (let r = bracket.rounds.length - 1; r >= 0; r--) {
+      if (bracket.rounds[r].games.some((g) => [g.a, g.b].some((side) => side.name?.toLowerCase().includes(highlight)))) { setRoundTab(r); return; }
+    }
+  }, [bracket, highlight]);
   // Players go back to their dashboard (the tournaments page they came from); people opening a shared link go to the site.
   const back = isSignedIn() ? { to: "/u/tournaments", label: "Back to dashboard" } : { to: "/", label: "ATP home" };
 
@@ -75,9 +89,14 @@ export default function DrawPage() {
             <label><Icon icon="solar:magnifer-linear" /><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a player" aria-label="Find a player" /></label>
             {bracket.champion && <p className="drawChampion"><Icon icon="solar:cup-star-bold" />Champion: <b>{bracket.champion.name}</b></p>}
           </div>
+          <div className="bkTabs" role="tablist" aria-label="Rounds">
+            {bracket.rounds.map((round, r) => (
+              <button key={round.name} type="button" role="tab" aria-selected={r === activeRound} className={r === activeRound ? "isActive" : ""} onClick={() => setRoundTab(r)}>{shortRound(round.name)}</button>
+            ))}
+          </div>
           <section className="bracket" style={{ "--rounds": bracket.rounds.length }}>
             {bracket.rounds.map((round, r) => (
-              <div className="bkRound" key={round.name}>
+              <div className={`bkRound${r === activeRound ? " isActive" : ""}`} key={round.name}>
                 <h2>{round.name}</h2>
                 <div className="bkGames" style={{ "--gap": `${2 ** r * (CARD + GAP) - CARD}px`, "--pad": `${((2 ** r - 1) * (CARD + GAP)) / 2}px` }}>
                   {round.games.map((g, i) => (
@@ -91,7 +110,7 @@ export default function DrawPage() {
               </div>
             ))}
           </section>
-          <p className="drawFoot">Line 1 plays line 2, 3 plays 4, and so on. Winners move right. This page updates as results come in.</p>
+          <p className="drawFoot">Line 1 plays line 2, 3 plays 4, and so on, and each winner moves on to the next round. This page updates as results come in.</p>
           <div className="drawFootBack"><Link to={back.to}><Icon icon="solar:arrow-left-linear" />{back.label}</Link></div>
         </>
       )}

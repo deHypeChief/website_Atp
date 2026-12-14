@@ -37,6 +37,7 @@ import LiveScoreTicker from "../components/system/live-score-ticker";
 import { ScrollToTop } from "../libs/hooks/use-scrollTop";
 import "../libs/styles/routes-v2.css";
 import "../libs/styles/pages-v3.css";
+import "../libs/styles/mobile-polish.css";
 import { openShopWithSession, shopHref } from "../libs/shop";
 
 // Hands the signed-in session to the shop when there is one, so a redirected player

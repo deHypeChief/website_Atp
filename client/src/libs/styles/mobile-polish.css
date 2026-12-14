@@ -1,0 +1,378 @@
+/* ============================================================================
+   Mobile polish: loaded last, so these rules settle the phone layout.
+   Grouped by page. Phone-first: most rules sit under max-width queries so the
+   desktop design is left as it was.
+   ========================================================================== */
+
+/* ---------- Shared ---------- */
+/* Grid and flex children may shrink below their content's width (long words,
+   inputs) instead of pushing the page sideways. */
+.recoveryV3,.recoveryV3>*{min-width:0}
+img,video,iframe{max-width:100%}
+
+/* Display headings: Anton is already condensed, so the heavy negative tracking
+   tuned for Impact made letters touch. One gentle value everywhere. */
+.championArchiveCard>header>span,.newsSectionLabel h2,.scoreMark,.clubhouseTopbar h1,.clubhouseThreadLead h1,.atpRoyaleBanner h2,.dashV2 .playerWelcome h1,.newsLead .bCardFeatured h2{letter-spacing:-.008em}
+/* Anton's capitals sit taller than Impact's: multi-line titles need a touch more line height or they touch the label above. */
+.sportCard h3,.newsLead .bCardFeatured h2,.atpRoyaleBanner h2,.clubhouseTopbar h1,.clubhouseThreadLead h1{line-height:.95}
+
+/* ---------- Store pop-up (ATP ROYALE) ---------- */
+@media(max-width:560px){
+  .royalePop{grid-template-columns:minmax(0,1fr)}
+  .royalePopCopy{min-width:0}
+  .royalePopPerks{display:none}
+  .royalePop h2{font-size:clamp(1.9rem,9vw,2.3rem)}
+  .royalePopActions{margin-top:16px}
+}
+
+/* ---------- Forgot / reset password ---------- */
+@media(max-width:900px){
+  .recoveryV3{grid-template-columns:minmax(0,1fr)}
+}
+.recoveryV3 form{grid-template-columns:minmax(0,1fr)}
+.recoveryV3 input{width:100%;min-width:0}
+
+/* ---------- Header and menu ---------- */
+@media(max-width:520px){
+  /* Same 20px edge as the page content. */
+  .navV2{padding-left:20px;padding-right:20px}
+  .navBrand{width:96px}
+}
+@media(max-width:980px){
+  /* Open menu: a solid full-screen panel instead of a see-through card over the page. */
+  .navV2.menuOpen{bottom:0;background:var(--atp-chalk);backdrop-filter:none;overflow-y:auto;overscroll-behavior:contain}
+  .navMobile{margin-top:4px;padding:12px 0 calc(24px + env(safe-area-inset-bottom))}
+  .navMobile>a{grid-template-columns:34px 1fr auto;align-items:center;padding:14px 0;font-size:clamp(1.65rem,7.4vw,2.4rem)}
+  .navMobile>a svg{font-size:1.4rem}
+  .navMobile>div{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:22px}
+  .navMobile>div a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;font-weight:800;font-size:.78rem}
+  .navMobile>div a+a{background:var(--atp-lime);color:var(--atp-navy)}
+}
+
+/* ---------- Footer ---------- */
+@media(max-width:600px){
+  .footerV2{padding:52px 20px calc(26px + env(safe-area-inset-bottom))}
+  .footerLead{gap:22px;padding-bottom:36px}
+  .footerLead>div{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .footerLead>div img{width:92px}
+  .footerLead>div p{margin-top:0;font-size:.78rem;text-align:right;white-space:nowrap}
+  .footerLead h2{font-size:clamp(2.5rem,12vw,3.1rem);line-height:.95}
+  .footerLinks{gap:28px 18px;padding:34px 0 30px}
+  .footerLinks>div{gap:11px}
+  .footerLinks h3{margin-bottom:2px}
+  .footerLinks a{font-size:.86rem}
+  .footerBottom{gap:8px 16px;padding-top:20px;font-size:.7rem}
+  .footerBottom>div{width:100%;gap:16px}
+  .footerBottom a{font-size:.7rem}
+}
+
+/* ---------- Shared sections ---------- */
+@media(max-width:600px){
+  .pagePad{padding:56px 20px}
+  .atpSectionHead{gap:14px;margin-bottom:26px}
+  .atpSectionHead>div>span{margin-bottom:10px;font-size:.62rem}
+  .atpSectionHead h2{font-size:clamp(2.2rem,10.4vw,2.7rem);line-height:.95;letter-spacing:-.01em}
+  .atpSectionSide p{font-size:.92rem;line-height:1.6}
+  .atpSectionSide .atpButton{margin-top:16px}
+  /* Page heroes: shorter on phones, the headline sized to fit two or three lines. */
+  .atpPageHero{min-height:min(580px,86svh);padding:104px 20px 34px}
+  .atpPageHero.compact{min-height:min(500px,78svh)}
+  .atpPageHeroCopy h1{font-size:clamp(3rem,15vw,4.1rem);line-height:.9;letter-spacing:-.01em;margin:14px 0 16px}
+  .atpPageHeroBottom{gap:22px}
+  .atpPageHeroBottom>span{font-size:.95rem;line-height:1.55}
+  /* Hero buttons: one width, stacked. */
+  .atpPageHeroBottom>div{flex-direction:column;align-self:stretch;gap:10px}
+  .atpPageHeroBottom>div .atpButton{width:100%}
+  .heroBall{top:18%}
+  /* Display headings everywhere: Anton needs a little less negative tracking than Impact did. */
+  .sportCard h3{letter-spacing:0}
+  /* Stats strip: the number above its label, four even cells. */
+  .scoreTape>div{grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;row-gap:2px;min-height:0;padding:16px 18px}
+  .scoreTape svg{grid-row:1/span 2;align-self:center}
+  .scoreTape strong{font-size:1.15rem;line-height:1.1}
+  .scoreTape span{font-size:.56rem;line-height:1.3}
+  .scoreTape>div:nth-child(n+3){border-top:1px solid rgba(255,255,255,.14)}
+  .scoreTape>div:nth-child(2n){border-right:0}
+}
+
+/* ---------- Home ---------- */
+@media(max-width:600px){
+  .homeV2{--home-section-y:60px}
+  .homeV2 .atpShell{padding-left:20px;padding-right:20px}
+  /* Programme cards: shorter, and the small label readable over any photo. */
+  .homeV2 .programGrid{gap:12px}
+  .homeV2 .programGrid .sportCard,.homeV2 .programGrid>div:nth-child(2) .sportCard{min-height:290px}
+  .sportCardShade{background:linear-gradient(180deg,rgba(3,15,28,0) 20%,rgba(3,15,28,.55) 52%,rgba(3,15,28,.94) 100%)}
+  .sportCard>div{padding:22px 20px}
+  .sportCard h3{font-size:2rem;margin:8px 0}
+  .sportCard p{font-size:.86rem;line-height:1.5;padding-right:34px}
+  .sportCard svg{right:18px;bottom:20px;font-size:1.5rem}
+  /* Feature: a photo that frames the section instead of filling the screen. */
+  .homeV2 .homeFeature .featureImage{min-height:0;aspect-ratio:4/3.4}
+  .homeV2 .featureCopy{padding:44px 20px 52px}
+  .homeV2 .featureCopy h2{font-size:clamp(2.2rem,10.4vw,2.7rem);line-height:.95}
+  .homeV2 .featureMetrics{gap:44px;margin-top:30px;padding-top:20px}
+  /* Membership */
+  .homeV2 .homeMembership{padding:60px 0}
+  .homeV2 .memberTier{padding:24px 20px;gap:16px}
+  .homeV2 .memberTier .memberPrice{padding-bottom:16px}
+  .homeV2 .memberTier .memberPrice strong{font-size:2.6rem}
+  .homeV2 .memberTier .memberPerks{gap:10px}
+  .homeV2 .memberTier .memberPerks li{font-size:.84rem}
+  /* One rule under the price is enough. */
+  .homeV2 .memberTier .memberPrice+.memberPerks{border-top:0;padding-top:0}
+  .homeV2 .memberTier>.atpButton{min-height:52px;padding:0 18px;gap:10px;font-size:.68rem;letter-spacing:.035em;line-height:1.2;text-align:center;white-space:nowrap}
+  /* Gallery teaser */
+  .homeV2 .homeYouth{gap:28px}
+  .homeV2 .youthImage>img,.homeV2 .youthImage .atpSlideShow,.homeV2 .youthImage .atpSlideShow img{min-height:0;height:auto;aspect-ratio:4/4.6;width:100%;object-fit:cover}
+  .homeV2 .youthImage>div{padding:14px 18px;max-width:calc(100% - 40px)}
+  .homeV2 .youthImage strong{font-size:2rem;line-height:.9}
+  .homeV2 .youthImage span{font-size:.58rem;margin-top:5px}
+  /* Stories: the newest as a card, the next two as compact rows. */
+  .homeV2 .homeStories>div:last-child{gap:22px}
+  .homeV2 .homeStories .storyCard>div{height:auto;aspect-ratio:16/9}
+  .homeV2 .homeStories .storyCard h3{font-size:1.6rem;line-height:1.02}
+  .homeV2 .homeStories>div:last-child>div:nth-child(n+2) .storyCard{display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:14px;align-items:start;padding-top:22px;border-top:1px solid var(--atp-line)}
+  .homeV2 .homeStories>div:last-child>div:nth-child(n+2) .storyCard>div{grid-row:1/span 3;aspect-ratio:1;width:104px}
+  .homeV2 .homeStories>div:last-child>div:nth-child(n+2) .storyCard small{margin:0 0 6px}
+  .homeV2 .homeStories>div:last-child>div:nth-child(n+2) .storyCard h3{font-size:1.15rem;line-height:1.08;-webkit-line-clamp:3;line-clamp:3}
+  .homeV2 .homeStories>div:last-child>div:nth-child(n+2) .storyCard p{display:none}
+  /* Newsletter */
+  .homeNewsletter{padding:56px 20px;gap:22px}
+  .homeNewsletter h2{font-size:clamp(2.3rem,11vw,2.8rem);line-height:.92;margin-top:12px}
+  .homeNewsletter label{font-size:.9rem;line-height:1.5;margin-bottom:12px}
+  .homeNewsletter input{min-width:0;padding:16px 0;font-size:16px}
+}
+/* The subscribe arrow, visible and centred at every size. */
+.homeNewsletter button{display:grid;place-items:center;color:var(--atp-navy);cursor:pointer}
+.homeNewsletter button svg{width:1.35rem;height:1.35rem}
+
+/* Header logo: the white mark while the header is see-through over a dark hero, the colour mark once it's solid. */
+.navBrand .navLogoLight{display:none}
+.navV2:not(.solid):not(.menuOpen) .navBrand .navLogoColor{display:none}
+.navV2:not(.solid):not(.menuOpen) .navBrand .navLogoLight{display:block}
+
+/* ---------- Tournaments ---------- */
+@media(max-width:600px){
+  /* Championship archive: a swipe row with the next card peeking, not six tall cards. */
+  .championArchive{display:flex;gap:12px;margin:0 -20px;padding:0 20px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:20px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .championArchive::-webkit-scrollbar{display:none}
+  .championArchive>*{flex:0 0 84%;scroll-snap-align:start}
+  .championArchive>*>.championArchiveCard,.championArchive .championArchiveCard{height:100%}
+  .championArchiveCard>header{min-height:0;padding:16px 18px;gap:14px}
+  .championArchiveCard>header>span{font-size:2.6rem}
+  .championArchiveCard h3{font-size:1.45rem}
+  .championPair{height:250px}
+  .championPair figcaption{padding:10px 10px}
+  .championPair figcaption b{font-size:.56rem}
+  .championPair figcaption span{font-size:.5rem}
+  .championArchiveCard>footer{padding:13px 18px}
+  /* Event and past-draw rows keep their date and venue on phones. */
+  .eventList article{grid-template-columns:24px minmax(0,1fr);gap:6px 12px;padding:20px 0}
+  .eventList article>span{padding-top:3px}
+  .eventList article>p{display:flex;grid-column:2;font-size:.74rem;line-height:1.35}
+  .eventList h2{font-size:1.7rem}
+  .eventList .atpButton{margin-top:10px}
+  .eventCalendar .pageState{padding:26px 20px;text-align:center}
+  /* How to enter: four short steps in a 2 × 2 grid. */
+  .registrationSteps>div:last-child{grid-template-columns:1fr 1fr}
+  .registrationSteps article{min-height:0;justify-content:flex-start;padding:18px 14px 20px;gap:14px;border-bottom:1px solid var(--atp-line)}
+  .registrationSteps article:nth-child(2n){border-right:0}
+  .registrationSteps h3{font-size:1.35rem;line-height:1}
+}
+
+/* ---------- About ---------- */
+@media(max-width:600px){
+  .manifestoBand{padding:56px 20px}
+  .manifestoBand h2{font-size:clamp(2.1rem,9.6vw,2.6rem);line-height:.98;letter-spacing:-.005em;margin-top:14px}
+  .storySplit{gap:30px;padding-bottom:40px}
+  .storyMedia{min-height:0;aspect-ratio:4/4.3}
+  .storyMedia>span{padding:14px 18px}
+  .storyMedia strong{font-size:1.9rem;line-height:1}
+  .storyMedia small{font-size:.62rem;margin-top:4px}
+  .storyCopy .atpSectionHead{margin-bottom:6px}
+  .storyCopy p{font-size:.95rem;line-height:1.7;margin-top:14px}
+  .principleGrid{gap:12px}
+  .principleGrid>.atpReveal{padding:24px 22px 26px}
+  .principleGrid svg{font-size:1.7rem}
+  .principleGrid small{margin:16px 0 8px}
+  .principleGrid h2{font-size:2.05rem}
+  .principleGrid p{margin-top:10px;font-size:.92rem;line-height:1.6}
+  /* Closing call to action */
+  .pageCta{padding:56px 20px;gap:22px}
+  .pageCta h2{font-size:clamp(2.3rem,11vw,2.8rem);line-height:.95;margin-top:12px}
+  .pageCta .atpButton{width:100%}
+}
+
+/* ---------- News ---------- */
+/* "Reported" and the card title links sit inside display headings; without this they fall
+   back to the body font (wider, and unlike every other card title on the site). */
+.newsMasthead h1 span,.bCard h2 a{font:inherit;letter-spacing:inherit}
+@media(max-width:600px){
+  .newsMasthead{min-height:0;padding:104px 20px 44px;gap:20px;grid-template-columns:minmax(0,1fr)}
+  .newsMasthead h1{font-size:clamp(3.2rem,17vw,4.6rem);line-height:.88;margin:16px 0 20px}
+  .newsMastCopy>p:last-child{font-size:.95rem;line-height:1.6}
+  .newsDesk{padding:40px 20px 64px}
+  .newsLead{margin-bottom:52px}
+  .newsSectionLabel h2{font-size:clamp(2.2rem,10.4vw,2.7rem)}
+  .newsLatest>.newsSectionLabel{padding-bottom:16px;margin-bottom:24px}
+  /* Cover story: a clean three-line title, no clipped words. */
+  .newsLead .bCardFeatured h2{font-size:clamp(1.9rem,9vw,2.4rem);line-height:.98;text-wrap:balance}
+  .newsLead .bCardFeatured h2{display:block;overflow:visible;-webkit-line-clamp:unset;line-clamp:none}
+  .bCard h2{font-size:1.75rem;line-height:.98}
+  .newsLead .bCardFeatured .bCardImage{aspect-ratio:16/10}
+  /* Article */
+  .articlePage{padding:100px 20px 56px!important}
+  .articleBack{margin-bottom:26px;font-size:.88rem}
+  .articlePage header>p{font-size:.68rem}
+  .articlePage>header h1{font-size:clamp(2.3rem,11vw,2.9rem)!important;line-height:.96!important;margin:12px 0 14px}
+  .articleHero{margin:24px auto;aspect-ratio:16/10;height:auto}
+  .articleLead{font-size:1.06rem;line-height:1.6;margin-bottom:22px}
+  .articleBody p{font-size:1rem;line-height:1.75;margin-bottom:18px}
+}
+
+/* ---------- Leaderboard ---------- */
+.ledRecord{display:none}
+@media(max-width:600px){
+  /* Podium: rank, name, points. Names get the room the initials tile took. */
+  .ledPodium>header{padding:14px 16px}
+  .ledPodium li{grid-template-columns:30px minmax(0,1fr) auto;column-gap:12px;padding:16px 16px 16px 20px}
+  .ledPodiumFace{display:none}
+  .ledPodiumWho strong,.ledPodium li.gold .ledPodiumWho strong{font-size:1.3rem;line-height:1;white-space:normal}
+  .ledPodiumWho small{font-size:.55rem}
+  .ledPodium li.gold .ledPodiumPts b,.ledPodiumPts b{font-size:1.8rem}
+  /* Standings: three columns that fit the screen, no sideways scrolling. */
+  .ledTableWrap{overflow:visible}
+  .ledTable{min-width:0;table-layout:fixed}
+  .ledTable th:nth-child(n+4),.ledTable td:nth-child(n+4){display:none}
+  .ledTable thead th:first-child{width:46px}
+  .ledTable thead th:nth-child(3){width:66px}
+  .ledTable td,.ledTable tbody th{padding:11px 10px}
+  .ledTable thead th{padding:12px 10px}
+  .ledPosition{gap:4px;font-size:.78rem}
+  .ledRowMedal{font-size:.95rem}
+  .ledPlayer{gap:10px;min-width:0}
+  .ledAvatar{width:34px;height:34px}
+  .ledPlayerText strong{font-size:.82rem;line-height:1.25;display:block;overflow-wrap:anywhere}
+  .ledPlayerText>small:not(.ledRecord){display:none}
+  .ledRecord{display:block;margin-top:3px;color:var(--atp-muted);font-size:.66rem;font-weight:600}
+  .ledPoints{font-size:.95rem}
+}
+
+/* ---------- Draw ---------- */
+.bkTabs{display:none}
+@media(max-width:700px){
+  .drawHero{padding:96px 20px 28px;gap:18px}
+  .drawHero h1{font-size:clamp(2.3rem,11vw,3rem);line-height:.95;margin:8px 0}
+  .drawBack{margin-bottom:16px}
+  .drawTools{padding:18px 20px 0;gap:10px}
+  .drawTools label{min-width:0;width:100%}
+  /* One round at a time, chosen from tabs, instead of a bracket that scrolls sideways. */
+  .bkTabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:16px 20px 0;padding:4px;background:#fff;border:1px solid var(--atp-line);border-radius:999px}
+  .bkTabs button{min-height:40px;padding:0 6px;border:0;border-radius:999px;background:transparent;color:var(--atp-muted);font:800 .7rem var(--atp-body);letter-spacing:.02em;cursor:pointer;white-space:nowrap}
+  .bkTabs button.isActive{background:var(--atp-navy);color:#fff}
+  .bracket{display:block;overflow:visible;padding:16px 20px 6px}
+  .bkRound{display:none}
+  .bkRound.isActive{display:block}
+  .bkRound>h2{display:none}
+  .bkRound .bkGames{gap:10px!important;padding-top:0!important}
+  .bkGame{height:auto;min-height:96px}
+  .bkSide{min-height:38px}
+  .drawFoot{padding:10px 20px 28px}
+}
+
+/* ---------- Coaching ---------- */
+@media(max-width:600px){
+  /* The method: icon beside each step, not a tall card per word. */
+  .methodSteps{gap:10px}
+  .methodSteps>.atpReveal{min-height:0;padding:18px 18px 20px;display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:14px;align-items:start}
+  .methodSteps>div>span{top:16px;right:16px;font-size:.72rem}
+  .methodSteps svg{grid-row:1/span 2;margin-top:2px;font-size:1.8rem}
+  .methodSteps h3{margin:0 0 4px;font-size:1.7rem;line-height:1}
+  .methodSteps p{font-size:.88rem;line-height:1.5}
+  /* Coach roster: photo beside the name and bio, so five coaches fit in a short scroll. */
+  .coachGrid{gap:0}
+  .coachGrid>*{border-top:1px solid rgba(255,255,255,.14);padding:18px 0}
+  .coachGrid>*:first-child{border-top:0;padding-top:0}
+  .coachCardV3{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:16px;align-items:start}
+  .coachCardV3>div{grid-row:1/span 4;height:124px}
+  .coachCardV3>div>span{font-size:3rem}
+  .coachCardV3 h3{margin-top:0;font-size:1.45rem;line-height:1}
+  .coachCardV3>p{margin-top:4px}
+  .coachCardV3 .coachCardBio{-webkit-line-clamp:3;line-clamp:3;font-size:.74rem}
+  .coachRoster .coachGrid>.atpReveal{display:block;grid-row:auto}
+  .coachRoster .coachCardV3{grid-row:auto;grid-template-rows:auto auto 1fr auto;row-gap:0}
+  .coachRoster .coachCardV3>div{height:124px;aspect-ratio:auto}
+  .coachRoster .coachCardV3 h3{align-self:start;margin:0}
+  .coachCardV3>a,.coachCardV3>span{margin-top:8px;font-size:.66rem}
+  /* Coach profile */
+  .coachProfileHero{min-height:0;padding:96px 20px 48px;gap:26px}
+  .coachPortrait{height:auto;aspect-ratio:4/4.3}
+  .coachProfileHero h1{font-size:clamp(2.6rem,13vw,3.4rem);margin:12px 0}
+  .coachBio{margin:18px 0;font-size:.95rem;line-height:1.7}
+  .coachProfileActions{display:grid;gap:10px}
+  .coachProfileActions .atpButton{width:100%}
+  .coachPromise{gap:22px}
+  .coachPromise>div:first-child h2{font-size:clamp(2.2rem,10.4vw,2.7rem)}
+  .coachPromise article{padding:18px 4px;gap:14px}
+  .coachPromise article h3{font-size:1rem;letter-spacing:.04em}
+  /* Closing call to action */
+  .trainFinalCta{margin:44px 20px;flex-direction:column;align-items:stretch;gap:20px}
+  .trainFinalCta h2{font-size:clamp(2rem,9.5vw,2.5rem);letter-spacing:-.005em}
+  .trainFinalCta .trainCtaBig{width:100%}
+}
+
+/* ---------- Videos ---------- */
+@media(max-width:600px){
+  .lessonFilters{gap:8px}
+  .lessonGrid{gap:28px}
+  .lessonCard>div{height:auto;aspect-ratio:16/10}
+  .lessonCard>small{margin-top:14px}
+  .lessonCard h2{font-size:1.65rem}
+  .lessonCard p{font-size:.86rem}
+  .videoNote{gap:16px}
+  .videoNote>svg{font-size:2.4rem}
+  .videoNote h2{font-size:clamp(2.1rem,10vw,2.6rem)}
+  .videoNote .atpButton{width:100%}
+}
+
+/* ---------- Membership (plan builder) ---------- */
+@media(max-width:600px){
+  .membershipBuilder>header{gap:14px;padding-bottom:18px;margin-bottom:30px}
+  .membershipStep>div:first-child{margin-bottom:24px}
+  .membershipStep>div:first-child h2{font-size:clamp(2.2rem,10.4vw,2.7rem);margin:10px 0}
+  .membershipStep>div:first-child p{font-size:.92rem;line-height:1.6}
+  .planChoiceGrid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .planShot{height:112px}
+  .durationChoiceGrid>button{min-height:0;padding:18px 18px 20px}
+  .durationChoiceGrid>button span{font-size:2rem}
+  .durationChoiceGrid aside{padding:22px 20px;grid-template-columns:1fr}
+  .durationChoiceGrid aside h3{font-size:1.9rem}
+  .durationChoiceGrid aside>strong{grid-column:1;grid-row:auto;font-size:2.4rem}
+  /* Back / Continue stays in reach at the bottom of the screen while choosing. */
+  .membershipBuilder>footer{position:sticky;bottom:0;z-index:20;gap:10px;margin:28px -20px 0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:rgba(247,248,244,.97);border-top:1px solid var(--atp-line);backdrop-filter:blur(8px)}
+  .membershipBuilder>footer button{min-height:48px;justify-content:center}
+  .membershipBuilder>footer button.primary{flex:1}
+}
+
+/* ---------- Contact ---------- */
+@media(max-width:600px){
+  .contactV3{padding-top:62px}
+  .contactIntro{min-height:0;padding:96px 20px 36px}
+  .contactIntro h1{font-size:clamp(3rem,15vw,4.1rem);line-height:.92;margin:12px 0 20px}
+  .contactIntro .atpReveal>div{gap:10px}
+  .contactFormWrap{padding:52px 20px 60px;gap:28px}
+  .contactFormWrap>div>h2{font-size:clamp(2.2rem,10.4vw,2.7rem);margin:12px 0 22px}
+  .contactFormWrap form{padding:22px 18px;gap:16px}
+  .contactFormWrap input,.contactFormWrap textarea{font-size:16px}
+  .contactFormWrap .atpButton{align-self:stretch}
+}
+
+/* ---------- Sign in, sign up, password recovery ---------- */
+@media(max-width:600px){
+  .authV3>section{padding:92px 20px 48px}
+  .authBack{margin-bottom:26px}
+  .recoveryV3{padding:96px 20px 56px;gap:32px}
+  /* 16px inputs stop iPhones zooming the page when a field is tapped. */
+  .authFormV3 input,.authFormV3 select,.recoveryV3 input{font-size:16px}
+}

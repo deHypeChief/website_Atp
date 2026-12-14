@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import logo from "../../libs/images/logoColor.svg";
+import logoLight from "../../libs/images/logo.svg";
 import { useAuth } from "../../libs/hooks/use-auth";
 import { shopLinkProps } from "../../libs/shop";
 import "./style-v2.css";
@@ -28,7 +29,7 @@ export default function Navbar() {
 
   return <header className={`navV2 ${scrolled || location.pathname !== "/" ? "solid" : ""} ${open ? "menuOpen" : ""}`}>
     <nav>
-      <Link className="navBrand" to="/"><img src={logo} alt="ATP International" /></Link>
+      <Link className="navBrand" to="/"><img className="navLogoColor" src={logo} alt="ATP International" /><img className="navLogoLight" src={logoLight} alt="" aria-hidden="true" /></Link>
       <div className="navLinks">{links.map(link => <NavLink key={link.to} to={link.to}>{link.name}</NavLink>)}<a {...shopLinkProps('/catalog')}>Shop</a></div>
       <div className="navTools">
         <a className="navCart" {...shopLinkProps('/cart')} aria-label="Open ATP ROYALE bag"><Icon icon="solar:bag-3-linear" /></a>
