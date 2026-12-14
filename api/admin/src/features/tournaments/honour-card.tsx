@@ -25,7 +25,7 @@ export function HonourCard({ honour }: { honour: Honour }) {
     </label>
   )
   return (
-    <article className="rounded-xl border bg-card p-4">
+    <article className="rounded-lg border bg-card p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="grid flex-1 grid-cols-[80px_1fr] gap-2">
           {field('year', 'Year')}

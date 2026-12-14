@@ -367,3 +367,10 @@ export const checkInTicket = async (code: string, tournamentId: string) =>
 	(await api.get(`/match/admin/tourCheck/ATP-${code.replace(/^ATP-/i, '').trim()}`, { params: { tournament: tournamentId } })).data as { message: string, player: string, alreadyCheckedIn: boolean }
 /** Player rankings worked out from match results (the same list the website shows). */
 export const getRankings = async () => (await api.get(`/leader/rankings`)).data.rankings as any[]
+
+/** Money section: every payment, newest first (from /admin/payments). */
+export type PaymentRow = {
+	id: string, date: string, kind: 'membership' | 'training' | 'renewal' | 'tournament' | 'store', description: string, amount: number,
+	status: 'paid' | 'failed' | 'pending', reference: string, player: { _id: string, name: string, email: string } | null, note?: string
+}
+export const getPayments = async () => (await api.get(`/admin/payments`)).data.payments as PaymentRow[]

@@ -1,6 +1,6 @@
 import {
     BarChart3, BrainCircuit, Crown, Gift, Images, Link2, ListOrdered, MessagesSquare, Newspaper, Package,
-    PanelsTopLeft, Settings, Swords, ShoppingBag, Sun, Trophy, UserCog, Users, WalletCards,
+    PanelsTopLeft, Receipt, Settings, Swords, ShoppingBag, Sun, Trophy, UserCog, Users, WalletCards,
 } from "lucide-react"
 import type { ComponentType } from "react"
 
@@ -50,6 +50,7 @@ export const NAV: NavSection[] = [
     },
     {
         label: "Money", items: [
+            { label: "Payments", to: "/money/payments", icon: Receipt },
             { label: "Membership perks", to: "/money/perks", icon: Gift },
         ],
     },

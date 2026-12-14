@@ -76,11 +76,11 @@ function GalleryManager() {
     </div>
 
     {!images.length
-      ? <div className="rounded-xl border border-dashed p-14 text-center text-sm text-muted-foreground">
+      ? <div className="rounded-lg border border-dashed p-14 text-center text-sm text-muted-foreground">
         No photographs yet. Upload an image to start the gallery.
       </div>
       : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {images.map((url, index) => <figure key={`${url}-${index}`} className="relative overflow-hidden rounded-xl border">
+        {images.map((url, index) => <figure key={`${url}-${index}`} className="relative overflow-hidden rounded-lg border">
           <img src={url} className="h-44 w-full object-cover" alt="" />
           <Button className="absolute right-2 top-2" size="icon" variant="destructive" aria-label="Remove photograph" onClick={() => setImages(current => current.filter((_, i) => i !== index))}>
             <Trash2 className="h-4 w-4" />

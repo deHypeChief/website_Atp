@@ -9,6 +9,7 @@ import adminAccounts from "./controllers/adminAccounts";
 import today from "./controllers/today";
 import plans from "./controllers/plans";
 import tournaments from "./controllers/tournaments";
+import payments from "./controllers/payments";
 
 const admin = new Elysia({
     prefix: "/admin"
@@ -19,6 +20,7 @@ const admin = new Elysia({
     .use(today)
     .use(plans)
     .use(tournaments)
+    .use(payments)
     .use(createAdmin)
     .use(analytics)
     .use(userDetails)

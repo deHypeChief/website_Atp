@@ -26,10 +26,10 @@ The menu has one section per area of the business. The list lives in
 | Players     | All players `/players` · Memberships & training `/players/plans` · Coach assignments `/players/coach-assignments` |
 | Coaching    | Coaches `/coaching/coaches` · Training packages `/coaching/packages` · Free sessions `/coaching/free-sessions` |
 | Tournaments | Tournaments `/tournaments`, and one workspace per tournament `/tournaments/<id>` (tabs: Overview, Registrations, Draw & results, Live scores, Close & champions) · Friendlies `/tournaments/friendlies` · Rankings `/tournaments/rankings` · Champions `/tournaments/champions` |
-| Money       | Membership perks `/money/perks`                                                  |
+| Money       | Payments `/money/payments` · Membership perks `/money/perks`                     |
 | Store       | ATP Royale `/store`                                                              |
 | Community   | Clubhouse `/community` · Quiz & polls `/community/polls`                         |
-| Website     | Site content `/website/text` · News `/website/news` · Gallery `/website/gallery` |
+| Website     | Site content `/website/text` (page text, page photos, testimonials, sponsor logos, footer links) · News `/website/news` · Gallery `/website/gallery` |
 | Admin       | Settings `/settings`                                                             |
 
 Old addresses (from before the reorganisation) redirect to their new place; the table is
