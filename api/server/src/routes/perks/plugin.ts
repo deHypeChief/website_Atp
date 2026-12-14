@@ -4,6 +4,8 @@ import { isUser_Authenticated } from "../../middleware/isUserAuth";
 import { isAdmin_Authenticated } from "../../middleware/isAdminAuth";
 import { PerkSettings, FreeSession } from "./model";
 import { clearPerksCache, getPerks, membershipOf, quarterOf } from "../../lib/memberPerks";
+import { PLAN_KEYS, checkPrices, clearPricesCache, getPrices, type Prices } from "../../lib/membershipPrices";
+import { MembershipPrices } from "./model";
 import CoachAssignment from "../coachAssigments/model";
 import Notify from "../notifications/model";
 
@@ -44,7 +46,8 @@ export async function notifyFreeSession(session: any) {
 const perksPublic = new Elysia({ prefix: "/perks" })
     .get("/", async ({ set }) => {
         set.headers["cache-control"] = "public, max-age=120";
-        return { perks: publicNumbers(await getPerks()) };
+        // The plan prices ride along so the website's plan cards show what checkout will charge.
+        return { perks: { ...publicNumbers(await getPerks()), prices: await getPrices() } };
     });
 
 const perksPlayer = new Elysia({ prefix: "/perks" })
@@ -81,6 +84,16 @@ const perksPlayer = new Elysia({ prefix: "/perks" })
 const perksAdmin = new Elysia({ prefix: "/perks/admin" })
     .use(isAdmin_Authenticated)
     .get("/", async () => ({ settings: await getPerks() }))
+    // Membership prices (Money → Membership prices). New purchases and auto-renewals use them at once.
+    .get("/prices", async () => ({ prices: await getPrices() }))
+    .put("/prices", async ({ body, set, admin }: any) => {
+        const prices = Object.fromEntries(PLAN_KEYS.map(k => [k, { price: Number(body?.[k]?.price), dollarPrice: Number(body?.[k]?.dollarPrice) }])) as Prices;
+        const problem = checkPrices(prices);
+        if (problem) { set.status = 400; return { message: problem }; }
+        await MembershipPrices.findOneAndUpdate({ key: "main" }, { $set: { ...prices, updatedBy: admin?.adminName || admin?.adminEmail || "" } }, { upsert: true });
+        clearPricesCache();
+        return { message: "Prices saved. New purchases and renewals use them now.", prices: await getPrices() };
+    })
     .put("/", async ({ body, set }) => {
         const pct = (v: unknown) => Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
         const link = (v: unknown) => {

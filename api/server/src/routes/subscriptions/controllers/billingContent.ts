@@ -1,24 +1,5 @@
 const BillingConfig = {
-    dues: {
-        monthly: {
-            price: 6000,
-            dollarPrice: 4,
-            discount: 5,
-            duration: 1
-        },
-        quarterly: {
-            price: 15000,
-            dollarPrice: 10,
-            discount: 5,
-            duration: 4
-        },
-        yearly: {
-            price: 70000,
-            dollarPrice: 50,
-            discount: 15,
-            duration: 12
-        }
-    },
+    // Premium membership prices are set in the admin: see lib/membershipPrices.ts.
     packages: {
         regular: {
             name: "Regular Package",

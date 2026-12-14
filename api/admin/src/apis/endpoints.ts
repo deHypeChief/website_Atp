@@ -374,3 +374,9 @@ export type PaymentRow = {
 	status: 'paid' | 'failed' | 'pending', reference: string, player: { _id: string, name: string, email: string } | null, note?: string
 }
 export const getPayments = async () => (await api.get(`/admin/payments`)).data.payments as PaymentRow[]
+
+/** Premium membership prices (Money → Membership prices). Checkout and auto-renewal charge these. */
+export type PlanKey = 'monthly' | 'quarterly' | 'yearly'
+export type MembershipPrices = Record<PlanKey, { price: number, dollarPrice: number }>
+export const getMembershipPrices = async () => (await api.get(`/perks/admin/prices`)).data.prices as MembershipPrices
+export const saveMembershipPrices = async (prices: MembershipPrices) => (await api.put(`/perks/admin/prices`, prices)).data as { message: string, prices: MembershipPrices }

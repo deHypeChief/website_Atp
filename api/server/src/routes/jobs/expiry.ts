@@ -4,7 +4,7 @@
 import dayjs from "dayjs";
 import Notify from "../notifications/model";
 import { Subscription } from "../subscriptions/model";
-import BillingConfig from "../subscriptions/controllers/billingContent";
+import { duesFor } from "../../lib/membershipPrices";
 import CoachAssignment from "../coachAssigments/model";
 import Transaction from "../transactions/model";
 
@@ -103,14 +103,15 @@ export async function runSubscriptionExpiry({ mail, atpEmail, charge }: Deps = {
                 // Only with a saved card, and soon after the end date: never a surprise charge weeks later.
                 if (m.autoRenew && sub.cardAuthToken && charge && endedDaysAgo <= RENEW_WITHIN_DAYS) {
                     const plan = (["monthly", "quarterly", "yearly"] as const).includes(m.plan as any) ? m.plan as "monthly" | "quarterly" | "yearly" : "monthly";
-                    const price = BillingConfig.dues[plan]?.price || 0;
+                    const dues = await duesFor(plan);
+                    const price = dues.price;
                     try {
                         const r = await charge({ amount: String(price * 100), email: user.email, authorization_code: sub.cardAuthToken });
                         if (r?.status && r.data?.status === "success") {
                             renewed = true;
                             sub.paymentHistory.push({ type: "membership", date: now, amount: price, status: "paid", transactionRef: r.data.reference });
                             await Transaction.create({ amount: price, type: "Membership Renewal", date: now, status: "Complete", user: user._id });
-                            m.endDate = dayjs(m.endDate).add(BillingConfig.dues[plan]?.duration || 1, "month").toDate();
+                            m.endDate = dayjs(m.endDate).add(dues.duration, "month").toDate();
                             await Notify.create({ userID: user._id, type: "success", category: "billing", title: "Membership renewed", message: `Your ${plan} membership has been renewed. It now runs until ${dayjs(m.endDate).format("D MMM YYYY")}.` });
                             email(user, "Membership renewed", `Your membership has been renewed. It now runs until ${dayjs(m.endDate).format("D MMM YYYY")}.`);
                             result.renewed++;

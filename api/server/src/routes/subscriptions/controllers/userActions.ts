@@ -2,7 +2,7 @@ import Elysia from "elysia";
 import { paystack } from "../../../middleware/paystack";
 import { sendMail } from "../../../middleware/sendMail";
 import { isUser_Authenticated } from "../../../middleware/isUserAuth";
-import BillingConfig from "./billingContent";
+import { duesFor, type PlanKey } from "../../../lib/membershipPrices";
 import { billingConfig, findPackage, memberDiscountFor } from "./packageStore";
 import { getPerks, memberPrice } from "../../../lib/memberPerks";
 import { effectiveStatus, isActive } from "../../../lib/planStatus";
@@ -150,7 +150,7 @@ const subscriptions = new Elysia()
                 };
             }
 
-            const membershipConfig = BillingConfig.dues[type as 'monthly' | 'quarterly' | 'yearly'];
+            const membershipConfig = await duesFor(type as PlanKey);
 
 
             const paystackResponse = await paystack_Transaction({
