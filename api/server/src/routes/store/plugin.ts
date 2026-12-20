@@ -5,36 +5,19 @@ import { paystack } from "../../middleware/paystack";
 import Product from "./product.model";
 import StoreOrder from "./order.model";
 import StoreSettings from "./settings.model";
+import StoreComplaint from "./complaint.model";
 import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
+import { hasRole } from "../../lib/adminRoles";
+import { availableFor, holdStock, readStock, releaseStock } from "./stock";
+import { HOLD_MINUTES, addBusinessDays, addHistory, confirmStoreOrder, deliveryOptions, failStoreOrder, newOrderNumber, notifyBuyer, refundStoreOrder } from "./service";
 
 const slugify=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
 
-/**
- * Accepts either shape the admin might send — ["Blue"] or [{name,stock}] — and returns
- * colours with a stock number, de-duplicated by name.
- */
-const readColors=(value:unknown)=>{
-  if(!Array.isArray(value))return [];
-  const seen=new Set<string>();
-  return value.map((entry:any)=>{
-    const name=String(typeof entry==="string"?entry:entry?.name??"").trim();
-    return {name,stock:Math.max(0,Math.floor(Number(typeof entry==="string"?0:entry?.stock)||0))};
-  }).filter(color=>{
-    const key=color.name.toLowerCase();
-    if(!color.name||seen.has(key))return false;
-    seen.add(key);return true;
-  });
-};
+/** Everything the schema accepts, with sizes, colours and stock reconciled. */
+const readProduct=(data:any)=>({...data,...readStock(data)});
 
-/** With colours, the total is the sum of them; without, the admin's own number stands. */
-const totalStock=(colors:Array<{stock:number}>,fallback:unknown)=>
-  colors.length?colors.reduce((sum,color)=>sum+color.stock,0):Math.max(0,Math.floor(Number(fallback)||0));
-
-/** Everything the schema accepts, with colours and stock reconciled. */
-const readProduct=(data:any)=>{
-  const colors=readColors(data.colors);
-  return {...data,colors,stock:totalStock(colors,data.stock)};
-};
+const adminName=(admin:any)=>admin?.adminName||admin?.adminEmail||"admin";
+const COMPLAINT_TYPES=["not_received","faulty","not_as_described","wrong_item","other"];
 
 const customerStore = new Elysia()
   .use(isUser_Authenticated)
@@ -42,74 +25,96 @@ const customerStore = new Elysia()
   .post("/checkout", async ({ body, user, set, paystack_Transaction }) => {
     const payload=body as any; const requested=Array.isArray(payload.items)?payload.items:[];
     if(!requested.length){set.status=400;return {message:"Your cart is empty"}}
-    const ids=requested.map((item:any)=>item.productId);
-    const products=await Product.find({_id:{$in:ids},active:true});
+    const products=await Product.find({_id:{$in:requested.map((item:any)=>item.productId)},active:true});
     const items=[] as any[];
     for(const requestedItem of requested){
-      const product=products.find(p=>String(p._id)===String(requestedItem.productId));
+      const product:any=products.find(p=>String(p._id)===String(requestedItem.productId));
       const quantity=Math.max(1,Math.floor(Number(requestedItem.quantity)||1));
       if(!product){set.status=400;return {message:"A product in your cart is unavailable"}}
-      if(product.stock<quantity){set.status=409;return {message:`Only ${product.stock} ${product.name} left in stock`}}
       const size=String(requestedItem.size||""); const color=String(requestedItem.color||"");
       if(product.sizes?.length&&!product.sizes.includes(size)){set.status=400;return {message:`Choose an available size for ${product.name}`}}
-      if(product.colors?.length){
-        const chosen=product.colors.find((option:any)=>option.name===color);
-        if(!chosen){set.status=400;return {message:`Choose an available colour for ${product.name}`}}
-        if(chosen.stock<quantity){set.status=409;return {message:chosen.stock?`Only ${chosen.stock} ${product.name} left in ${color}`:`${product.name} in ${color} is sold out`}}
-      }
+      if(product.colors?.length&&!product.colors.find((option:any)=>option.name===color)){set.status=400;return {message:`Choose an available colour for ${product.name}`}}
+      const left=availableFor(product,size,color);
+      if(left<quantity){set.status=409;return {message:left?`Only ${left} ${product.name}${size?` in size ${size}`:""}${color?` in ${color}`:""} left`:`${product.name}${size?` in size ${size}`:""}${color?` in ${color}`:""} is sold out`}}
       items.push({product:product._id,name:product.name,image:product.images?.[0]||"",price:product.price,quantity,size,color});
     }
     const subtotal=items.reduce((sum,item)=>sum+(item.price*item.quantity),0);
-    // Premium perk: the member price on everything in the order.
+    // Delivery: only options with a price set by ATP are offered, and the fee is shown before payment.
+    const options=await deliveryOptions(subtotal);
+    if(!options.length){set.status=409;return {message:"Delivery isn't set up yet, so orders can't be placed. Please contact ATP."}}
+    const chosen=options.find(option=>option.method===payload.deliveryMethod)||(options.length===1?options[0]:null);
+    if(!chosen){set.status=400;return {message:"Choose how you'd like to receive your order"}}
+    const delivery={name:String(payload.delivery?.name||"").trim(),phone:String(payload.delivery?.phone||"").trim(),address:String(payload.delivery?.address||"").trim(),note:String(payload.delivery?.note||"").trim().slice(0,300)};
+    if(!delivery.name||delivery.phone.replace(/\D/g,"").length<10){set.status=400;return {message:"Add your name and a phone number we can reach you on"}}
+    if(chosen.method!=="collection"&&delivery.address.length<8){set.status=400;return {message:"Add your full delivery address"}}
+    // Premium perk: the member price on the items (not on delivery).
     const [{premium},perks]=await Promise.all([membershipOf(user._id),getPerks()]);
     const memberDiscount=premium?perks.storeDiscount:0;
-    const total=memberDiscount?memberPrice(subtotal,memberDiscount):subtotal;
+    const itemsTotal=memberDiscount?memberPrice(subtotal,memberDiscount):subtotal;
+    const total=itemsTotal+chosen.fee;
+    // Hold the stock now, so it can't be sold to someone else while this buyer pays.
+    const held=await holdStock(items);
+    if(!held.ok){set.status=409;return {message:`${held.line.name} has just sold out in that option. Please update your bag.`}}
     const reference=`ATP-STORE-${Date.now()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
-    const order=await StoreOrder.create({orderNumber:`ATP-${Date.now().toString().slice(-8)}`,user:user._id,items,subtotal,total,memberDiscount,delivery:payload.delivery,paymentReference:reference});
+    let order:any=null;
+    for(let attempt=0;attempt<3&&!order;attempt++){
+      try{order=await StoreOrder.create({orderNumber:newOrderNumber(),user:user._id,items,subtotal,total,memberDiscount,deliveryMethod:chosen.method,deliveryFee:chosen.fee,delivery,paymentReference:reference,stockHeld:true,holdExpiresAt:new Date(Date.now()+HOLD_MINUTES*60_000),history:[{status:"Awaiting payment",at:new Date(),by:"buyer"}]})}
+      catch(error:any){if(error?.code!==11000||!String(error?.message).includes("orderNumber")){await releaseStock(items);throw error}}
+    }
+    if(!order){await releaseStock(items);set.status=500;return {message:"Your order could not be created. Please try again."}}
     try{
       const shopOrigin=(Bun.env.SHOP_ORIGIN||"http://localhost:3003").replace(/\/$/,"");
-      const payment=await paystack_Transaction({amount:String(total*100),email:user.email,reference,callback_url:`${shopOrigin}/payment/callback?orderId=${order._id}`});
+      const payment=await paystack_Transaction({amount:String(Math.round(total*100)),email:user.email,reference,callback_url:`${shopOrigin}/payment/callback?orderId=${order._id}`});
       return {order,paymentUrl:payment.data.authorization_url};
-    }catch(error){await StoreOrder.findByIdAndDelete(order._id);set.status=502;return {message:"Payment could not be started"}}
+    }catch(error){await releaseStock(items);await StoreOrder.findByIdAndDelete(order._id);set.status=502;return {message:"Payment could not be started"}}
   })
-  .get("/orders/me", async ({ user }) => ({orders:await StoreOrder.find({user:user._id}).sort({createdAt:-1})}))
+  .get("/orders/me", async ({ user }) => ({orders:await StoreOrder.find({user:user._id,status:{$ne:"Expired"}}).sort({createdAt:-1})}))
   // The cart shows the member price before checkout.
   .get("/member-price", async ({ user }) => {
     const [{premium},perks]=await Promise.all([membershipOf(user._id),getPerks()]);
     return {premium,discount:premium?perks.storeDiscount:0,offer:perks.storeDiscount};
   })
   .get("/orders/:id/verify", async ({ params:{id}, query, user, set, paystack_VerifyTransaction }) => {
-    const order=await StoreOrder.findOne({_id:id,user:user._id});
+    const order:any=await StoreOrder.findOne({_id:id,user:user._id});
     if(!order){set.status=404;return {message:"Order not found"}}
-    if(order.paymentStatus==="Paid")return {message:"Payment already confirmed",order};
+    if(order.paymentStatus==="Refunded")return {message:"This order was refunded. Check your orders for details.",order,refunded:true};
+    if(order.paymentStatus==="Paid")return {message:order.refund?.status==="pending"?"Payment received, and a refund is on its way.":"Payment already confirmed",order,refunded:order.refund?.status==="pending"||undefined};
     const reference=String((query as any).reference||"");
     if(reference!==order.paymentReference){set.status=400;return {message:"Payment reference does not match this order"}}
     const verification=await paystack_VerifyTransaction(reference);
-    if(verification?.data?.status!=="success"||Number(verification.data.amount)!==order.total*100){order.paymentStatus="Failed";await order.save();set.status=400;return {message:"Payment was not successful"}}
-    const productIds=order.items.map((item:any)=>item.product);
-    const products=await Product.find({_id:{$in:productIds}});
-    for(const item of order.items as any){
-      const product=products.find(p=>String(p._id)===String(item.product));
-      if(!product||product.stock<item.quantity){set.status=409;return {message:`${item.name} no longer has enough stock. Contact ATP support for assistance.`}}
-      if(item.color&&product.colors?.length){
-        const chosen=product.colors.find((option:any)=>option.name===item.color);
-        if(!chosen||chosen.stock<item.quantity){set.status=409;return {message:`${item.name} in ${item.color} no longer has enough stock. Contact ATP support for assistance.`}}
-      }
+    const status=verification?.data?.status;
+    if(status==="success"){
+      const result:any=await confirmStoreOrder(reference,Number(verification.data.amount),"buyer");
+      if(!result.ok){set.status=400;return {message:"We couldn't match this payment to your order. Contact ATP with your order number."}}
+      if(result.refunded)return {message:"Your payment arrived after the item sold out, so we've refunded you in full.",order:result.order,refunded:true};
+      return {message:"Payment confirmed",order:result.order};
     }
-    // The colour row and the total come down together, so they cannot drift apart. Both
-    // filters guard the decrement, so a concurrent order cannot push either negative.
-    await Product.bulkWrite((order.items as any).map((item:any)=>(item.color
-      ?{updateOne:{filter:{_id:item.product,stock:{$gte:item.quantity},colors:{$elemMatch:{name:item.color,stock:{$gte:item.quantity}}}},update:{$inc:{stock:-item.quantity,"colors.$[colour].stock":-item.quantity}},arrayFilters:[{"colour.name":item.color}]}}
-      :{updateOne:{filter:{_id:item.product,stock:{$gte:item.quantity}},update:{$inc:{stock:-item.quantity}}}})));
-    order.paymentStatus="Paid";order.status="Processing";order.paidAt=new Date();await order.save();
-    return {message:"Payment confirmed",order};
-  });
+    if(status==="failed"||status==="reversed"){await failStoreOrder(order,"Payment failed");set.status=400;return {message:"Payment was not successful"}}
+    // Abandoned, pending or still processing: not a failure yet. The background check settles it.
+    set.status=202;return {message:"Your payment hasn't come through yet. If you paid by bank transfer it can take a few minutes; we'll update your order automatically.",order,pending:true};
+  })
+  .post("/orders/:id/complaints", async ({ params:{id}, body, user, set }) => {
+    const order:any=await StoreOrder.findOne({_id:id,user:user._id});
+    if(!order){set.status=404;return {message:"Order not found"}}
+    if(order.paymentStatus!=="Paid"){set.status=400;return {message:"You can report a problem once an order has been paid for"}}
+    const {type,message}=(body||{}) as any;
+    if(!COMPLAINT_TYPES.includes(type)){set.status=400;return {message:"Choose what the problem is"}}
+    if(String(message||"").trim().length<10){set.status=400;return {message:"Tell us a little more about the problem"}}
+    if(order.deliveredAt&&type!=="not_received"&&Date.now()-new Date(order.deliveredAt).getTime()>30*86400_000){set.status=400;return {message:"Problems with an item need to be reported within 30 days of delivery. Contact ATP if you need help."}}
+    if(await StoreComplaint.exists({order:order._id,status:"open"})){set.status=409;return {message:"You already have an open report on this order. We'll be in touch."}}
+    const now=new Date();
+    const complaint=await StoreComplaint.create({order:order._id,user:user._id,type,message:String(message).trim(),acknowledgedAt:now,respondBy:addBusinessDays(now,15)});
+    addHistory(order,"Problem reported","buyer",type);await order.save();
+    await notifyBuyer(order,"complaint_received",complaint.respondBy!.toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"}));
+    set.status=201;return {message:"Thanks. We've received your report and will reply within 15 working days.",complaint};
+  })
+  .get("/complaints/me", async ({ user }) => ({complaints:await StoreComplaint.find({user:user._id}).sort({createdAt:-1}).lean()}));
 
 const adminStore = new Elysia({prefix:"/admin"})
   .use(isAdmin_Authenticated)
   .get("/overview", async () => {
-    const [products,orders,revenue,settings]=await Promise.all([Product.find().sort({createdAt:-1}),StoreOrder.find().populate("user","fullName email").sort({createdAt:-1}),StoreOrder.aggregate([{$match:{paymentStatus:"Paid"}},{$group:{_id:null,total:{$sum:"$total"},count:{$sum:1}}}]),StoreSettings.findOne({key:"primary"})]);
-    return {products,orders,revenue:revenue[0]?.total||0,paidOrders:revenue[0]?.count||0,settings};
+    const [products,orders,revenue,settings,openComplaints]=await Promise.all([Product.find().sort({createdAt:-1}),StoreOrder.find({status:{$ne:"Expired"}}).populate("user","fullName email phoneNumber").sort({createdAt:-1}),StoreOrder.aggregate([{$match:{paymentStatus:"Paid"}},{$group:{_id:null,total:{$sum:"$total"},count:{$sum:1}}}]),StoreSettings.findOne({key:"primary"}),StoreComplaint.countDocuments({status:"open"})]);
+    return {products,orders,revenue:revenue[0]?.total||0,paidOrders:revenue[0]?.count||0,settings,openComplaints};
   })
   .post("/products", async ({body,set})=>{try{const data=body as any;const product=await Product.create({...readProduct(data),slug:slugify(data.slug||data.name)});set.status=201;return {message:"Product created",product}}catch(error:any){set.status=error?.code===11000?409:400;return {message:error?.code===11000?"That product slug already exists":"Product could not be created"}}})
   .put("/products/:id", async ({params:{id},body,set})=>{const data=body as any;const product=await Product.findByIdAndUpdate(id,{...readProduct(data),...(data.name||data.slug?{slug:slugify(data.slug||data.name)}:{})},{new:true,runValidators:true});if(!product){set.status=404;return {message:"Product not found"}}return {message:"Product updated",product}})
@@ -123,11 +128,91 @@ const adminStore = new Elysia({prefix:"/admin"})
     const orderCount=await StoreOrder.countDocuments({"items.product":id});
     return {message:"Product deleted",product,orderCount};
   })
-  .put("/settings", async ({body})=>({message:"Store settings updated",settings:await StoreSettings.findOneAndUpdate({key:"primary"},{...(body as any),key:"primary"},{new:true,upsert:true,runValidators:true})}))
-  .put("/orders/:id/status", async ({params:{id},body,set})=>{const status=String((body as any).status);if(!["Processing","Shipped","Delivered","Cancelled"].includes(status)){set.status=400;return {message:"Invalid order status"}}const order=await StoreOrder.findByIdAndUpdate(id,{status},{new:true});if(!order){set.status=404;return {message:"Order not found"}}return {message:"Order updated",order}});
+  .put("/settings", async ({body,set,adminRole}:any)=>{
+    const data=(body||{}) as any;
+    const text=["name","announcement","heroEyebrow","heroTitle","heroSubtitle","heroImage","primaryCta","secondaryCta","deliveryNote","returnsNote","collectionNote","supportPhone","supportEmail"];
+    const money=["abujaDeliveryFee","nationwideDeliveryFee","freeAbujaDeliveryOver"];
+    const update:any={};
+    for(const key of text)if(key in data)update[key]=String(data[key]??"").trim();
+    if(money.some(key=>key in data)&&!hasRole(adminRole,"finance")){
+      const current:any=(await StoreSettings.findOne({key:"primary"}).lean())||{};
+      if(money.some(key=>key in data&&String(data[key]??"")!==String(current[key]??""))){set.status=403;return {message:"Only Finance or an Owner can change delivery prices"}}
+    }
+    for(const key of money)if(key in data){
+      const raw=data[key];
+      if(raw===""||raw===null||raw===undefined){update[key]=null;continue}
+      const n=Number(raw);
+      if(!Number.isFinite(n)||n<0||!Number.isInteger(n)){set.status=400;return {message:"Delivery prices must be whole naira amounts"}}
+      update[key]=n;
+    }
+    if("collectionEnabled" in data)update.collectionEnabled=Boolean(data.collectionEnabled);
+    return {message:"Store settings updated",settings:await StoreSettings.findOneAndUpdate({key:"primary"},{$set:{...update,key:"primary"}},{new:true,upsert:true,runValidators:true})};
+  })
+  // Moves a paid order along. Cancelling goes through /cancel, so a paid order is never
+  // cancelled without a refund decision.
+  .put("/orders/:id/status", async ({params:{id},body,set,admin})=>{
+    const status=String((body as any).status);
+    const order:any=await StoreOrder.findById(id);
+    if(!order){set.status=404;return {message:"Order not found"}}
+    if(!["Processing","Shipped","Delivered"].includes(status)){set.status=400;return {message:"Use Cancel to cancel an order"}}
+    if(order.paymentStatus!=="Paid"){set.status=400;return {message:"Only paid orders can be shipped or delivered"}}
+    if(order.status===status)return {message:"Order updated",order};
+    order.status=status;
+    if(status==="Delivered")order.deliveredAt=new Date();
+    addHistory(order,status,adminName(admin));
+    await order.save();
+    if(status==="Shipped")await notifyBuyer(order,"shipped");
+    if(status==="Delivered")await notifyBuyer(order,"delivered");
+    return {message:"Order updated",order};
+  })
+  // Cancel an order. A paid order is refunded in full through Paystack.
+  .post("/orders/:id/cancel", async ({params:{id},body,set,admin,adminRole}:any)=>{
+    const {reason,restock}=(body||{}) as any;
+    if(String(reason||"").trim().length<3){set.status=400;return {message:"Give a reason; the buyer will see it"}}
+    const order:any=await StoreOrder.findById(id);
+    if(!order){set.status=404;return {message:"Order not found"}}
+    if(order.status==="Cancelled"||order.status==="Expired"){set.status=400;return {message:"This order is already closed"}}
+    if(order.paymentStatus==="Paid"){
+      if(!hasRole(adminRole,"finance")){set.status=403;return {message:"Cancelling a paid order refunds the buyer, which needs Finance or an Owner"}}
+      try{await refundStoreOrder(order,{reason:String(reason).trim(),by:adminName(admin),restock:restock!==false})}
+      catch(error:any){set.status=502;return {message:`The refund didn't go through: ${error.message}`,order}}
+      return {message:"Order cancelled and refund started",order};
+    }
+    if(order.stockHeld){await releaseStock(order.items);order.stockHeld=false}
+    order.status="Cancelled";order.cancelReason=String(reason).trim();
+    addHistory(order,"Cancelled",adminName(admin),order.cancelReason);
+    await order.save();
+    return {message:"Order cancelled",order};
+  })
+  // Refund a delivered order, for example after a complaint. Restock only if the item came back.
+  .post("/orders/:id/refund", async ({params:{id},body,set,admin})=>{
+    const {reason,restock}=(body||{}) as any;
+    if(String(reason||"").trim().length<3){set.status=400;return {message:"Give a reason; the buyer will see it"}}
+    const order:any=await StoreOrder.findById(id);
+    if(!order){set.status=404;return {message:"Order not found"}}
+    try{await refundStoreOrder(order,{reason:String(reason).trim(),by:adminName(admin),restock:Boolean(restock)})}
+    catch(error:any){set.status=400;return {message:error.message,order}}
+    return {message:"Refund started",order};
+  })
+  .get("/complaints", async ()=>({complaints:await StoreComplaint.find().populate("user","fullName email phoneNumber").populate("order","orderNumber total status paymentStatus deliveredAt items refund").sort({status:1,respondBy:1}).lean()}))
+  .put("/complaints/:id", async ({params:{id},body,set,admin})=>{
+    const {status,resolution,outcome}=(body||{}) as any;
+    if(!["resolved","rejected","open"].includes(status)){set.status=400;return {message:"Choose an outcome"}}
+    if(status!=="open"&&String(resolution||"").trim().length<5){set.status=400;return {message:"Write the reply the buyer will receive"}}
+    const complaint:any=await StoreComplaint.findById(id);
+    if(!complaint){set.status=404;return {message:"Report not found"}}
+    complaint.status=status;complaint.resolution=String(resolution||"").trim();complaint.outcome=["refund","replacement","partial","no_action"].includes(outcome)?outcome:"";
+    if(status!=="open"){complaint.resolvedAt=new Date();complaint.resolvedBy=adminName(admin)}
+    await complaint.save();
+    const order:any=await StoreOrder.findById(complaint.order);
+    if(order&&status!=="open"){addHistory(order,"Problem answered",adminName(admin),complaint.outcome);await order.save();await notifyBuyer(order,"complaint_answered",complaint.resolution)}
+    return {message:"Report updated",complaint};
+  });
 
 export default new Elysia({prefix:"/store"})
   .get("/settings", async ()=>({settings:await StoreSettings.findOne({key:"primary"})}))
+  // Delivery choices and fees for a basket worth `subtotal`, shown before checkout.
+  .get("/delivery-options", async ({query})=>({options:await deliveryOptions(Math.max(0,Number((query as any).subtotal)||0))}))
   .get("/products", async ()=>({products:await Product.find({active:true}).sort({createdAt:-1})}))
   .get("/products/:slug", async ({params:{slug},set})=>{const product=await Product.findOne({slug,active:true});if(!product){set.status=404;return {message:"Product not found"}}return {product}})
   .use(customerStore).use(adminStore);

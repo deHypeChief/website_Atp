@@ -2,6 +2,7 @@ import Elysia from "elysia";
 import Admin from "../model";
 import { createAdminModel } from '../setup'
 import { jwtAdmin } from "../../../middleware/jwt";
+import { normalizeRole } from "../../../lib/adminRoles";
 
 const createAdmin = new Elysia()
     .use(createAdminModel)
@@ -12,10 +13,14 @@ const createAdmin = new Elysia()
         if (await Admin.estimatedDocumentCount() > 0) {
             const token = headers.get("authorization")?.split(" ")[1];
             const payload: any = token ? await adminJwt.verify(token) : null;
-            const caller = payload?.adminId ? await Admin.findById(payload.adminId).select("_id") : null;
+            const caller: any = payload?.adminId && payload.stage !== "two-step" ? await Admin.findById(payload.adminId).select("_id adminRole") : null;
             if (!caller) {
                 set.status = 401;
                 return { message: "Only a signed-in admin can add another admin." };
+            }
+            if (normalizeRole(caller.adminRole) !== "owner") {
+                set.status = 403;
+                return { message: "Only an Owner can add admins." };
             }
         }
         const { adminName, adminEmail, pin } = body
@@ -25,7 +30,10 @@ const createAdmin = new Elysia()
             set.status = 400;
             return { message: 'Admin with this mail already exists' };
         }
-        const admin = new Admin({ adminName, pin, adminRole: "admin", adminEmail });
+        // The first admin is an Owner; others get the role chosen (Staff unless stated).
+        const requested = String((body as any).role || "");
+        const role = await Admin.estimatedDocumentCount() === 0 ? "owner" : (["owner", "finance", "staff"].includes(requested) ? requested : "staff");
+        const admin = new Admin({ adminName, pin, adminRole: role, adminEmail });
         await admin.save();
 
         set.status = 201;

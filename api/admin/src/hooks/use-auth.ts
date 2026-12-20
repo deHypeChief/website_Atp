@@ -1,4 +1,4 @@
-import { login, register, verify } from "@/apis/auth";
+import { login, loginCode, register, verify } from "@/apis/auth";
 import { toast } from "./use-toast";
 
 export const useAuth = () => {
@@ -18,12 +18,14 @@ export const useAuth = () => {
     async function adminLogin(payload: { adminEmail: string; pin: string }) {
         try {
             const data = await login(payload);
+            // Two-step sign-in: the PIN was right, now the app code is needed.
+            if (data.data?.needsCode) return { needsCode: true, ticket: data.data.ticket as string };
             localStorage.setItem('admin-payload', JSON.stringify(data.data.data));
             toast({
                 variant: "default",
-                title: "Login Valid",
+                title: "Signed in",
             })
-            return data.data
+            return { signedIn: true }
         } catch (err: any) {
             console.error(err)
             toast({
@@ -34,6 +36,18 @@ export const useAuth = () => {
             })
         }
     };
+
+    async function adminLoginCode(payload: { ticket: string, code: string }) {
+        try {
+            const data = await loginCode(payload);
+            localStorage.setItem('admin-payload', JSON.stringify(data.data.data));
+            toast({ variant: "default", title: "Signed in" })
+            return { signedIn: true }
+        } catch (err: any) {
+            toast({ variant: "destructive", title: "Couldn't sign in", description: err?.response?.data?.message || "Try again." })
+            return { signedIn: false, expired: err?.response?.status === 401 }
+        }
+    }
 
     async function isAuthenticated() {
         const storedPayload = localStorage.getItem('admin-payload');
@@ -79,7 +93,7 @@ export const useAuth = () => {
     }
 
 
-    return { isAuthenticated, adminLogout, adminLogin, adminRegister, admin };
+    return { isAuthenticated, adminLogout, adminLogin, adminLoginCode, adminRegister, admin };
 };
 
 export type AuthContext = ReturnType<typeof useAuth>;

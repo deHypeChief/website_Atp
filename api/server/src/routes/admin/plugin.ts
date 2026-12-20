@@ -5,6 +5,7 @@ import analytics from "./controllers/analytics";
 import userDetails from "./controllers/userDetails";
 import tickets from "./controllers/tickets";
 import mailHealth from "./controllers/mailHealth";
+import security from "./controllers/security";
 import adminAccounts from "./controllers/adminAccounts";
 import today from "./controllers/today";
 import plans from "./controllers/plans";
@@ -17,6 +18,7 @@ const admin = new Elysia({
     .use(signAdmin)
     .use(mailHealth)
     .use(adminAccounts)
+    .use(security)
     .use(today)
     .use(plans)
     .use(tournaments)

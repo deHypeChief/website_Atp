@@ -3,10 +3,11 @@ import {
   createStoreProduct,
   deleteStoreProduct,
   getStoreOverview,
-  updateStoreOrderStatus,
   updateStoreProduct,
-  updateStoreSettings,
 } from '@/apis/endpoints'
+import { OrdersTab } from '@/features/store/orders'
+import { ComplaintsTab } from '@/features/store/complaints'
+import { StoreSettingsForm } from '@/features/store/settings'
 import { LoadingState, PageHeader, StatCard } from '@/components/page/page'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -15,32 +16,24 @@ import { Textarea } from '@/components/ui/textarea'
 import { useCloudinary } from '@/hooks/use-cloudinary'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { Archive, ImagePlus, PackagePlus, Pencil, Plus, Save, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Archive, ImagePlus, PackagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 
 export const Route = createFileRoute('/_admin/store')({
-  validateSearch: (s: Record<string, unknown>): { tab?: 'products' | 'orders' | 'settings' } => ({ tab: ['products', 'orders', 'settings'].includes(s.tab as string) ? s.tab as any : undefined }),
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: ['products', 'orders', 'complaints', 'settings'].includes(s.tab as string) ? s.tab as any : undefined }),
   component: StoreManager,
 })
+
+type Tab = 'products' | 'orders' | 'complaints' | 'settings'
 
 const emptyProduct = {
   name: '', category: 'Apparel', collection: 'ATP ROYALE', description: '', price: '', compareAtPrice: '',
   stock: '', images: [] as string[], sizes: '', colors: [] as Array<{ name: string, stock: string }>,
+  // Per-size stock, keyed "size|colour" ("size|" without colours).
+  variants: {} as Record<string, string>,
   badge: '', featured: false, active: true,
 }
 
-const defaultSettings = {
-  name: 'ATP ROYALE',
-  announcement: 'Complimentary Abuja delivery on orders over ₦75,000',
-  heroEyebrow: 'ATP ROYALE / Collection 01',
-  heroTitle: 'Dress for the next point.',
-  heroSubtitle: 'Court-built essentials and club pieces for the way you play, train and move.',
-  heroImage: '',
-  primaryCta: 'Shop the collection',
-  secondaryCta: 'Explore court gear',
-  deliveryNote: 'Abuja delivery in 1–2 working days. Nationwide delivery in 3–5 working days.',
-  returnsNote: 'Easy exchanges on unworn items within 7 days.',
-}
 
 const money = (value:number) => `₦${Number(value || 0).toLocaleString('en-NG')}`
 const listToString = (value:unknown) => Array.isArray(value) ? value.join(', ') : String(value || '')
@@ -56,31 +49,27 @@ const readColors = (value:unknown) => Array.isArray(value)
 function StoreManager() {
   const qc = useQueryClient()
   const { uploadFile } = useCloudinary()
-  const [tab, setTab] = useState<'products'|'orders'|'settings'>(Route.useSearch().tab || 'products')
+  const [tab, setTab] = useState<Tab>(Route.useSearch().tab || 'products')
   const [editing, setEditing] = useState<any>(null)
   const [form, setForm] = useState<any>(emptyProduct)
-  const [settings, setSettings] = useState<any>(defaultSettings)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
-  const { data = { products: [], orders: [], revenue: 0, paidOrders: 0, settings: null }, isLoading } = useQuery({ queryKey: ['store-overview'], queryFn: getStoreOverview })
+  const { data = { products: [], orders: [], revenue: 0, paidOrders: 0, settings: null, openComplaints: 0 }, isLoading } = useQuery({ queryKey: ['store-overview'], queryFn: getStoreOverview })
   const refresh = () => qc.invalidateQueries({ queryKey: ['store-overview'] })
   const close = () => { setEditing(null); setForm(emptyProduct); setError('') }
 
-  useEffect(() => { if (data.settings) setSettings({ ...defaultSettings, ...data.settings }) }, [data.settings])
 
   const save = useMutation({
     mutationFn: (payload:any) => editing?.new ? createStoreProduct(payload) : updateStoreProduct({ id: editing._id, payload }),
     onSuccess: () => { refresh(); close() },
     onError: (err:any) => setError(err?.response?.data?.message || 'The product could not be saved.'),
   })
-  const saveSettings = useMutation({ mutationFn: updateStoreSettings, onSuccess: refresh })
   const archive = useMutation({ mutationFn: archiveStoreProduct, onSuccess: () => { refresh(); close() } })
   const remove = useMutation({
     mutationFn: deleteStoreProduct,
     onSuccess: () => { refresh(); close() },
     onError: (err:any) => setError(err?.response?.data?.message || 'The product could not be deleted.'),
   })
-  const status = useMutation({ mutationFn: updateStoreOrderStatus, onSuccess: refresh })
 
   const add = () => { setError(''); setEditing({ new: true }); setForm(emptyProduct); setTab('products') }
   const edit = (product:any) => {
@@ -90,6 +79,7 @@ function StoreManager() {
       ...emptyProduct, ...product,
       price: String(product.price), compareAtPrice: String(product.compareAtPrice || ''), stock: String(product.stock),
       sizes: listToString(product.sizes), colors: readColors(product.colors),
+      variants: Object.fromEntries((product.variants || []).map((v:any) => [`${v.size}|${v.color || ''}`, String(v.stock ?? 0)])),
     })
   }
 
@@ -99,8 +89,8 @@ function StoreManager() {
     try {
       const url = await uploadFile(file)
       if (!url) return
-      if (target === 'hero') setSettings((old:any) => ({ ...old, heroImage: url }))
-      else setForm((old:any) => ({ ...old, images: [...old.images, url] }))
+      if (target === 'product') setForm((old:any) => ({ ...old, images: [...old.images, url] }))
+      return url
     } finally { setUploading(false) }
   }
 
@@ -110,9 +100,15 @@ function StoreManager() {
   const addColor = () => setForm((old:any) => ({ ...old, colors: [...old.colors, { name: '', stock: '0' }] }))
   const removeColor = (index:number) => setForm((old:any) => ({ ...old, colors: old.colors.filter((_:any, i:number) => i !== index) }))
 
-  // With colourways the total is the sum of them, matching how the server stores it.
+  // With colourways the total is the sum of them, matching how the server stores it. With
+  // sizes, stock is per size (and colour), and colour totals are worked out from that.
   const colorRows = form.colors.filter((color:any) => color.name.trim())
-  const colorTotal = colorRows.reduce((sum:number, color:any) => sum + (Number(color.stock) || 0), 0)
+  const sizeList = stringToList(form.sizes)
+  const cell = (size:string, color = '') => Number(form.variants[`${size}|${color}`]) || 0
+  const sizedColorTotal = (color:string) => sizeList.reduce((sum, size) => sum + cell(size, color), 0)
+  const sizedTotal = colorRows.length ? colorRows.reduce((sum:number, c:any) => sum + sizedColorTotal(c.name.trim()), 0) : sizeList.reduce((sum, size) => sum + cell(size), 0)
+  const colorTotal = sizeList.length ? sizedTotal : colorRows.reduce((sum:number, color:any) => sum + (Number(color.stock) || 0), 0)
+  const setCell = (size:string, color:string, value:string) => setForm((old:any) => ({ ...old, variants: { ...old.variants, [`${size}|${color}`]: value } }))
 
   const submit = (event:any) => {
     event.preventDefault()
@@ -120,13 +116,17 @@ function StoreManager() {
     const names = colorRows.map((color:any) => color.name.trim().toLowerCase())
     if (new Set(names).size !== names.length) return setError('Each colour can only be listed once.')
 
+    const variants = sizeList.length
+      ? (colorRows.length ? sizeList.flatMap(size => colorRows.map((c:any) => ({ size, color: c.name.trim(), stock: Math.max(0, cell(size, c.name.trim())) }))) : sizeList.map(size => ({ size, color: '', stock: Math.max(0, cell(size)) })))
+      : []
     save.mutate({
       ...form,
       price: Number(form.price),
       compareAtPrice: form.compareAtPrice ? Number(form.compareAtPrice) : undefined,
-      stock: colorRows.length ? colorTotal : Number(form.stock),
-      sizes: stringToList(form.sizes),
-      colors: colorRows.map((color:any) => ({ name: color.name.trim(), stock: Math.max(0, Number(color.stock) || 0) })),
+      stock: sizeList.length || colorRows.length ? colorTotal : Number(form.stock),
+      sizes: sizeList,
+      colors: colorRows.map((color:any) => ({ name: color.name.trim(), stock: sizeList.length ? sizedColorTotal(color.name.trim()) : Math.max(0, Number(color.stock) || 0) })),
+      variants,
     })
   }
 
@@ -143,7 +143,7 @@ function StoreManager() {
     </div>
 
     <div className="flex gap-1 border-b overflow-x-auto" role="tablist">
-      {([['products', 'Products & stock'], ['orders', 'Orders'], ['settings', 'Storefront settings']] as const).map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={`-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${tab === value ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`} onClick={() => setTab(value)}>{label}</button>)}
+      {([['products', 'Products & stock'], ['orders', 'Orders'], ['complaints', `Problem reports${data.openComplaints ? ` (${data.openComplaints})` : ''}`], ['settings', 'Settings']] as const).map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={`-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${tab === value ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`} onClick={() => setTab(value)}>{label}</button>)}
     </div>
 
     <Dialog open={Boolean(editing)} onOpenChange={isOpen => { if (!isOpen) close() }}>
@@ -161,10 +161,10 @@ function StoreManager() {
           <Field label="Compare-at price (₦)"><Input min="0" type="number" value={form.compareAtPrice} onChange={event => setForm({ ...form, compareAtPrice: event.target.value })} /></Field>
 
           <Field label="Stock count">
-            <Input required={!colorRows.length} min="0" type="number" disabled={colorRows.length > 0}
-              value={colorRows.length ? String(colorTotal) : form.stock}
+            <Input required={!colorRows.length && !sizeList.length} min="0" type="number" disabled={colorRows.length > 0 || sizeList.length > 0}
+              value={colorRows.length || sizeList.length ? String(colorTotal) : form.stock}
               onChange={event => setForm({ ...form, stock: event.target.value })} />
-            <span className="text-xs text-muted-foreground">{colorRows.length ? 'Added up from the colours below.' : 'Add colours below to track stock per colour.'}</span>
+            <span className="text-xs text-muted-foreground">{sizeList.length ? 'Added up from the size table below.' : colorRows.length ? 'Added up from the colours below.' : 'Add sizes or colours below to track stock for each.'}</span>
           </Field>
           <Field label="Sizes (comma separated)"><Input placeholder="XS, S, M, L, XL" value={form.sizes} onChange={event => setForm({ ...form, sizes: event.target.value })} /></Field>
 
@@ -174,12 +174,22 @@ function StoreManager() {
             {/* Keyed by position: a name key would remount the input on every keystroke. */}
             {form.colors.map((color:any, index:number) => <div className="grid grid-cols-[1fr_140px_auto] gap-3 items-end border rounded-lg p-3" key={index}>
               <Field label="Colour"><Input placeholder="Royale blue" value={color.name} onChange={event => setColor(index, 'name', event.target.value)} /></Field>
-              <Field label="In stock"><Input min="0" type="number" value={color.stock} onChange={event => setColor(index, 'stock', event.target.value)} /></Field>
+              <Field label="In stock"><Input min="0" type="number" disabled={sizeList.length > 0} value={sizeList.length ? String(sizedColorTotal(color.name.trim())) : color.stock} onChange={event => setColor(index, 'stock', event.target.value)} /></Field>
               <Button type="button" variant="ghost" size="icon" aria-label="Remove colour" onClick={() => removeColor(index)}><Trash2 className="h-4 w-4" /></Button>
             </div>)}
             <div><Button type="button" variant="outline" size="sm" onClick={addColor}><Plus className="h-4 w-4 mr-2" />Add colour</Button></div>
             <p className="text-xs text-muted-foreground">A colour on zero shows in the shop as sold out and cannot be added to a bag.</p>
           </div>
+
+          {sizeList.length > 0 && <div className="md:col-span-2 grid gap-2">
+            <p className="text-sm font-medium">Stock for each size{colorRows.length ? ' and colour' : ''}</p>
+            {!editing?.new && !(editing?.variants?.length) && <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-800 dark:text-amber-300">This product doesn't have stock per size yet. Fill in the table; until you save, the shop uses the old total.</p>}
+            <div className="overflow-x-auto"><table className="text-sm">
+              <thead><tr><th className="pr-3 text-left font-medium">Size</th>{(colorRows.length ? colorRows.map((c:any) => c.name.trim()) : ['In stock']).map((name:string) => <th key={name} className="px-2 text-left font-medium">{name}</th>)}</tr></thead>
+              <tbody>{sizeList.map(size => <tr key={size}><td className="pr-3 py-1">{size}</td>{(colorRows.length ? colorRows.map((c:any) => c.name.trim()) : ['']).map((color:string) => <td key={color} className="px-2 py-1"><Input aria-label={`Stock for size ${size}${color ? ` in ${color}` : ''}`} className="w-24" min="0" type="number" value={form.variants[`${size}|${color}`] ?? ''} onChange={event => setCell(size, color, event.target.value)} /></td>)}</tr>)}</tbody>
+            </table></div>
+            <p className="text-xs text-muted-foreground">A size on zero shows as sold out in the shop.</p>
+          </div>}
 
           <label className="grid gap-2 text-sm md:col-span-2">Description<Textarea required value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} /></label>
 
@@ -203,20 +213,7 @@ function StoreManager() {
       </DialogContent>
     </Dialog>
 
-    {tab === 'settings' && <form className="border rounded-lg p-5 bg-card grid md:grid-cols-2 gap-4" onSubmit={event => { event.preventDefault(); saveSettings.mutate(settings) }}>
-      <div className="md:col-span-2"><h2 className="text-xl font-semibold">Storefront campaign</h2><p className="text-sm text-muted-foreground mt-1">These fields control the ATP ROYALE landing page and service messages.</p></div>
-      <Field label="Store name"><Input value={settings.name} onChange={event => setSettings({ ...settings, name: event.target.value })} /></Field>
-      <Field label="Announcement bar"><Input value={settings.announcement} onChange={event => setSettings({ ...settings, announcement: event.target.value })} /></Field>
-      <Field label="Hero eyebrow"><Input value={settings.heroEyebrow} onChange={event => setSettings({ ...settings, heroEyebrow: event.target.value })} /></Field>
-      <Field label="Hero title"><Input value={settings.heroTitle} onChange={event => setSettings({ ...settings, heroTitle: event.target.value })} /></Field>
-      <label className="grid gap-2 text-sm md:col-span-2">Hero description<Textarea value={settings.heroSubtitle} onChange={event => setSettings({ ...settings, heroSubtitle: event.target.value })} /></label>
-      <Field label="Primary button"><Input value={settings.primaryCta} onChange={event => setSettings({ ...settings, primaryCta: event.target.value })} /></Field>
-      <Field label="Secondary button"><Input value={settings.secondaryCta} onChange={event => setSettings({ ...settings, secondaryCta: event.target.value })} /></Field>
-      <label className="grid gap-2 text-sm md:col-span-2">Delivery note<Textarea value={settings.deliveryNote} onChange={event => setSettings({ ...settings, deliveryNote: event.target.value })} /></label>
-      <label className="grid gap-2 text-sm md:col-span-2">Returns note<Textarea value={settings.returnsNote} onChange={event => setSettings({ ...settings, returnsNote: event.target.value })} /></label>
-      <div className="md:col-span-2"><p className="text-sm mb-2">Hero image</p><div className="flex items-center gap-4">{settings.heroImage && <img src={settings.heroImage} className="h-28 w-44 object-cover rounded border" />}<label className="h-28 w-44 border border-dashed rounded grid place-items-center cursor-pointer text-sm"><span className="grid justify-items-center gap-2"><ImagePlus />{settings.heroImage ? 'Replace image' : 'Upload image'}</span><input className="hidden" type="file" accept="image/*" disabled={uploading} onChange={event => upload(event.target.files?.[0] || null, 'hero')} /></label></div></div>
-      <div className="md:col-span-2 flex justify-end"><Button disabled={saveSettings.isPending || uploading}><Save className="h-4 w-4 mr-2" />{saveSettings.isPending ? 'Saving…' : 'Save storefront'}</Button></div>
-    </form>}
+    {tab === 'settings' && <StoreSettingsForm settings={data.settings} onSaved={refresh} uploadHero={file => upload(file, 'hero')} uploading={uploading} />}
 
     {isLoading ? <LoadingState text="Loading the store…" /> : tab === 'products' ? <div className="grid gap-3">{data.products.map((product:any) => {
       const colors = readColors(product.colors)
@@ -237,10 +234,11 @@ function StoreManager() {
             </span>)}
           </p>}
           {soldOut.length > 0 && soldOut.length === colors.length && <p className="mt-1 text-xs text-destructive">Every colour is sold out.</p>}
+          {product.variants?.length > 0 && (() => { const out = product.variants.filter((v:any) => !v.stock); return out.length ? <p className="mt-1 text-xs text-destructive">Sold out: {out.map((v:any) => `${v.size}${v.color ? ` ${v.color}` : ''}`).join(', ')}</p> : null })()}
         </div>
         <Button variant="outline" size="sm" onClick={() => edit(product)}><Pencil className="h-4 w-4 mr-2" />Edit</Button>
       </article>
-    })}</div> : tab === 'orders' ? <div className="grid gap-3">{!data.orders.length && <div className="border border-dashed rounded-lg p-12 text-center text-muted-foreground">No store orders yet.</div>}{data.orders.map((order:any) => <article className="border rounded-lg p-5 bg-card grid md:grid-cols-[1fr_auto_auto] gap-5 items-center" key={order._id}><div><div className="flex gap-2 items-center"><strong>{order.orderNumber}</strong><span className={`text-xs px-2 py-1 rounded ${order.paymentStatus === 'Paid' ? 'bg-[#9be229]/20 text-[#3d6600] dark:text-[#a6e22e]' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}`}>{order.paymentStatus}</span></div><p className="text-sm mt-2">{order.user?.fullName || 'Customer'} · {order.user?.email}</p><p className="text-sm text-muted-foreground">{order.items.map((item:any) => `${item.quantity}× ${item.name}${item.size ? ` / ${item.size}` : ''}${item.color ? ` / ${item.color}` : ''}`).join(', ')}</p></div><strong>{money(order.total)}</strong><select className="border rounded px-3 py-2 bg-background" value={order.status} disabled={order.paymentStatus !== 'Paid'} onChange={event => status.mutate({ id: order._id, status: event.target.value })}>{['Awaiting payment', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map(value => <option key={value}>{value}</option>)}</select></article>)}</div> : null}
+    })}</div> : tab === 'orders' ? <OrdersTab orders={data.orders} onChanged={refresh} /> : tab === 'complaints' ? <ComplaintsTab onChanged={refresh} /> : null}
   </div>
 }
 

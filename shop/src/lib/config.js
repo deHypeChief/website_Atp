@@ -4,7 +4,7 @@ export const SHOP_URL = (import.meta.env.VITE_SHOP_URL || window.location.origin
 
 export const DEFAULT_SETTINGS = {
   name: 'ATP ROYALE',
-  announcement: 'Complimentary Abuja delivery on orders over ₦75,000',
+  announcement: '',
   heroEyebrow: 'ATP ROYALE / Collection 01',
   heroTitle: 'Dress for the next point.',
   heroSubtitle: 'Court-built essentials and club pieces for the way you play, train and move.',
@@ -12,7 +12,9 @@ export const DEFAULT_SETTINGS = {
   primaryCta: 'Shop the collection',
   secondaryCta: 'Explore court gear',
   deliveryNote: 'Abuja delivery in 1–2 working days. Nationwide delivery in 3–5 working days.',
-  returnsNote: 'Easy exchanges on unworn items within 7 days.',
+  returnsNote: 'Faulty or not as described? Return it within 30 days of delivery for a refund. Unworn items can be exchanged within 7 days.',
+  supportPhone: '',
+  supportEmail: '',
 }
 
 export const money = value => `₦${Number(value || 0).toLocaleString('en-NG')}`

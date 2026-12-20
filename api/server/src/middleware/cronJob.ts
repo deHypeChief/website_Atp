@@ -40,3 +40,22 @@ export const classReminderJob = new Elysia({ name: "cron_ClassReminders" })
             },
         })
     );
+
+// Every 5 minutes: unpaid store orders whose stock hold has run out are checked with
+// Paystack (a missed notification still gets honoured), then expired and their stock returned.
+export const storeHoldJob = new Elysia({ name: "cron_StoreHolds" })
+    .use(
+        cron({
+            name: "storeHolds",
+            pattern: "*/5 * * * *",
+            async run() {
+                try {
+                    const { expireUnpaidOrders } = await import("../routes/store/service");
+                    const r = await expireUnpaidOrders();
+                    if (r.confirmed || r.expired || r.closed) console.log("Store holds:", JSON.stringify(r));
+                } catch (err) {
+                    console.error("Store hold check failed:", err);
+                }
+            },
+        })
+    );

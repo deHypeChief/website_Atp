@@ -11,6 +11,9 @@ interface IAdmin extends Document {
   lastLoginAt?: Date | null;
   loginFails: number;
   lockedUntil?: Date | null;
+  totpEnabled: boolean;
+  totpSecret?: string;
+  totpPending?: string;
   comparePin(candidatePin: string): Promise<boolean>;
 }
 
@@ -29,6 +32,10 @@ const adminSchema = new mongoose.Schema<IAdmin>({
   // Wrong PINs in a row; after 8 the account is locked for 15 minutes.
   loginFails: { type: Number, default: 0 },
   lockedUntil: { type: Date, default: null },
+  // Two-step sign-in with an authenticator app. Secrets are encrypted (lib/totp.ts).
+  totpEnabled: { type: Boolean, default: false },
+  totpSecret: { type: String, default: "", select: false },
+  totpPending: { type: String, default: "", select: false },
 }, { timestamps: true });
 
 adminSchema.pre('save', async function(next) {

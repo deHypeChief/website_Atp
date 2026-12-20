@@ -7,6 +7,7 @@ import Coach from "../../coach/model";
 import CoachAssignment from "../../coachAssigments/model";
 import Tournament from "../../tournament/model";
 import Match from "../../match/model";
+import StoreComplaint from "../../store/complaint.model";
 import StoreOrder from "../../store/order.model";
 import { CommunityComment } from "../../community/model";
 import { FreeSession } from "../../perks/model";
@@ -26,12 +27,14 @@ const today = new Elysia()
         const weekAgo = new Date(now.getTime() - 7 * DAY);
         const weekAhead = new Date(now.getTime() + 7 * DAY);
         const [
-            waitingForCoach, freeSessionRequests, ordersToShip, coachesWithoutLogin,
+            waitingForCoach, freeSessionRequests, ordersToShip, problemReports, refundsFailed, coachesWithoutLogin,
             membershipsEnding, trainingEnding, members, training, signupsThisWeek, commentsThisWeek, upcoming,
         ] = await Promise.all([
             CoachAssignment.countDocuments({ status: "Pending" }),
             FreeSession.countDocuments({ status: "requested" }),
             StoreOrder.countDocuments({ paymentStatus: "Paid", status: "Processing" }),
+            StoreComplaint.countDocuments({ status: "open" }),
+            StoreOrder.countDocuments({ "refund.status": "failed" }),
             Coach.countDocuments({ active: { $ne: false }, portalAccess: { $ne: true } }),
             Subscription.countDocuments({ ...activeFilter("membership", now), "membership.endDate": { $lte: weekAhead } }),
             Subscription.countDocuments({ ...activeFilter("training", now), "training.endDate": { $lte: weekAhead } }),
@@ -43,7 +46,7 @@ const today = new Elysia()
         ]);
         const counts = await Promise.all(upcoming.map((t: any) => Match.countDocuments({ tournament: t._id })));
         return {
-            attention: { waitingForCoach, freeSessionRequests, ordersToShip, coachesWithoutLogin, membershipsEnding, trainingEnding },
+            attention: { waitingForCoach, freeSessionRequests, ordersToShip, problemReports, refundsFailed, coachesWithoutLogin, membershipsEnding, trainingEnding },
             numbers: { members, training, signupsThisWeek, commentsThisWeek },
             tournaments: upcoming.map((t: any, i: number) => ({
                 _id: t._id, name: t.name, date: t.date, category: t.category,

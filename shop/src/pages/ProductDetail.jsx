@@ -43,14 +43,19 @@ export default function ProductDetail() {
   // is what limits the bag.
   const colors = product.colors || []
   const chosenColor = colors.find(option => option.name === color)
-  const available = chosenColor ? chosenColor.stock : product.stock
+  // With per-size stock, a size (in a colour) sells out on its own.
+  const variants = product.variants || []
+  const variantStock = (s, c) => variants.find(v => v.size === s && (v.color || '') === (colors.length ? c : ''))?.stock ?? 0
+  const sizeStock = s => !variants.length ? null : colors.length && !color ? variants.filter(v => v.size === s).reduce((sum, v) => sum + v.stock, 0) : variantStock(s, color)
+  const colorStock = option => variants.length && size ? variantStock(size, option.name) : option.stock
+  const available = variants.length && size && (!colors.length || color) ? variantStock(size, color) : chosenColor ? chosenColor.stock : product.stock
   const allSoldOut = colors.length > 0 && colors.every(option => !option.stock)
   const add = () => {
     if (product.sizes?.length && !size) { setMessage('Choose your size before adding this piece.'); return }
     if (colors.length && !color) { setMessage('Choose your colour before adding this piece.'); return }
-    if (!available) { setMessage(chosenColor ? `${color} is sold out.` : 'This piece is sold out.'); return }
+    if (!available) { setMessage(size && variants.length ? `Size ${size}${color ? ` in ${color}` : ''} is sold out.` : chosenColor ? `${color} is sold out.` : 'This piece is sold out.'); return }
     if (quantity >= available) { setMessage(`All ${available} available pieces are already in your bag.`); return }
-    cart.add(product, { size, color }); setMessage('Added to your ATP ROYALE bag.')
+    cart.add(product, { size, color, stock: available }); setMessage('Added to your ATP ROYALE bag.')
   }
   const decrease = () => {
     if (!selectedLine) return
@@ -71,15 +76,15 @@ export default function ProductDetail() {
         <div className="RoyaleDetailPrice"><strong>{money(product.price)}</strong>{product.compareAtPrice > product.price && <del>{money(product.compareAtPrice)}</del>}</div>
         <span className="RoyaleStock"><i className={available && !allSoldOut ? '' : 'sold'} />{allSoldOut ? 'Currently sold out' : available ? `${available} ready to dispatch${chosenColor ? ` in ${chosenColor.name}` : ''}` : chosenColor ? `${chosenColor.name} is sold out` : 'Currently sold out'}</span>
         <p className="RoyaleDescription">{product.description}</p>
-        {colors.length > 0 && <fieldset className="RoyaleOptions"><legend>Colour <span>{color || 'Select one'}</span></legend><div>{colors.map(option => <button type="button" className={`${color === option.name ? 'active' : ''} ${option.stock ? '' : 'soldOut'}`} key={option.name} disabled={!option.stock} title={option.stock ? `${option.stock} available` : 'Sold out'} onClick={() => { setColor(option.name); setMessage('') }}>{option.name}{!option.stock && <em>Sold out</em>}</button>)}</div></fieldset>}
-        {product.sizes?.length > 0 && <fieldset className="RoyaleOptions RoyaleSizes"><legend>Size <span>{size || 'Select one'}</span></legend><div>{product.sizes.map(value => <button type="button" className={size === value ? 'active' : ''} key={value} onClick={() => { setSize(value); setMessage('') }}>{value}</button>)}</div></fieldset>}
+        {colors.length > 0 && <fieldset className="RoyaleOptions"><legend>Colour <span>{color || 'Select one'}</span></legend><div>{colors.map(option => { const left = colorStock(option); return <button type="button" className={`${color === option.name ? 'active' : ''} ${left ? '' : 'soldOut'}`} key={option.name} disabled={!left} title={left ? `${left} available` : 'Sold out'} onClick={() => { setColor(option.name); setMessage('') }}>{option.name}{!left && <em>Sold out</em>}</button> })}</div></fieldset>}
+        {product.sizes?.length > 0 && <fieldset className="RoyaleOptions RoyaleSizes"><legend>Size <span>{size || 'Select one'}</span></legend><div>{product.sizes.map(value => { const left = sizeStock(value); const out = left === 0; return <button type="button" className={`${size === value ? 'active' : ''} ${out ? 'soldOut' : ''}`} key={value} disabled={out} title={out ? 'Sold out' : left ? `${left} available` : undefined} onClick={() => { setSize(value); setMessage('') }}>{value}{out && <em>Sold out</em>}</button> })}</div></fieldset>}
         {message && <p className="RoyaleAddMessage" aria-live="polite">{message}</p>}
         <div className="RoyaleQuantityControl" aria-label={`${product.name} quantity in bag`}>
           <button type="button" aria-label={`Decrease ${product.name} quantity`} disabled={!quantity} onClick={decrease}>−</button>
           <span><small>{available ? 'Quantity in bag' : 'Sold out'}</small><strong>{String(quantity).padStart(2, '0')}</strong></span>
           <button type="button" aria-label={`Increase ${product.name} quantity`} disabled={!available || quantity >= available} onClick={add}>+</button>
         </div>
-        <div className="RoyaleProductService"><div><Icon icon="solar:delivery-linear" /><span><strong>Nationwide delivery</strong>Tracked from ATP to your door.</span></div><div><Icon icon="solar:shield-check-linear" /><span><strong>Secure payment</strong>Protected checkout with Paystack.</span></div><div><Icon icon="solar:user-check-rounded-linear" /><span><strong>Player account</strong>Order updates live in your ATP dashboard.</span></div></div>
+        <div className="RoyaleProductService"><div><Icon icon="solar:delivery-linear" /><span><strong>Delivery or collection</strong>Fees are shown in your bag before you pay.</span></div><div><Icon icon="solar:shield-check-linear" /><span><strong>Secure payment</strong>Protected checkout with Paystack.</span></div><div><Icon icon="solar:user-check-rounded-linear" /><span><strong>Player account</strong>Order updates live in your ATP dashboard.</span></div></div>
       </div>
     </section>
     {related.length > 0 && <section className="RoyaleRelated RoyaleShell"><header className="RoyaleSectionHeader"><div><p>Complete the kit</p><h2>Same court code.</h2></div><Link to={`/catalog?category=${encodeURIComponent(product.category)}`}>See {product.category} <Icon icon="solar:arrow-right-linear" /></Link></header><div className="RoyaleProductGrid">{related.map((item, index) => <ProductCard key={item._id} product={item} index={index} />)}</div></section>}

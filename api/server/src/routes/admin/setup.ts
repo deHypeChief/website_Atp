@@ -2,6 +2,7 @@ import Elysia, { t } from 'elysia'
 
 export const createAdminModel = new Elysia().model({
     createAdminModel: t.Object({
+        role: t.Optional(t.String()),
         adminName: t.String({
             error: {
                 message: "No admin name provided"

@@ -12,6 +12,17 @@ const colorSchema = new mongoose.Schema({
   stock: { type:Number, required:true, min:0, default:0 },
 }, { _id:false });
 
+/**
+ * Stock for one size, or one size in one colour. A product with sizes keeps all of its
+ * stock here, and its colour and total stock are the sums of these rows; a product without
+ * sizes keeps using colour or total stock as before.
+ */
+const variantSchema = new mongoose.Schema({
+  size: { type:String, required:true, trim:true },
+  color: { type:String, default:"", trim:true },
+  stock: { type:Number, required:true, min:0, default:0 },
+}, { _id:false });
+
 const productSchema = new mongoose.Schema({
   name: { type:String, required:true, trim:true },
   slug: { type:String, required:true, unique:true, lowercase:true, trim:true },
@@ -24,6 +35,7 @@ const productSchema = new mongoose.Schema({
   images: [{ type:String }],
   sizes: [{ type:String, trim:true }],
   colors: { type:[colorSchema], default:[] },
+  variants: { type:[variantSchema], default:[] },
   badge: { type:String, default:"", trim:true },
   featured: { type:Boolean, default:false },
   active: { type:Boolean, default:true },

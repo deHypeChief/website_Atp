@@ -16,10 +16,12 @@ export function CartProvider({ children }) {
     total: items.reduce((sum, item) => sum + item.price * item.quantity, 0),
     add(product, options = {}) {
       setItems(current => {
-        const incoming = { _id: product._id, slug: product.slug, name: product.name, category: product.category, price: product.price, image: product.images?.[0] || '', stock: product.stock, quantity: 1, size: options.size || '', color: options.color || '' }
+        // stock is what's left of the chosen size and colour, so the bag can't hold more than exists.
+        const stock = options.stock ?? product.stock
+        const incoming = { _id: product._id, slug: product.slug, name: product.name, category: product.category, price: product.price, image: product.images?.[0] || '', stock, quantity: 1, size: options.size || '', color: options.color || '' }
         const key = variantKey(incoming)
         const found = current.find(item => variantKey(item) === key)
-        return found ? current.map(item => variantKey(item) === key ? { ...item, stock: product.stock, quantity: Math.min(product.stock, item.quantity + 1) } : item) : [...current, incoming]
+        return found ? current.map(item => variantKey(item) === key ? { ...item, stock, quantity: Math.min(stock, item.quantity + 1) } : item) : [...current, incoming]
       })
     },
     update(key, quantity) { setItems(current => current.map(item => variantKey(item) === key ? { ...item, quantity: Math.max(1, Math.min(item.stock, quantity)) } : item)) },
