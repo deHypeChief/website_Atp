@@ -10,9 +10,8 @@ const extensionFor = (file: File) => {
   return file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
 };
 
-export default new Elysia({ prefix: "/uploads" })
-  .use(isAdmin_Authenticated)
-  .post("/image", async ({ body, set }) => {
+/** Checks and stores one uploaded image in R2. Shared by the admin and the vendor portal. */
+export async function handleImageUpload(body: unknown, set: { status?: number | string }) {
     const file = (body as { image?: File })?.image;
     if (!(file instanceof File)) {
       set.status = 400;
@@ -41,7 +40,11 @@ export default new Elysia({ prefix: "/uploads" })
       set.status = 502;
       return { message: "Image upload failed" };
     }
-  })
+  }
+
+export default new Elysia({ prefix: "/uploads" })
+  .use(isAdmin_Authenticated)
+  .post("/image", ({ body, set }) => handleImageUpload(body, set))
   .delete("/image", async ({ body, set }) => {
     // Accepts either the stored public URL or the raw object key.
     const { imageUrl, key: rawKey } = (body ?? {}) as { imageUrl?: string; key?: string };

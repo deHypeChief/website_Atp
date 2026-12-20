@@ -19,6 +19,10 @@ const RULES: Array<{ methods: RegExp, path: RegExp, need: AdminRole, what: strin
   { methods: /^(POST|PUT|PATCH|DELETE)$/, path: /^\/billing\/packages\/admin(\/|$)/, need: "finance", what: "change training prices" },
   { methods: /^GET$/, path: /^\/admin\/payments(\/|$)/, need: "finance", what: "see the payments ledger" },
   { methods: /^POST$/, path: /^\/store\/admin\/orders\/[^/]+\/refund$/, need: "finance", what: "refund orders" },
+  { methods: /^PUT$/, path: /^\/store\/admin\/vendors\/[^/]+\/status$/, need: "owner", what: "approve or pause vendors" },
+  { methods: /^(POST|PUT)$/, path: /^\/store\/admin\/vendors\/[^/]+\/bank-confirmed$/, need: "finance", what: "confirm vendor bank details" },
+  { methods: /^PUT$/, path: /^\/store\/admin\/listings\/[^/]+\/review$/, need: "finance", what: "set prices on vendor items" },
+  { methods: /^(GET|POST)$/, path: /^\/store\/admin\/payouts(\/|$)/, need: "finance", what: "see or record vendor payouts" },
 ];
 
 /** The rule an admin's role doesn't meet for this request, if any. */

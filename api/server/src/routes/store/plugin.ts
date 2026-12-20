@@ -9,12 +9,23 @@ import StoreComplaint from "./complaint.model";
 import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
 import { hasRole } from "../../lib/adminRoles";
 import { availableFor, holdStock, readStock, releaseStock } from "./stock";
+import { advanceParts, buildParts, holdForComplaint, recordSale, releaseHold } from "../vendor/service";
 import { HOLD_MINUTES, addBusinessDays, addHistory, confirmStoreOrder, deliveryOptions, failStoreOrder, newOrderNumber, notifyBuyer, refundStoreOrder } from "./service";
 
 const slugify=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
 
 /** Everything the schema accepts, with sizes, colours and stock reconciled. */
 const readProduct=(data:any)=>({...data,...readStock(data)});
+
+// Buyers never see who supplies an item or what ATP pays for it.
+const VENDOR_FIELDS="-vendor -vendorPrice -review -vendorPaused -vendorArchived";
+const publicOrder=(order:any)=>{
+  if(!order)return order;
+  const o=typeof order.toObject==="function"?order.toObject():{...order};
+  o.items=(o.items||[]).map(({vendor,vendorPrice,...item}:any)=>item);
+  o.parts=(o.parts||[]).map(({vendor,...part}:any)=>part);
+  return o;
+};
 
 const adminName=(admin:any)=>admin?.adminName||admin?.adminEmail||"admin";
 const COMPLAINT_TYPES=["not_received","faulty","not_as_described","wrong_item","other"];
@@ -36,11 +47,11 @@ const customerStore = new Elysia()
       if(product.colors?.length&&!product.colors.find((option:any)=>option.name===color)){set.status=400;return {message:`Choose an available colour for ${product.name}`}}
       const left=availableFor(product,size,color);
       if(left<quantity){set.status=409;return {message:left?`Only ${left} ${product.name}${size?` in size ${size}`:""}${color?` in ${color}`:""} left`:`${product.name}${size?` in size ${size}`:""}${color?` in ${color}`:""} is sold out`}}
-      items.push({product:product._id,name:product.name,image:product.images?.[0]||"",price:product.price,quantity,size,color});
+      items.push({product:product._id,name:product.name,image:product.images?.[0]||"",price:product.price,quantity,size,color,...(product.vendor?{vendor:product.vendor,vendorPrice:product.vendorPrice||0}:{})});
     }
     const subtotal=items.reduce((sum,item)=>sum+(item.price*item.quantity),0);
     // Delivery: only options with a price set by ATP are offered, and the fee is shown before payment.
-    const options=await deliveryOptions(subtotal);
+    const options=await deliveryOptions(subtotal,{fromVendors:items.some(item=>item.vendor)});
     if(!options.length){set.status=409;return {message:"Delivery isn't set up yet, so orders can't be placed. Please contact ATP."}}
     const chosen=options.find(option=>option.method===payload.deliveryMethod)||(options.length===1?options[0]:null);
     if(!chosen){set.status=400;return {message:"Choose how you'd like to receive your order"}}
@@ -58,17 +69,17 @@ const customerStore = new Elysia()
     const reference=`ATP-STORE-${Date.now()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
     let order:any=null;
     for(let attempt=0;attempt<3&&!order;attempt++){
-      try{order=await StoreOrder.create({orderNumber:newOrderNumber(),user:user._id,items,subtotal,total,memberDiscount,deliveryMethod:chosen.method,deliveryFee:chosen.fee,delivery,paymentReference:reference,stockHeld:true,holdExpiresAt:new Date(Date.now()+HOLD_MINUTES*60_000),history:[{status:"Awaiting payment",at:new Date(),by:"buyer"}]})}
+      try{order=await StoreOrder.create({orderNumber:newOrderNumber(),user:user._id,items,subtotal,total,memberDiscount,deliveryMethod:chosen.method,deliveryFee:chosen.fee,delivery,parts:buildParts(items),paymentReference:reference,stockHeld:true,holdExpiresAt:new Date(Date.now()+HOLD_MINUTES*60_000),history:[{status:"Awaiting payment",at:new Date(),by:"buyer"}]})}
       catch(error:any){if(error?.code!==11000||!String(error?.message).includes("orderNumber")){await releaseStock(items);throw error}}
     }
     if(!order){await releaseStock(items);set.status=500;return {message:"Your order could not be created. Please try again."}}
     try{
       const shopOrigin=(Bun.env.SHOP_ORIGIN||"http://localhost:3003").replace(/\/$/,"");
       const payment=await paystack_Transaction({amount:String(Math.round(total*100)),email:user.email,reference,callback_url:`${shopOrigin}/payment/callback?orderId=${order._id}`});
-      return {order,paymentUrl:payment.data.authorization_url};
+      return {order:publicOrder(order),paymentUrl:payment.data.authorization_url};
     }catch(error){await releaseStock(items);await StoreOrder.findByIdAndDelete(order._id);set.status=502;return {message:"Payment could not be started"}}
   })
-  .get("/orders/me", async ({ user }) => ({orders:await StoreOrder.find({user:user._id,status:{$ne:"Expired"}}).sort({createdAt:-1})}))
+  .get("/orders/me", async ({ user }) => ({orders:(await StoreOrder.find({user:user._id,status:{$ne:"Expired"}}).sort({createdAt:-1})).map(publicOrder)}))
   // The cart shows the member price before checkout.
   .get("/member-price", async ({ user }) => {
     const [{premium},perks]=await Promise.all([membershipOf(user._id),getPerks()]);
@@ -77,8 +88,8 @@ const customerStore = new Elysia()
   .get("/orders/:id/verify", async ({ params:{id}, query, user, set, paystack_VerifyTransaction }) => {
     const order:any=await StoreOrder.findOne({_id:id,user:user._id});
     if(!order){set.status=404;return {message:"Order not found"}}
-    if(order.paymentStatus==="Refunded")return {message:"This order was refunded. Check your orders for details.",order,refunded:true};
-    if(order.paymentStatus==="Paid")return {message:order.refund?.status==="pending"?"Payment received, and a refund is on its way.":"Payment already confirmed",order,refunded:order.refund?.status==="pending"||undefined};
+    if(order.paymentStatus==="Refunded")return {message:"This order was refunded. Check your orders for details.",order:publicOrder(order),refunded:true};
+    if(order.paymentStatus==="Paid")return {message:order.refund?.status==="pending"?"Payment received, and a refund is on its way.":"Payment already confirmed",order:publicOrder(order),refunded:order.refund?.status==="pending"||undefined};
     const reference=String((query as any).reference||"");
     if(reference!==order.paymentReference){set.status=400;return {message:"Payment reference does not match this order"}}
     const verification=await paystack_VerifyTransaction(reference);
@@ -86,12 +97,12 @@ const customerStore = new Elysia()
     if(status==="success"){
       const result:any=await confirmStoreOrder(reference,Number(verification.data.amount),"buyer");
       if(!result.ok){set.status=400;return {message:"We couldn't match this payment to your order. Contact ATP with your order number."}}
-      if(result.refunded)return {message:"Your payment arrived after the item sold out, so we've refunded you in full.",order:result.order,refunded:true};
-      return {message:"Payment confirmed",order:result.order};
+      if(result.refunded)return {message:"Your payment arrived after the item sold out, so we've refunded you in full.",order:publicOrder(result.order),refunded:true};
+      return {message:"Payment confirmed",order:publicOrder(result.order)};
     }
     if(status==="failed"||status==="reversed"){await failStoreOrder(order,"Payment failed");set.status=400;return {message:"Payment was not successful"}}
     // Abandoned, pending or still processing: not a failure yet. The background check settles it.
-    set.status=202;return {message:"Your payment hasn't come through yet. If you paid by bank transfer it can take a few minutes; we'll update your order automatically.",order,pending:true};
+    set.status=202;return {message:"Your payment hasn't come through yet. If you paid by bank transfer it can take a few minutes; we'll update your order automatically.",order:publicOrder(order),pending:true};
   })
   .post("/orders/:id/complaints", async ({ params:{id}, body, user, set }) => {
     const order:any=await StoreOrder.findOne({_id:id,user:user._id});
@@ -105,6 +116,7 @@ const customerStore = new Elysia()
     const now=new Date();
     const complaint=await StoreComplaint.create({order:order._id,user:user._id,type,message:String(message).trim(),acknowledgedAt:now,respondBy:addBusinessDays(now,15)});
     addHistory(order,"Problem reported","buyer",type);await order.save();
+    await holdForComplaint(order._id);
     await notifyBuyer(order,"complaint_received",complaint.respondBy!.toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"}));
     set.status=201;return {message:"Thanks. We've received your report and will reply within 15 working days.",complaint};
   })
@@ -113,11 +125,15 @@ const customerStore = new Elysia()
 const adminStore = new Elysia({prefix:"/admin"})
   .use(isAdmin_Authenticated)
   .get("/overview", async () => {
-    const [products,orders,revenue,settings,openComplaints]=await Promise.all([Product.find().sort({createdAt:-1}),StoreOrder.find({status:{$ne:"Expired"}}).populate("user","fullName email phoneNumber").sort({createdAt:-1}),StoreOrder.aggregate([{$match:{paymentStatus:"Paid"}},{$group:{_id:null,total:{$sum:"$total"},count:{$sum:1}}}]),StoreSettings.findOne({key:"primary"}),StoreComplaint.countDocuments({status:"open"})]);
+    const [products,orders,revenue,settings,openComplaints]=await Promise.all([Product.find({vendorArchived:{$ne:true}}).populate("vendor","businessName").sort({createdAt:-1}),StoreOrder.find({status:{$ne:"Expired"}}).populate("user","fullName email phoneNumber").populate("items.vendor","businessName phone").populate("parts.vendor","businessName phone").sort({createdAt:-1}),StoreOrder.aggregate([{$match:{paymentStatus:"Paid"}},{$group:{_id:null,total:{$sum:"$total"},count:{$sum:1}}}]),StoreSettings.findOne({key:"primary"}),StoreComplaint.countDocuments({status:"open"})]);
     return {products,orders,revenue:revenue[0]?.total||0,paidOrders:revenue[0]?.count||0,settings,openComplaints};
   })
   .post("/products", async ({body,set})=>{try{const data=body as any;const product=await Product.create({...readProduct(data),slug:slugify(data.slug||data.name)});set.status=201;return {message:"Product created",product}}catch(error:any){set.status=error?.code===11000?409:400;return {message:error?.code===11000?"That product slug already exists":"Product could not be created"}}})
-  .put("/products/:id", async ({params:{id},body,set})=>{const data=body as any;const product=await Product.findByIdAndUpdate(id,{...readProduct(data),...(data.name||data.slug?{slug:slugify(data.slug||data.name)}:{})},{new:true,runValidators:true});if(!product){set.status=404;return {message:"Product not found"}}return {message:"Product updated",product}})
+  .put("/products/:id", async ({params:{id},body,set,adminRole}:any)=>{const {vendor:_v,vendorPrice:_vp,review:_r,vendorPaused:_vpz,vendorArchived:_va,...data}=(body||{}) as any;
+    // Vendor items: who supplies it and what ATP pays stay as the vendor and review set them; the shop price needs Finance.
+    const existing:any=await Product.findById(id).select("vendor price").lean();
+    if(existing?.vendor&&"price" in data&&Number(data.price)!==existing.price&&!hasRole(adminRole,"finance")){set.status=403;return {message:"Only Finance or an Owner can change the price of a vendor's item"}}
+    const product=await Product.findByIdAndUpdate(id,{...readProduct(data),...(data.name||data.slug?{slug:slugify(data.slug||data.name)}:{})},{new:true,runValidators:true});if(!product){set.status=404;return {message:"Product not found"}}return {message:"Product updated",product}})
   // Archiving hides a product but keeps it on past orders, which is the safe default.
   .delete("/products/:id", async ({params:{id},set})=>{const product=await Product.findByIdAndUpdate(id,{active:false},{new:true});if(!product){set.status=404;return {message:"Product not found"}}return {message:"Product archived",product}})
   // Deleting removes it outright. Orders keep their own copy of the name, image and price,
@@ -156,13 +172,15 @@ const adminStore = new Elysia({prefix:"/admin"})
     if(!order){set.status=404;return {message:"Order not found"}}
     if(!["Processing","Shipped","Delivered"].includes(status)){set.status=400;return {message:"Use Cancel to cancel an order"}}
     if(order.paymentStatus!=="Paid"){set.status=400;return {message:"Only paid orders can be shipped or delivered"}}
-    if(order.status===status)return {message:"Order updated",order};
-    order.status=status;
-    if(status==="Delivered")order.deliveredAt=new Date();
+    if(status==="Processing")return {message:"Order updated",order};
+    // Confirms every part of the order (ATP's and any vendor's) as sent or delivered.
+    const change=advanceParts(order,status==="Delivered"?"delivered":"shipped",{all:true});
+    if(!change.moved.length)return {message:"Order updated",order};
     addHistory(order,status,adminName(admin));
     await order.save();
-    if(status==="Shipped")await notifyBuyer(order,"shipped");
-    if(status==="Delivered")await notifyBuyer(order,"delivered");
+    for(const part of change.moved)if(part.vendor&&part.status==="delivered")await recordSale(order,part.vendor);
+    if(change.after!==change.before&&change.after==="Shipped")await notifyBuyer(order,"shipped");
+    if(change.after!==change.before&&change.after==="Delivered")await notifyBuyer(order,"delivered");
     return {message:"Order updated",order};
   })
   // Cancel an order. A paid order is refunded in full through Paystack.
@@ -206,13 +224,21 @@ const adminStore = new Elysia({prefix:"/admin"})
     await complaint.save();
     const order:any=await StoreOrder.findById(complaint.order);
     if(order&&status!=="open"){addHistory(order,"Problem answered",adminName(admin),complaint.outcome);await order.save();await notifyBuyer(order,"complaint_answered",complaint.resolution)}
+    // Vendor money paused by the report is released unless the answer is a refund (the refund settles it).
+    if(order&&status!=="open"&&complaint.outcome!=="refund"&&!(await StoreComplaint.exists({order:order._id,status:"open"})))await releaseHold(order._id);
     return {message:"Report updated",complaint};
   });
 
 export default new Elysia({prefix:"/store"})
   .get("/settings", async ()=>({settings:await StoreSettings.findOne({key:"primary"})}))
   // Delivery choices and fees for a basket worth `subtotal`, shown before checkout.
-  .get("/delivery-options", async ({query})=>({options:await deliveryOptions(Math.max(0,Number((query as any).subtotal)||0))}))
-  .get("/products", async ()=>({products:await Product.find({active:true}).sort({createdAt:-1})}))
-  .get("/products/:slug", async ({params:{slug},set})=>{const product=await Product.findOne({slug,active:true});if(!product){set.status=404;return {message:"Product not found"}}return {product}})
+  // `products` (ids) tells whether any item comes from a vendor, who can't offer collection.
+  .get("/delivery-options", async ({query})=>{
+    const q=query as any;
+    const ids=String(q.products||"").split(",").map((id:string)=>id.trim()).filter((id:string)=>/^[a-f0-9]{24}$/i.test(id)).slice(0,50);
+    const fromVendors=ids.length?Boolean(await Product.exists({_id:{$in:ids},vendor:{$ne:null}})):false;
+    return {options:await deliveryOptions(Math.max(0,Number(q.subtotal)||0),{fromVendors})};
+  })
+  .get("/products", async ()=>({products:await Product.find({active:true}).select(VENDOR_FIELDS).sort({createdAt:-1})}))
+  .get("/products/:slug", async ({params:{slug},set})=>{const product=await Product.findOne({slug,active:true}).select(VENDOR_FIELDS);if(!product){set.status=404;return {message:"Product not found"}}return {product}})
   .use(customerStore).use(adminStore);

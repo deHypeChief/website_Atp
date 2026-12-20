@@ -14,6 +14,7 @@ import { cancelStoreOrder, refundStoreOrder, updateStoreOrderStatus } from '@/ap
 export const money = (value: number) => `₦${Number(value || 0).toLocaleString('en-NG')}`
 const when = (d?: string) => d ? new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 const errorText = (e: any) => e?.response?.data?.message || 'Something went wrong. Try again.'
+const PART: Record<string, string> = { to_send: 'Not sent yet', shipped: 'Sent', delivered: 'Delivered', cancelled: 'Cancelled' }
 const METHOD: Record<string, string> = { abuja: 'Delivery in Abuja', nationwide: 'Delivery outside Abuja', collection: 'Collect from ATP' }
 
 const FILTERS = [
@@ -99,7 +100,11 @@ function OrderSheet({ order, onClose, onChanged }: { order: any, onClose: () => 
         </section>
         <section>
           <h3 className="mb-1 font-medium">Items</h3>
-          <ul className="space-y-1">{order.items.map((i: any, n: number) => <li key={n} className="flex justify-between gap-3"><span>{i.quantity}× {i.name}{i.size ? ` · size ${i.size}` : ''}{i.color ? ` · ${i.color}` : ''}</span><span>{money(i.price * i.quantity)}</span></li>)}</ul>
+          <ul className="space-y-1">{order.items.map((i: any, n: number) => <li key={n} className="flex justify-between gap-3"><span>{i.quantity}× {i.name}{i.size ? ` · size ${i.size}` : ''}{i.color ? ` · ${i.color}` : ''}{i.vendor && <span className="block text-xs text-muted-foreground">From {i.vendor.businessName || 'a vendor'} ({i.vendor.phone}) · they get {money((i.vendorPrice || 0) * i.quantity)}</span>}</span><span>{money(i.price * i.quantity)}</span></li>)}</ul>
+          {(order.parts || []).some((p: any) => p.vendor) && <div className="mt-2 space-y-1 rounded-md bg-muted/50 p-2 text-xs">
+            <p className="font-medium">Who sends what</p>
+            {order.parts.map((p: any, n: number) => <p key={n} className="flex justify-between gap-3"><span>{p.vendor ? p.vendor.businessName : 'ATP (own stock)'}{p.note ? ` · says: ${p.note}` : ''}</span><span>{PART[p.status] || p.status}</span></p>)}
+          </div>}
           <dl className="mt-2 space-y-1 border-t pt-2">
             {order.memberDiscount > 0 && <div className="flex justify-between text-muted-foreground"><dt>Premium member price ({order.memberDiscount}% off)</dt><dd>{money(itemsTotal)}</dd></div>}
             <div className="flex justify-between text-muted-foreground"><dt>Delivery</dt><dd>{order.deliveryFee ? money(order.deliveryFee) : 'Free'}</dd></div>

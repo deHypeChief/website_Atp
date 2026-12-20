@@ -13,6 +13,7 @@
 import { Route as rootRoute } from './routes/__root'
 import { Route as AdminImport } from './routes/_admin'
 import { Route as IndexImport } from './routes/index'
+import { Route as AdminVendorsImport } from './routes/_admin/vendors'
 import { Route as AdminTodayImport } from './routes/_admin/today'
 import { Route as AdminStoreImport } from './routes/_admin/store'
 import { Route as AdminSettingsImport } from './routes/_admin/settings'
@@ -49,6 +50,11 @@ const AdminRoute = AdminImport.update({
 const IndexRoute = IndexImport.update({
   path: '/',
   getParentRoute: () => rootRoute,
+} as any)
+
+const AdminVendorsRoute = AdminVendorsImport.update({
+  path: '/vendors',
+  getParentRoute: () => AdminRoute,
 } as any)
 
 const AdminTodayRoute = AdminTodayImport.update({
@@ -233,6 +239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTodayImport
       parentRoute: typeof AdminImport
     }
+    '/_admin/vendors': {
+      id: '/_admin/vendors'
+      path: '/vendors'
+      fullPath: '/vendors'
+      preLoaderRoute: typeof AdminVendorsImport
+      parentRoute: typeof AdminImport
+    }
     '/_admin/coaching/coaches': {
       id: '/_admin/coaching/coaches'
       path: '/coaching/coaches'
@@ -384,6 +397,7 @@ interface AdminRouteChildren {
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminStoreRoute: typeof AdminStoreRoute
   AdminTodayRoute: typeof AdminTodayRoute
+  AdminVendorsRoute: typeof AdminVendorsRoute
   AdminCoachingCoachesRoute: typeof AdminCoachingCoachesRoute
   AdminCoachingFreeSessionsRoute: typeof AdminCoachingFreeSessionsRoute
   AdminCoachingPackagesRoute: typeof AdminCoachingPackagesRoute
@@ -412,6 +426,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminSettingsRoute: AdminSettingsRoute,
   AdminStoreRoute: AdminStoreRoute,
   AdminTodayRoute: AdminTodayRoute,
+  AdminVendorsRoute: AdminVendorsRoute,
   AdminCoachingCoachesRoute: AdminCoachingCoachesRoute,
   AdminCoachingFreeSessionsRoute: AdminCoachingFreeSessionsRoute,
   AdminCoachingPackagesRoute: AdminCoachingPackagesRoute,
@@ -444,6 +459,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AdminSettingsRoute
   '/store': typeof AdminStoreRoute
   '/today': typeof AdminTodayRoute
+  '/vendors': typeof AdminVendorsRoute
   '/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/coaching/packages': typeof AdminCoachingPackagesRoute
@@ -474,6 +490,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AdminSettingsRoute
   '/store': typeof AdminStoreRoute
   '/today': typeof AdminTodayRoute
+  '/vendors': typeof AdminVendorsRoute
   '/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/coaching/packages': typeof AdminCoachingPackagesRoute
@@ -505,6 +522,7 @@ export interface FileRoutesById {
   '/_admin/settings': typeof AdminSettingsRoute
   '/_admin/store': typeof AdminStoreRoute
   '/_admin/today': typeof AdminTodayRoute
+  '/_admin/vendors': typeof AdminVendorsRoute
   '/_admin/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/_admin/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/_admin/coaching/packages': typeof AdminCoachingPackagesRoute
@@ -537,6 +555,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/store'
     | '/today'
+    | '/vendors'
     | '/coaching/coaches'
     | '/coaching/free-sessions'
     | '/coaching/packages'
@@ -566,6 +585,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/store'
     | '/today'
+    | '/vendors'
     | '/coaching/coaches'
     | '/coaching/free-sessions'
     | '/coaching/packages'
@@ -595,6 +615,7 @@ export interface FileRouteTypes {
     | '/_admin/settings'
     | '/_admin/store'
     | '/_admin/today'
+    | '/_admin/vendors'
     | '/_admin/coaching/coaches'
     | '/_admin/coaching/free-sessions'
     | '/_admin/coaching/packages'
@@ -655,6 +676,7 @@ export const routeTree = rootRoute
         "/_admin/settings",
         "/_admin/store",
         "/_admin/today",
+        "/_admin/vendors",
         "/_admin/coaching/coaches",
         "/_admin/coaching/free-sessions",
         "/_admin/coaching/packages",
@@ -695,6 +717,10 @@ export const routeTree = rootRoute
     },
     "/_admin/today": {
       "filePath": "_admin/today.tsx",
+      "parent": "/_admin"
+    },
+    "/_admin/vendors": {
+      "filePath": "_admin/vendors.tsx",
       "parent": "/_admin"
     },
     "/_admin/coaching/coaches": {

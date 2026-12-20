@@ -39,6 +39,20 @@ const productSchema = new mongoose.Schema({
   badge: { type:String, default:"", trim:true },
   featured: { type:Boolean, default:false },
   active: { type:Boolean, default:true },
+  // Vendor listings. ATP's own products have no vendor. A vendor listing is on sale (active)
+  // only once ATP has approved it and set `price`; `vendorPrice` is what ATP pays the vendor.
+  // Buyers never see these fields (see publicProduct in plugin.ts).
+  vendor: { type:mongoose.Schema.Types.ObjectId, ref:"Vendor", index:true },
+  vendorPrice: { type:Number, min:0 },
+  review: {
+    status: { type:String, enum:["", "submitted", "approved", "rejected"], default:"" },
+    note: { type:String, default:"" },
+    submittedAt: Date,
+    reviewedAt: Date,
+    by: String,
+  },
+  vendorPaused: { type:Boolean, default:false },
+  vendorArchived: { type:Boolean, default:false },
 }, { timestamps:true });
 
 export default mongoose.model("Product", productSchema);

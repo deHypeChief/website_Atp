@@ -22,6 +22,8 @@ import newsPlugin from "./routes/news/plugin";
 import siteContentPlugin from "./routes/siteContent/plugin";
 import storePlugin from "./routes/store/plugin";
 import uploadsPlugin from "./routes/uploads/plugin";
+import vendorPlugin from "./routes/vendor/plugin";
+import vendorAdminPlugin from "./routes/vendor/admin";
 import engagementPlugin from "./routes/engagement/plugin";
 import communityPlugin from "./routes/community/plugin";
 import matchCentrePlugin from "./routes/matchCentre/plugin";
@@ -61,6 +63,8 @@ app
   .use(siteContentPlugin)
   .use(storePlugin)
   .use(uploadsPlugin)
+  .use(vendorPlugin)
+  .use(vendorAdminPlugin)
   .use(engagementPlugin)
   .use(communityPlugin)
   .use(matchCentrePlugin)

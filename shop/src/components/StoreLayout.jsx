@@ -57,7 +57,7 @@ export default function StoreLayout() {
         <div><h3>ATP International</h3><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Training</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a></div>
         <div className="RoyaleFooterNotes"><h3>Club service</h3><p>{settings.deliveryNote}</p><p>{settings.returnsNote}</p></div>
       </div>
-      <div className="RoyaleFooterBottom"><span>© {new Date().getFullYear()} Amateur Tennis Pro</span><span>ATP ROYALE / Abuja, Nigeria</span></div>
+      <div className="RoyaleFooterBottom"><span>© {new Date().getFullYear()} Amateur Tennis Pro</span><span>ATP ROYALE / Abuja, Nigeria</span><Link to="/vendor">Sell through ATP</Link></div>
     </footer>
   </div>
 }

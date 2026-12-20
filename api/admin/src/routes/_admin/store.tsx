@@ -224,7 +224,11 @@ function StoreManager() {
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-semibold">{product.name}</h3>
             {product.featured && <span className="text-xs bg-primary/10 px-2 py-1 rounded">Featured</span>}
-            {!product.active && <span className="text-xs bg-muted px-2 py-1 rounded">Archived</span>}
+            {product.vendor && <span className="text-xs bg-sky-100 text-sky-900 dark:bg-sky-900/40 dark:text-sky-100 px-2 py-1 rounded">From {product.vendor.businessName || 'a vendor'} · they get {money(product.vendorPrice || 0)}</span>}
+            {product.vendor && product.review?.status === 'submitted' && <span className="text-xs bg-amber-100 text-amber-900 px-2 py-1 rounded">Waiting for review</span>}
+            {product.vendor && product.review?.status === 'rejected' && <span className="text-xs bg-muted px-2 py-1 rounded">Sent back to vendor</span>}
+            {product.vendor && product.vendorPaused && <span className="text-xs bg-muted px-2 py-1 rounded">Paused by vendor</span>}
+            {!product.active && !product.vendor && <span className="text-xs bg-muted px-2 py-1 rounded">Archived</span>}
           </div>
           <p className="text-sm text-muted-foreground">{product.category} · {money(product.price)}</p>
           <p className={`text-sm font-semibold mt-1 ${product.stock <= 5 ? 'text-orange-600' : ''}`}>{product.stock} in stock</p>
