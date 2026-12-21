@@ -73,8 +73,10 @@ export function advanceParts(order: any, target: "shipped" | "delivered", opts: 
 
 /** What ATP owes for one vendor's lines on an order. */
 function linesFor(order: any, vendor: any) {
+  // Items refunded on their own are left out: the vendor isn't paid for what the buyer got back.
   return (order.items || []).filter((i: any) => i.vendor && sameVendor(i.vendor, vendor))
-    .map((i: any) => ({ product: i.product, name: i.name, size: i.size, color: i.color, quantity: i.quantity, vendorPrice: i.vendorPrice || 0 }));
+    .map((i: any) => ({ product: i.product, name: i.name, size: i.size, color: i.color, quantity: i.quantity - (i.refundedQuantity || 0), vendorPrice: i.vendorPrice || 0 }))
+    .filter((l: any) => l.quantity > 0);
 }
 
 /** Records that ATP owes a vendor for their delivered part. Safe to call twice. */
@@ -97,8 +99,10 @@ export async function settleRefund(order: any, reason: string) {
     if (line.status === "owed" || line.status === "held") {
       line.status = "cancelled"; line.note = `Order refunded: ${reason}`; await line.save();
     } else if (line.status === "paid") {
-      const exists = await VendorPayable.exists({ order: order._id, vendor: line.vendor, kind: "recover" });
-      if (!exists) await VendorPayable.create({ vendor: line.vendor, order: order._id, orderNumber: order.orderNumber, kind: "recover", lines: line.lines, amount: -line.amount, status: "owed", note: `Refunded to the buyer after ATP paid you: ${reason}` });
+      // Whatever hasn't already been asked back (a single item may have been refunded before).
+      const asked = await VendorPayable.find({ order: order._id, vendor: line.vendor, kind: "recover" }).lean();
+      const remaining = line.amount + asked.reduce((s: number, r: any) => s + r.amount, 0);
+      if (remaining > 0) await VendorPayable.create({ vendor: line.vendor, order: order._id, orderNumber: order.orderNumber, kind: "recover", lines: line.lines, amount: -remaining, status: "owed", note: `Refunded to the buyer after ATP paid you: ${reason}` });
     }
   }
 }
@@ -159,5 +163,34 @@ export async function notifyVendorsCancelled(order: any, reason: string) {
     if (part.status === "to_send" || part.status === "shipped") part.status = "cancelled";
     else continue;
     await mailVendor(part.vendor, `ATP order ${order.orderNumber} cancelled`, `<p>Order ${esc(order.orderNumber)} has been cancelled${reason ? ` (${esc(reason)})` : ""}.</p>${itemList(linesFor(order, part.vendor))}<p>${wasSent ? "You'd already sent it. ATP will contact you about getting it back." : "Please don't send it. Your stock has been put back."}</p>`);
+  }
+}
+
+/**
+ * One item refunded on its own. What ATP owes the vendor for it is taken off (or, if ATP has
+ * already paid them, asked back). If none of the vendor's items are left to send, their part of
+ * the order is cancelled and they're told not to send it.
+ */
+export async function settleItemRefund(order: any, item: any, quantity: number, reason: string) {
+  if (!item.vendor) return;
+  const amount = (item.vendorPrice || 0) * quantity;
+  const sale: any = await VendorPayable.findOne({ order: order._id, vendor: item.vendor, kind: "sale" });
+  if (sale && (sale.status === "owed" || sale.status === "held")) {
+    const line = sale.lines.find((l: any) => String(l.product) === String(item.product) && (l.size || "") === (item.size || "") && (l.color || "") === (item.color || ""));
+    if (line) line.quantity = Math.max(0, line.quantity - quantity);
+    sale.lines = sale.lines.filter((l: any) => l.quantity > 0);
+    sale.amount = Math.max(0, sale.amount - amount);
+    if (sale.amount === 0) { sale.status = "cancelled"; sale.note = `Refunded to the buyer: ${reason}`; }
+    await sale.save();
+  } else if (sale && sale.status === "paid" && amount > 0) {
+    await VendorPayable.create({ vendor: item.vendor, order: order._id, orderNumber: order.orderNumber, kind: "recover", lines: [{ product: item.product, name: item.name, size: item.size, color: item.color, quantity, vendorPrice: item.vendorPrice }], amount: -amount, status: "owed", note: `Item refunded to the buyer after ATP paid you: ${reason}` });
+  }
+  ensureParts(order);
+  const part = order.parts.find((p: any) => sameVendor(p.vendor, item.vendor));
+  if (part && (part.status === "to_send" || part.status === "shipped") && !linesFor(order, item.vendor).length) {
+    const wasSent = part.status === "shipped";
+    part.status = "cancelled";
+    order.status = statusFromParts(order);
+    await mailVendor(item.vendor, `ATP order ${order.orderNumber}: item cancelled`, `<p>${esc(item.name)} on order ${esc(order.orderNumber)} has been cancelled and refunded to the buyer${reason ? ` (${esc(reason)})` : ""}.</p><p>${wasSent ? "You'd already sent it. ATP will contact you about getting it back." : "Please don't send it."}</p>`);
   }
 }

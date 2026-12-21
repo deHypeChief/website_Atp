@@ -54,7 +54,8 @@ export const VENDOR_TERMS = [
   'When an order is paid, you package it and send it to the buyer within 2 working days, then mark it sent and delivered here.',
   'Your price includes getting the item to the buyer.',
   'You guarantee every item is genuine and exactly as described and photographed.',
-  'If a buyer returns an item because it is faulty, fake or not as described, it comes back to you and you repay ATP what it paid you for it.',
-  'ATP owes you for a sale once you mark it delivered, and pays by bank transfer to the account you give here. A buyer\'s problem report pauses that payment until it is sorted.',
+  'Use the buyer\'s details only to deliver their order. Don\'t contact buyers for anything else, and don\'t put your own details in the parcel: all contact goes through ATP.',
+  'If an item is faulty, fake or not as described, it comes back to ATP. You replace it, or repay what ATP paid you for it, and you share the cost of the return trip.',
+  'ATP owes you for a sale once the buyer confirms they received it and it\'s right, and pays by bank transfer to the account you give here. A buyer\'s problem report pauses that payment until it is sorted.',
   'ATP can pause your items or account, for example after complaints.',
 ]

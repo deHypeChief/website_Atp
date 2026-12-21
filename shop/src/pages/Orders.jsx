@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { Link, useLocation } from 'react-router-dom'
-import { getMyComplaints, getMyOrders, getUser, reportProblem } from '../lib/api'
+import { confirmReceived, getMyComplaints, getMyOrders, getUser, reportProblem } from '../lib/api'
+import { useStoreData } from '../store/data'
 import { clientAuthUrl } from '../lib/auth'
 import { CLIENT_URL, money } from '../lib/config'
 
@@ -94,21 +95,31 @@ export default function Orders() {
         {filters.map(status => <button type="button" key={status} className={filter === status ? 'active' : ''} onClick={() => setFilter(status)}>{status}</button>)}
       </nav>
 
-      <div className="RoyaleOrderList">{visible.map(order => <OrderCard key={order._id || order.orderNumber} order={order} complaints={complaints.filter(c => (c.order?._id || c.order) === order._id)} onReported={loadComplaints} />)}</div>
+      <div className="RoyaleOrderList">{visible.map(order => <OrderCard key={order._id || order.orderNumber} order={order} complaints={complaints.filter(c => (c.order?._id || c.order) === order._id)} onReported={loadComplaints} onUpdated={updated => setOrders(list => list.map(o => o._id === updated._id ? updated : o))} />)}</div>
     </>}
 
     <p className="RoyaleOrdersFoot">Need help with an order? <a href={`${CLIENT_URL}/contact`}>Contact ATP</a>.</p>
   </div>
 }
 
-function OrderCard({ order, complaints, onReported }) {
+function OrderCard({ order, complaints, onReported, onUpdated }) {
+  const { settings } = useStoreData()
+  const reportDays = settings?.problemReportDays || 30
   const status = orderStatus(order)
   const paid = order.paymentStatus === 'Paid'
   const open = complaints.find(c => c.status === 'open')
   const deliveredAt = order.deliveredAt ? new Date(order.deliveredAt).getTime() : 0
-  // Problems can be reported on paid orders, and after delivery for 30 days.
+  // Problems can be reported on paid orders, and after delivery for the shop's window (30 days unless changed).
   const [now] = useState(Date.now)
-  const canReport = paid && !open && (!deliveredAt || now - deliveredAt <= 30 * DAY)
+  const canReport = paid && !open && (!deliveredAt || now - deliveredAt <= reportDays * DAY)
+  // Once it's arrived, the buyer tells us it's right. That's what lets ATP pay its suppliers.
+  const canConfirm = paid && !open && !order.receivedAt && ['Shipped', 'Delivered'].includes(order.status)
+  const [confirming, setConfirming] = useState({ asking: false, busy: false, error: '' })
+  const confirm = async () => {
+    setConfirming({ asking: true, busy: true, error: '' })
+    try { onUpdated((await confirmReceived(order._id)).order); setConfirming({ asking: false, busy: false, error: '' }) }
+    catch (error) { setConfirming({ asking: true, busy: false, error: error.message }) }
+  }
   const [showHistory, setShowHistory] = useState(false)
   const items = order.items || []
   const count = items.reduce((total, item) => total + Number(item.quantity || 1), 0)
@@ -125,13 +136,22 @@ function OrderCard({ order, complaints, onReported }) {
       </div>
       <div className="RoyaleOrderTotal"><small>Order total</small><strong>{money(order.total)}</strong>{order.deliveryMethod && <small>{METHOD[order.deliveryMethod] || 'Delivery'}: {order.deliveryFee ? money(order.deliveryFee) : 'free'}</small>}</div>
     </div>
-    {order.refund?.status === 'pending' && <p className="RoyaleOrderNote">A refund of {money(order.refund.amount)} is on its way to the card or account you paid with. Banks usually take 3–10 working days.</p>}
-    {(order.refund?.status === 'processed' || order.paymentStatus === 'Refunded') && <p className="RoyaleOrderNote">Refunded {money(order.refund?.amount || order.total)}{order.refund?.processedAt ? ` on ${orderDate(order.refund.processedAt)}` : ''}.</p>}
-    {order.refund?.status === 'failed' && <p className="RoyaleOrderNote warn">Your refund didn't go through first time. The ATP team has been told and will sort it out.</p>}
-    {order.status === 'Cancelled' && order.cancelReason && <p className="RoyaleOrderNote">Cancelled: {order.cancelReason}</p>}
-    {complaints.map(c => <p key={c._id} className={`RoyaleOrderNote ${c.status === 'open' ? 'warn' : ''}`}>{c.status === 'open' ? `Problem reported on ${orderDate(c.createdAt)}. We'll reply by ${orderDate(c.respondBy)}.` : `Problem report ${c.status === 'resolved' ? 'answered' : 'closed'}: ${c.resolution || 'see your email.'}`}</p>)}
-    {order.history?.length > 0 && <><button type="button" className="RoyaleLinkButton" onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Hide progress' : 'Show progress'}</button>{showHistory && <ol className="RoyaleTimeline">{order.history.map((h, i) => <li key={i}><time>{orderTime(h.at)}</time><span>{h.status}{h.note ? ` — ${h.note}` : ''}</span></li>)}</ol>}</>}
-    {canReport && <ReportProblem order={order} onReported={onReported} />}
+    <div className="RoyaleOrderExtras">
+      {order.refund?.status === 'pending' && <p className="RoyaleOrderNote">A refund of {money(order.refund.amount)} is on its way to the card or account you paid with. Banks usually take 3–10 working days.</p>}
+      {(order.refund?.status === 'processed' || order.paymentStatus === 'Refunded') && <p className="RoyaleOrderNote">Refunded {money(order.refund?.amount || order.total)}{order.refund?.processedAt ? ` on ${orderDate(order.refund.processedAt)}` : ''}.</p>}
+      {order.refund?.status === 'failed' && <p className="RoyaleOrderNote warn">Your refund didn't go through first time. The ATP team has been told and will sort it out.</p>}
+      {order.status === 'Cancelled' && order.cancelReason && <p className="RoyaleOrderNote">Cancelled: {order.cancelReason}</p>}
+      {(order.itemRefunds || []).map((r, i) => <p key={i} className={`RoyaleOrderNote ${r.status === 'failed' ? 'warn' : ''}`}>{r.status === 'failed' ? `The refund for ${r.name} didn't go through first time. The ATP team has been told and will sort it out.` : `${r.quantity > 1 ? `${r.quantity}× ` : ''}${r.name}: ${r.status === 'processed' ? 'refunded' : 'refund on its way'}, ${money(r.amount)}.`}</p>)}
+      {order.receivedAt && <p className="RoyaleOrderNote">You confirmed you received this order on {orderDate(order.receivedAt)}.</p>}
+      {complaints.map(c => <p key={c._id} className={`RoyaleOrderNote ${c.status === 'open' ? 'warn' : ''}`}>{c.status === 'open' ? `Problem reported on ${orderDate(c.createdAt)}. We'll reply by ${orderDate(c.respondBy)}.` : `Problem report ${c.status === 'resolved' ? 'answered' : 'closed'}: ${c.resolution || 'see your email.'}`}</p>)}
+      {canConfirm && confirming.asking && <div className="RoyaleConfirm"><p>Have you received everything in this order, and is it right?</p><div><button type="button" className="RoyaleButton" disabled={confirming.busy} onClick={confirm}>{confirming.busy ? 'Saving…' : "Yes, it's all fine"}</button> <button type="button" className="RoyaleLinkButton" onClick={() => setConfirming({ asking: false, busy: false, error: '' })}>Not yet</button></div>{confirming.error && <p className="RoyaleCheckoutError">{confirming.error}</p>}<small>If something is wrong, report a problem below instead.</small></div>}
+      <div className="RoyaleOrderActions">
+        {canConfirm && !confirming.asking && <button type="button" className="RoyaleButton RoyaleConfirmButton" onClick={() => setConfirming({ asking: true, busy: false, error: '' })}>I got it and it's fine</button>}
+        {order.history?.length > 0 && <button type="button" className="RoyaleLinkButton" onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Hide progress' : 'Show progress'}</button>}
+        {canReport && <ReportProblem order={order} onReported={onReported} />}
+      </div>
+      {order.history?.length > 0 && showHistory && <ol className="RoyaleTimeline">{order.history.map((h, i) => <li key={i}><time>{orderTime(h.at)}</time><span>{h.status}{h.note ? ` — ${h.note}` : ''}</span></li>)}</ol>}
+    </div>
     <footer>
       <span><Icon icon="solar:bag-4-linear" />{count} {count === 1 ? 'item' : 'items'}</span>
       <span><Icon icon="solar:card-linear" />Payment: {order.paymentStatus || 'Pending'}</span>
@@ -158,6 +178,6 @@ function ReportProblem({ order, onReported }) {
     <label>Tell us more<textarea required minLength={10} maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} placeholder="What happened, and what you'd like us to do (refund, exchange, resend)." /></label>
     {state.error && <p className="RoyaleCheckoutError">{state.error}</p>}
     <div><button className="RoyaleButton" disabled={state.sending}>{state.sending ? 'Sending…' : 'Send to ATP'}</button> <button type="button" className="RoyaleLinkButton" onClick={() => setOpen(false)}>Cancel</button></div>
-    <small>We reply within 15 working days, usually much sooner.</small>
+    <small>We reply within 15 working days, usually much sooner. Faulty items are collected and replaced.</small>
   </form>
 }

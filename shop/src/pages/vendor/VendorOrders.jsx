@@ -51,7 +51,7 @@ function OrderCard({ order, support, onUpdated }) {
         {d.note && <p className="VdMuted">Note: {d.note}</p>}
         <p className="VdSmall">Package it as an ATP ROYALE order. Don't add your own business details for the buyer.</p>
       </div>}
-    {order.part.status === 'delivered' && <p className="VdMuted">Delivered {when(order.part.deliveredAt)}. {order.refunded ? 'The buyer was refunded; see Money.' : 'This sale is in your Money tab.'}</p>}
+    {order.part.status === 'delivered' && <p className="VdMuted">Delivered {when(order.part.deliveredAt)}. {order.refunded ? 'The buyer was refunded; see Money.' : order.receivedAt ? `The buyer confirmed they got it on ${when(order.receivedAt)}. This sale is in your Money tab.` : "Waiting for the buyer to confirm they got it. You're owed once they do."}</p>}
     {order.part.note && <p className="VdNote warn">You told ATP: {order.part.note}</p>}
     {state.message && <p className="VdNote">{state.message}</p>}
     {state.error && <p className="VdError">{state.error}</p>}

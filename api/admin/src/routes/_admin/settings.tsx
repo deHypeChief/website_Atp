@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Input } from '@/components/ui/input'
 import { addAdminAccount, getAdminAccounts, getMailStatus, removeAdminAccount, resetAdminTwoStep, sendTestMail, setAdminRole } from '@/apis/endpoints'
-import { ActivityLog, MySignIn, ROLE_HELP, ROLE_LABEL, useMySecurity } from '@/features/settings/security'
+import { ActivityLog, MySignIn, ROLE_HELP, ROLE_LABEL, SignInRules, useMySecurity } from '@/features/settings/security'
 import { useQueryClient } from '@tanstack/react-query'
 
 export const Route = createFileRoute('/_admin/settings')({
@@ -19,6 +19,7 @@ function Settings() {
       <PageHeader title='Settings' description='Your sign-in, who can sign in to the admin and their roles, the activity log, and whether email is working. Sign out from the bottom of the menu.' />
       <div className="grid max-w-3xl gap-6">
         <MySignIn />
+        <SignInRules />
         <AdminAccounts />
         <ActivityLog />
         <MailCheck />

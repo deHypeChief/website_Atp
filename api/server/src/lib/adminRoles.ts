@@ -15,10 +15,12 @@ export const hasRole = (role: unknown, need: AdminRole) => RANK[normalizeRole(ro
 const RULES: Array<{ methods: RegExp, path: RegExp, need: AdminRole, what: string }> = [
   { methods: /^(POST|PUT|PATCH|DELETE)$/, path: /^\/admin\/admins(\/|$)/, need: "owner", what: "manage admin accounts" },
   { methods: /^GET$/, path: /^\/admin\/activity(\/|$)/, need: "owner", what: "see the activity log" },
+  { methods: /^PUT$/, path: /^\/admin\/security\/policy$/, need: "owner", what: "change sign-in rules" },
   { methods: /^(POST|PUT|PATCH|DELETE)$/, path: /^\/perks\/admin(\/|$)/, need: "finance", what: "change prices or perks" },
   { methods: /^(POST|PUT|PATCH|DELETE)$/, path: /^\/billing\/packages\/admin(\/|$)/, need: "finance", what: "change training prices" },
   { methods: /^GET$/, path: /^\/admin\/payments(\/|$)/, need: "finance", what: "see the payments ledger" },
   { methods: /^POST$/, path: /^\/store\/admin\/orders\/[^/]+\/refund$/, need: "finance", what: "refund orders" },
+  { methods: /^POST$/, path: /^\/store\/admin\/orders\/[^/]+\/refund-item$/, need: "finance", what: "refund items" },
   { methods: /^PUT$/, path: /^\/store\/admin\/vendors\/[^/]+\/status$/, need: "owner", what: "approve or pause vendors" },
   { methods: /^(POST|PUT)$/, path: /^\/store\/admin\/vendors\/[^/]+\/bank-confirmed$/, need: "finance", what: "confirm vendor bank details" },
   { methods: /^PUT$/, path: /^\/store\/admin\/listings\/[^/]+\/review$/, need: "finance", what: "set prices on vendor items" },

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LogOut, Menu, X } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { NAV, canSee } from '@/app/navigation'
-import { useMySecurity } from '@/features/settings/security'
+import { TwoStepRequired, useMySecurity } from '@/features/settings/security'
 import { PageErrorBoundary } from '@/components/error-boundary'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +30,8 @@ function AdminFrame() {
     // An item with exactExcept lights up on its sub-pages, but not on the sibling pages it lists.
     const isExcluded = (item: { exactExcept?: string[] }) => !!item.exactExcept?.some(p => pathname === p || pathname.startsWith(p + '/'))
     const logout = async () => { await adminLogout(); window.location.assign("/") }
-    const role = useMySecurity().data?.role
+    const security = useMySecurity().data
+    const role = security?.role
 
     return (
         <div className="flex h-dvh overflow-hidden bg-background text-foreground">
@@ -78,7 +79,7 @@ function AdminFrame() {
                 </header>
                 <main ref={mainRef} className="flex-1 overflow-y-auto">
                     <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-8 md:py-8">
-                        <PageErrorBoundary key={loadedPath}><Outlet /></PageErrorBoundary>
+                        <PageErrorBoundary key={loadedPath}>{security?.mustSetUpTwoStep ? <TwoStepRequired /> : <Outlet />}</PageErrorBoundary>
                     </div>
                 </main>
             </div>

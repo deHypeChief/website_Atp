@@ -18,7 +18,7 @@ export function CartProvider({ children }) {
       setItems(current => {
         // stock is what's left of the chosen size and colour, so the bag can't hold more than exists.
         const stock = options.stock ?? product.stock
-        const incoming = { _id: product._id, slug: product.slug, name: product.name, category: product.category, price: product.price, image: product.images?.[0] || '', stock, quantity: 1, size: options.size || '', color: options.color || '' }
+        const incoming = { _id: product._id, slug: product.slug, name: product.name, category: product.category, price: product.price, memberPriceApplies: product.memberPriceApplies !== false, image: product.images?.[0] || '', stock, quantity: 1, size: options.size || '', color: options.color || '' }
         const key = variantKey(incoming)
         const found = current.find(item => variantKey(item) === key)
         return found ? current.map(item => variantKey(item) === key ? { ...item, stock, quantity: Math.min(stock, item.quantity + 1) } : item) : [...current, incoming]

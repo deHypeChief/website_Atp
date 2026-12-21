@@ -20,7 +20,7 @@ export default function VendorMoney({ vendor }) {
         <div><small>On hold</small><strong>{money(data.totals.held)}</strong></div>
         <div><small>Paid to you</small><strong>{money(data.totals.paid)}</strong></div>
       </div>
-      <p className="VdMuted">You're owed for a sale once you mark it delivered. ATP pays by bank transfer{vendor.bank?.accountNumber ? ` to ${vendor.bank.bankName}, account ending ${vendor.bank.accountNumber.slice(-4)}` : ''}. "On hold" means the buyer reported a problem that ATP is looking into.</p>
+      <p className="VdMuted">You're owed for a sale once the buyer confirms they received it and it's right. ATP pays by bank transfer{vendor.bank?.accountNumber ? ` to ${vendor.bank.bankName}, account ending ${vendor.bank.accountNumber.slice(-4)}` : ''}. "On hold" means the buyer reported a problem that ATP is looking into.</p>
       {!vendor.bank?.accountNumber && <p className="VdNote warn">Add your bank details in <Link to="/vendor/account">Account</Link> so ATP can pay you.</p>}
       {!data.payables.length ? <section className="VdCard VdEmpty"><p className="VdMuted">Nothing yet. Delivered sales appear here.</p></section>
         : <div className="VdCard VdTable"><table><thead><tr><th>Order</th><th>Items</th><th>Amount</th><th>Status</th></tr></thead><tbody>

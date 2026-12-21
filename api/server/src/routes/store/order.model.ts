@@ -14,6 +14,15 @@ const orderSchema = new mongoose.Schema({
     // Who supplies this line and what ATP pays them for each. Empty for ATP's own stock.
     vendor: { type:mongoose.Schema.Types.ObjectId, ref:"Vendor" },
     vendorPrice: Number,
+    // How many of this line have been refunded on their own (see itemRefunds).
+    refundedQuantity: { type:Number, default:0 },
+    restockedQuantity: { type:Number, default:0 },
+  }],
+  // Refunds of single items, for when one item in an order can't be supplied.
+  itemRefunds: [{
+    index: Number, name: String, quantity: Number, amount: Number, reason: String, by: String,
+    status: { type:String, enum:["pending","processed","failed"], default:"pending" },
+    requestedAt: Date, processedAt: Date, error: String,
   }],
   // One part per supplier (vendor, or ATP itself when vendor is empty). Each supplier sends
   // their part; the order is Shipped / Delivered once every part is.
@@ -30,11 +39,15 @@ const orderSchema = new mongoose.Schema({
   memberDiscount: { type:Number, default:0 },  // % off the items for a Premium member
   deliveryMethod: { type:String, enum:["abuja","nationwide","collection",""], default:"" },
   deliveryFee: { type:Number, default:0 },
-  delivery: { name:String, phone:String, address:String, note:String },
+  delivery: { name:String, phone:String, address:String, state:String, note:String },
   paymentReference: { type:String, required:true, unique:true },
   paymentStatus: { type:String, enum:["Pending","Paid","Failed","Refunded"], default:"Pending" },
   status: { type:String, enum:["Awaiting payment","Processing","Shipped","Delivered","Cancelled","Expired"], default:"Awaiting payment" },
   paidAt: Date,
+  // When the buyer said they got their order and it's right (or staff did, after calling them).
+  // Vendors are owed for their items only from this point.
+  receivedAt: Date,
+  receivedBy: String,
   deliveredAt: Date,
   // Stock is held while this is true; holdExpiresAt is when an unpaid order lets it go.
   stockHeld: { type:Boolean, default:false },

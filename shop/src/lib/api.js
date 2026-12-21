@@ -36,3 +36,6 @@ export const getDeliveryOptions = async (subtotal, productIds = []) => (await re
 // Report a problem with a paid order, and the buyer's reports so far.
 export const reportProblem = (orderId, payload) => request(`/store/orders/${encodeURIComponent(orderId)}/complaints`, { method: 'POST', body: JSON.stringify(payload) })
 export const getMyComplaints = async () => (await request('/store/complaints/me')).complaints || []
+export const getDeliveryStates = async () => (await request('/store/delivery-states')).states || []
+// The buyer says their order arrived and is right.
+export const confirmReceived = orderId => request(`/store/orders/${encodeURIComponent(orderId)}/received`, { method: 'POST' })

@@ -21,6 +21,9 @@ interface IUser extends Document {
 
 const userSchema = new mongoose.Schema<IUser>({
   username: { type: String, required: true },
+  // Wrong passwords in a row, and when sign-in reopens after too many.
+  loginFails: { type: Number, default: 0 },
+  lockedUntil: { type: Date, default: null },
   password: { type: String },
   email: { type: String, required: true, validate: [validator.isEmail, 'Invalid email address'] },
   fullName: { type: String, trim: true, default: '' },

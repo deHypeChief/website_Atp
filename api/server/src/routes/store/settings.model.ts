@@ -5,6 +5,10 @@ import mongoose from "mongoose";
  * option is offered at checkout only once ATP has set its price, so buyers always see the
  * real fee before they pay.
  */
+/** The returns note before the owner's decision (no change-of-mind returns; faults replaced). */
+export const OLD_RETURNS_NOTE = "Faulty or not as described? Return it within 30 days of delivery for a refund. Unworn items can be exchanged within 7 days.";
+export const RETURNS_NOTE = "Faulty or not as described? Report it from your orders page and we'll collect it and send you a replacement. We don't take returns for a change of mind.";
+
 const storeSettingsSchema = new mongoose.Schema({
   key: { type:String, unique:true, default:"primary" },
   name: { type:String, default:"ATP ROYALE", trim:true },
@@ -16,7 +20,9 @@ const storeSettingsSchema = new mongoose.Schema({
   primaryCta: { type:String, default:"Shop the collection", trim:true },
   secondaryCta: { type:String, default:"Explore court gear", trim:true },
   deliveryNote: { type:String, default:"Abuja delivery in 1–2 working days. Nationwide delivery in 3–5 working days.", trim:true },
-  returnsNote: { type:String, default:"Faulty or not as described? Return it within 30 days of delivery for a refund. Unworn items can be exchanged within 7 days.", trim:true },
+  returnsNote: { type:String, default:RETURNS_NOTE, trim:true },
+  // How many days after delivery a buyer can report a faulty item.
+  problemReportDays: { type:Number, default:30, min:1, max:365 },
   // Delivery. A price of null means the option is not offered.
   abujaDeliveryFee: { type:Number, default:null, min:0 },
   nationwideDeliveryFee: { type:Number, default:null, min:0 },
