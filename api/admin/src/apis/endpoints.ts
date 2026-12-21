@@ -331,11 +331,13 @@ export const removeAdminAccount = async (id: string) => (await api.delete(`/admi
 
 /** The Today page: what needs someone now, and headline numbers. */
 export type TodaySummary = {
+    alerts?: Array<{ kind: string, title: string, message: string, lastAt: string, count: number }>,
 	attention: { waitingForCoach: number, freeSessionRequests: number, ordersToShip: number, problemReports: number, refundsFailed: number, vendorApplications: number, vendorItemsToReview: number, vendorsOwed: number, coachesWithoutLogin: number, membershipsEnding: number, trainingEnding: number }
 	numbers: { members: number, training: number, signupsThisWeek: number, commentsThisWeek: number }
 	tournaments: { _id: string, name: string, date: string, category: string, registered: number, membersOnlyUntil: string | null }[]
 }
 export const getToday = async () => (await api.get(`/admin/today`)).data as TodaySummary
+export const dismissAlert = async (kind: string) => (await api.post(`/admin/alerts/${encodeURIComponent(kind)}/dismiss`)).data
 
 /** Players section: every player with a membership or training plan (from /admin/plans). */
 export type PlanRow = {

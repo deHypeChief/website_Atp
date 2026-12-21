@@ -8,7 +8,7 @@ async function request(path, options = {}) {
   const token = session()?.auth?.token
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
+    headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -32,10 +32,12 @@ export const getUser = () => session()?.user || null
 export const getMemberPrice = () => request('/store/member-price')
 
 // Delivery choices and fees for a basket, shown before checkout.
-export const getDeliveryOptions = async (subtotal, productIds = []) => (await request(`/store/delivery-options?subtotal=${encodeURIComponent(subtotal)}&products=${encodeURIComponent(productIds.join(','))}`)).options || []
+export const getDeliveryOptions = async (subtotal, productIds = [], state = '', city = '') => (await request(`/store/delivery-options?subtotal=${encodeURIComponent(subtotal)}&products=${encodeURIComponent(productIds.join(','))}&state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}`)).options || []
 // Report a problem with a paid order, and the buyer's reports so far.
 export const reportProblem = (orderId, payload) => request(`/store/orders/${encodeURIComponent(orderId)}/complaints`, { method: 'POST', body: JSON.stringify(payload) })
 export const getMyComplaints = async () => (await request('/store/complaints/me')).complaints || []
-export const getDeliveryStates = async () => (await request('/store/delivery-states')).states || []
+// Where ATP delivers: [{ state, cities: [names with their own price], wholeState }]
+export const getDeliveryAreas = async () => (await request('/store/delivery-states')).areas || []
+export const uploadProofPhoto = file => { const form = new FormData(); form.append('image', file); return request('/store/uploads/proof', { method: 'POST', body: form }) }
 // The buyer says their order arrived and is right.
 export const confirmReceived = orderId => request(`/store/orders/${encodeURIComponent(orderId)}/received`, { method: 'POST' })

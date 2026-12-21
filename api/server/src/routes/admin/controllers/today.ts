@@ -1,3 +1,4 @@
+import { openAlerts, resolveAlert } from "../../../lib/alerts";
 import Elysia from "elysia";
 import mongoose from "mongoose";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
@@ -25,6 +26,8 @@ const idSince = (date: Date) => mongoose.Types.ObjectId.createFromTime(Math.floo
  */
 const today = new Elysia()
     .use(isAdmin_Authenticated)
+    // Clears an alert once someone has dealt with it. It comes back if the problem happens again.
+    .post("/alerts/:kind/dismiss", async ({ params: { kind } }: any) => { await resolveAlert(kind); return { message: "Dismissed" }; })
     .get("/today", async () => {
         const now = new Date();
         const weekAgo = new Date(now.getTime() - 7 * DAY);
@@ -52,6 +55,7 @@ const today = new Elysia()
         ]);
         const counts = await Promise.all(upcoming.map((t: any) => Match.countDocuments({ tournament: t._id })));
         return {
+            alerts: (await openAlerts()).map((a: any) => ({ kind: a.kind, title: a.title, message: a.message, lastAt: a.lastAt, count: a.count })),
             attention: { waitingForCoach, freeSessionRequests, ordersToShip, problemReports, refundsFailed, vendorApplications, vendorItemsToReview, vendorsOwed, coachesWithoutLogin, membershipsEnding, trainingEnding },
             numbers: { members, training, signupsThisWeek, commentsThisWeek },
             tournaments: upcoming.map((t: any, i: number) => ({

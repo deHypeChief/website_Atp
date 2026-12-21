@@ -25,7 +25,12 @@ const storeSettingsSchema = new mongoose.Schema({
   problemReportDays: { type:Number, default:30, min:1, max:365 },
   // Delivery. A price of null means the option is not offered.
   abujaDeliveryFee: { type:Number, default:null, min:0 },
+  // The price for anywhere in Nigeria without its own price below. null: not delivered.
   nationwideDeliveryFee: { type:Number, default:null, min:0 },
+  // Prices for particular states, or cities within them (city empty: the whole state).
+  deliveryZones: [{ state:String, city:{ type:String, default:"" }, fee:{ type:Number, min:0 }, note:{ type:String, default:"" }, _id:false }],
+  // A vendor with no sign-in or stock update for this many days is paused automatically.
+  vendorInactiveDays: { type:Number, default:90, min:14, max:730 },
   freeAbujaDeliveryOver: { type:Number, default:null, min:0 },
   collectionEnabled: { type:Boolean, default:false },
   collectionNote: { type:String, default:"", trim:true },

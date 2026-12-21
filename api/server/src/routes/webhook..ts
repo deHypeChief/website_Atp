@@ -1,3 +1,4 @@
+import { noteBadSignature } from "../lib/alerts";
 import Elysia from "elysia";
 import crypto from 'crypto';
 import User from "./user/model";
@@ -104,6 +105,7 @@ const webhook = new Elysia({
             const isValidSignature = verifySignature(signature, body, Bun.env.PAYSTACK_SECRET_KEY as string);
 
             if (!isValidSignature) {
+                await noteBadSignature();
                 set.status = 401
                 return { error: 'Invalid signature' };
             }

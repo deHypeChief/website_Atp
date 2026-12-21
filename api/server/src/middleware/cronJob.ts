@@ -59,3 +59,21 @@ export const storeHoldJob = new Elysia({ name: "cron_StoreHolds" })
             },
         })
     );
+
+// Once a day (about 9am in Lagos): warn, then pause, vendors who have stopped trading.
+export const vendorActivityJob = new Elysia({ name: "cron_VendorActivity" })
+    .use(
+        cron({
+            name: "vendorActivity",
+            pattern: "0 8 * * *",
+            async run() {
+                try {
+                    const { checkInactiveVendors } = await import("../routes/vendor/service");
+                    const r = await checkInactiveVendors();
+                    if (r.warned || r.paused) console.log("Vendor activity:", JSON.stringify(r));
+                } catch (err) {
+                    console.error("Vendor activity check failed:", err);
+                }
+            },
+        })
+    );

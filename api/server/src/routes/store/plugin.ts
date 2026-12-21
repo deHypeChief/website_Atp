@@ -4,13 +4,14 @@ import { isAdmin_Authenticated } from "../../middleware/isAdminAuth";
 import { paystack } from "../../middleware/paystack";
 import Product from "./product.model";
 import StoreOrder from "./order.model";
+import { handleImageUpload } from "../uploads/plugin";
 import StoreSettings, { OLD_RETURNS_NOTE, RETURNS_NOTE } from "./settings.model";
 import StoreComplaint from "./complaint.model";
 import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
 import { hasRole } from "../../lib/adminRoles";
 import { availableFor, holdStock, readStock, releaseStock } from "./stock";
 import { advanceParts, buildParts, holdForComplaint, releaseHold } from "../vendor/service";
-import { confirmReceipt, refundStoreItem, problemReportDays, MAX_UNPAID_ORDERS, NIGERIAN_STATES, methodForState, HOLD_MINUTES, addBusinessDays, addHistory, confirmStoreOrder, deliveryOptions, failStoreOrder, newOrderNumber, notifyBuyer, refundStoreOrder } from "./service";
+import { deliveryAreas, confirmReceipt, refundStoreItem, problemReportDays, MAX_UNPAID_ORDERS, NIGERIAN_STATES, methodForState, HOLD_MINUTES, addBusinessDays, addHistory, confirmStoreOrder, deliveryOptions, failStoreOrder, newOrderNumber, notifyBuyer, refundStoreOrder } from "./service";
 
 const slugify=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
 
@@ -64,15 +65,18 @@ const customerStore = new Elysia()
     }
     const subtotal=items.reduce((sum,item)=>sum+(item.price*item.quantity),0);
     // Delivery: only options with a price set by ATP are offered, and the fee is shown before payment.
-    const options=await deliveryOptions(subtotal,{fromVendors:items.some(item=>item.vendor)});
-    if(!options.length){set.status=409;return {message:"Delivery isn't set up yet, so orders can't be placed. Please contact ATP."}}
-    // The fee follows the buyer's state: FCT pays the Abuja fee, every other state the outside-Abuja fee.
+    // The fee follows where the buyer is: a city's own price, else its state's, else anywhere else in Nigeria.
     const state=String(payload.delivery?.state||"").trim();
+    const city=String(payload.delivery?.city||"").trim().slice(0,60);
     const collecting=payload.deliveryMethod==="collection";
+    const fromVendors=items.some(item=>item.vendor);
+    const settingsDoc:any=(await StoreSettings.findOne({key:"primary"}).lean())||{};
+    if(!deliveryAreas(settingsDoc).length&&!(settingsDoc.collectionEnabled&&!fromVendors)){set.status=409;return {message:"Delivery isn't set up yet, so orders can't be placed. Please contact ATP."}}
     if(!collecting&&!NIGERIAN_STATES.includes(state)){set.status=400;return {message:"Choose the state we're delivering to"}}
-    const chosen=options.find(option=>option.method===(collecting?"collection":methodForState(state)));
-    if(!chosen){set.status=400;return {message:collecting?"Collection from ATP isn't available for this order":`Delivery ${state==="FCT (Abuja)"?"in Abuja":"outside Abuja"} isn't available yet. Please contact ATP.`}}
-    const delivery={name:String(payload.delivery?.name||"").trim(),phone:String(payload.delivery?.phone||"").trim(),address:String(payload.delivery?.address||"").trim(),state:collecting?"":state,note:String(payload.delivery?.note||"").trim().slice(0,300)};
+    const options=await deliveryOptions(subtotal,{fromVendors,state:collecting?"":state,city});
+    const chosen=options.find(option=>collecting?option.method==="collection":option.method!=="collection");
+    if(!chosen){set.status=400;return {message:collecting?"Collection from ATP isn't available for this order":`We don't deliver to ${city||state} yet. Please contact ATP.`}}
+    const delivery={name:String(payload.delivery?.name||"").trim(),phone:String(payload.delivery?.phone||"").trim(),address:String(payload.delivery?.address||"").trim(),state:collecting?"":state,city:collecting?"":city,note:String(payload.delivery?.note||"").trim().slice(0,300)};
     if(!delivery.name||delivery.phone.replace(/\D/g,"").length<10){set.status=400;return {message:"Add your name and a phone number we can reach you on"}}
     if(chosen.method!=="collection"&&delivery.address.length<8){set.status=400;return {message:"Add your full delivery address"}}
     // Premium perk: the member price on ATP's own items only (not on vendors' items, not on delivery).
@@ -128,17 +132,22 @@ const customerStore = new Elysia()
     if(order.paymentStatus!=="Paid"){set.status=400;return {message:"You can report a problem once an order has been paid for"}}
     const {type,message}=(body||{}) as any;
     if(!COMPLAINT_TYPES.includes(type)){set.status=400;return {message:"Choose what the problem is"}}
+    // Proof: photos of the item, which ATP checks against its own record of what was sent.
+    const photos=(Array.isArray((body as any)?.photos)?(body as any).photos:[]).map((u:any)=>String(u)).filter((u:string)=>/^https:\/\//.test(u)).slice(0,4);
+    if(["faulty","not_as_described","wrong_item"].includes(type)&&!photos.length){set.status=400;return {message:"Add at least one photo of the item showing the problem"}}
     if(String(message||"").trim().length<10){set.status=400;return {message:"Tell us a little more about the problem"}}
     const days=await problemReportDays();
     if(order.deliveredAt&&type!=="not_received"&&Date.now()-new Date(order.deliveredAt).getTime()>days*86400_000){set.status=400;return {message:`Problems with an item need to be reported within ${days} days of delivery. Contact ATP if you need help.`}}
     if(await StoreComplaint.exists({order:order._id,status:"open"})){set.status=409;return {message:"You already have an open report on this order. We'll be in touch."}}
     const now=new Date();
-    const complaint=await StoreComplaint.create({order:order._id,user:user._id,type,message:String(message).trim(),acknowledgedAt:now,respondBy:addBusinessDays(now,15)});
+    const complaint=await StoreComplaint.create({order:order._id,user:user._id,type,message:String(message).trim(),photos,acknowledgedAt:now,respondBy:addBusinessDays(now,15)});
     addHistory(order,"Problem reported","buyer",type);await order.save();
     await holdForComplaint(order._id);
     await notifyBuyer(order,"complaint_received",complaint.respondBy!.toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"}));
     set.status=201;return {message:"Thanks. We've received your report and will reply within 15 working days.",complaint};
   })
+  // A photo for a problem report.
+  .post("/uploads/proof", async ({ body, set }) => handleImageUpload(body,set))
   // The buyer says they have the order and it's right. Vendors are owed from this point.
   .post("/orders/:id/received", async ({ params:{id}, user, set }) => {
     const order:any=await StoreOrder.findOne({_id:id,user:user._id});
@@ -188,6 +197,27 @@ const adminStore = new Elysia({prefix:"/admin"})
       update[key]=n;
     }
     if("collectionEnabled" in data)update.collectionEnabled=Boolean(data.collectionEnabled);
+    if("deliveryZones" in data){
+      const raw=Array.isArray(data.deliveryZones)?data.deliveryZones:[];
+      if(raw.length>300){set.status=400;return {message:"That's too many delivery prices"}}
+      const zones:any[]=[];const seen=new Set<string>();
+      for(const z of raw){
+        const state=String(z?.state||"");const city=String(z?.city||"").trim().slice(0,60);const fee=Number(z?.fee);
+        if(!NIGERIAN_STATES.includes(state)){set.status=400;return {message:"Choose a state for every delivery price"}}
+        if(!Number.isInteger(fee)||fee<0){set.status=400;return {message:`The price for ${city||state} must be a whole naira amount`}}
+        const key=`${state}|${city.toLowerCase()}`;if(seen.has(key)){set.status=400;return {message:`${city||state} is listed twice`}}seen.add(key);
+        zones.push({state,city,fee,note:String(z?.note||"").trim().slice(0,80)});
+      }
+      if(!hasRole(adminRole,"finance")){
+        const current:any=(await StoreSettings.findOne({key:"primary"}).lean())||{};
+        const before=JSON.stringify((current.deliveryZones||[]).map((z:any)=>[z.state,z.city||"",z.fee]));
+        if(before!==JSON.stringify(zones.map(z=>[z.state,z.city,z.fee]))){set.status=403;return {message:"Only Finance or an Owner can change delivery prices"}}
+      }
+      update.deliveryZones=zones;
+      // The FCT's price now lives in the list.
+      update.abujaDeliveryFee=null;
+    }
+    if("vendorInactiveDays" in data){const n=Number(data.vendorInactiveDays);if(!Number.isInteger(n)||n<14||n>730){set.status=400;return {message:"Pause inactive vendors after 14 to 730 days"}}update.vendorInactiveDays=n}
     if("problemReportDays" in data){const n=Number(data.problemReportDays);if(!Number.isInteger(n)||n<1||n>365){set.status=400;return {message:"The problem-report window must be a whole number of days, 1 to 365"}}update.problemReportDays=n}
     return {message:"Store settings updated",settings:await StoreSettings.findOneAndUpdate({key:"primary"},{$set:{...update,key:"primary"}},{new:true,upsert:true,runValidators:true})};
   })
@@ -279,9 +309,10 @@ export default new Elysia({prefix:"/store"})
     const q=query as any;
     const ids=String(q.products||"").split(",").map((id:string)=>id.trim()).filter((id:string)=>/^[a-f0-9]{24}$/i.test(id)).slice(0,50);
     const fromVendors=ids.length?Boolean(await Product.exists({_id:{$in:ids},vendor:{$ne:null}})):false;
-    return {options:await deliveryOptions(Math.max(0,Number(q.subtotal)||0),{fromVendors})};
+    return {options:await deliveryOptions(Math.max(0,Number(q.subtotal)||0),{fromVendors,state:String(q.state||""),city:String(q.city||"")})};
   })
-  .get("/delivery-states", ()=>({states:NIGERIAN_STATES}))
+  // Where ATP delivers: the states with a price, and cities that have their own.
+  .get("/delivery-states", async ()=>{const areas=deliveryAreas((await StoreSettings.findOne({key:"primary"}).lean())||{});return {states:areas.map(a=>a.state),areas}})
   .get("/products", async ()=>({products:(await Product.find({active:true}).sort({createdAt:-1})).map(publicProduct)}))
   .get("/products/:slug", async ({params:{slug},set})=>{const found=await Product.findOne({slug,active:true});const product=found?publicProduct(found):null;if(!product){set.status=404;return {message:"Product not found"}}return {product}})
   .use(customerStore).use(adminStore);

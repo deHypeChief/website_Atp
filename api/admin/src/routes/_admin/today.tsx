@@ -1,8 +1,8 @@
 import { tournamentLink } from '@/features/tournaments/stage'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, CheckCircle2, CalendarClock, Gift, Link2, Mail, Package, UserCog, WalletCards } from 'lucide-react'
-import { getMailStatus, getToday } from '@/apis/endpoints'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, ArrowRight, CheckCircle2, CalendarClock, Gift, Link2, Mail, Package, UserCog, WalletCards } from 'lucide-react'
+import { dismissAlert, getMailStatus, getToday } from '@/apis/endpoints'
 import { useAuth } from '@/hooks/use-auth'
 import { EmptyState, ErrorState, LoadingState, PageHeader, Panel, StatCard } from '@/components/page/page'
 
@@ -33,6 +33,10 @@ function Today() {
         { n: a.membershipsEnding + a.trainingEnding, icon: CalendarClock, text: [a.membershipsEnding && plural(a.membershipsEnding, 'membership'), a.trainingEnding && plural(a.trainingEnding, 'training plan')].filter(Boolean).join(' and ') + ' end in the next 7 days', to: '/players/plans', action: 'See who' },
     ].filter(j => j.n > 0) : []
     const mailDown = mail.data && !mail.data.ok
+    // Things that stopped working (payments not being confirmed, Paystack unreachable). Emailed to owners too.
+    const alerts = today.data?.alerts || []
+    const qc = useQueryClient()
+    const dismiss = useMutation({ mutationFn: dismissAlert, onSuccess: () => qc.invalidateQueries({ queryKey: ['today'] }) })
 
     return (
         <>
@@ -40,10 +44,17 @@ function Today() {
             {today.isLoading ? <LoadingState text="Checking what needs you…" /> : today.isError ? <ErrorState error={today.error} retry={() => today.refetch()} /> : (
                 <div className="space-y-6">
                     <Panel title="Needs you">
-                        {!jobs.length && !mailDown ? (
+                        {!jobs.length && !mailDown && !alerts.length ? (
                             <p className="flex items-center gap-2 text-sm text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-[#9be229]" />Nothing waiting. All caught up.</p>
                         ) : (
                             <ul className="divide-y">
+                                {alerts.map(al => (
+                                    <li key={al.kind} className="flex flex-wrap items-start gap-3 py-3 first:pt-0">
+                                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+                                        <span className="min-w-0 flex-1 text-sm"><b>{al.title}.</b> {al.message} <span className="text-muted-foreground">Last seen {new Date(al.lastAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{al.count > 1 ? `, ${al.count} times` : ''}.</span></span>
+                                        <button type="button" className="text-sm font-medium hover:underline" disabled={dismiss.isPending} onClick={() => dismiss.mutate(al.kind)}>Dismiss</button>
+                                    </li>
+                                ))}
                                 {mailDown && (
                                     <li className="flex flex-wrap items-center gap-3 py-3 first:pt-0">
                                         <Mail className="h-4 w-4 shrink-0 text-red-500" />

@@ -1,6 +1,8 @@
 import Vendor from "./vendor.model";
 import VendorPayable from "./payable.model";
 import StoreSettings from "../store/settings.model";
+import Product from "../store/product.model";
+import StoreOrder from "../store/order.model";
 import { atpEmail, sendAtpMail } from "../../middleware/sendMail";
 
 /**
@@ -193,4 +195,42 @@ export async function settleItemRefund(order: any, item: any, quantity: number, 
     order.status = statusFromParts(order);
     await mailVendor(item.vendor, `ATP order ${order.orderNumber}: item cancelled`, `<p>${esc(item.name)} on order ${esc(order.orderNumber)} has been cancelled and refunded to the buyer${reason ? ` (${esc(reason)})` : ""}.</p><p>${wasSent ? "You'd already sent it. ATP will contact you about getting it back." : "Please don't send it."}</p>`);
   }
+}
+
+const DAY = 86400_000;
+/**
+ * Vendors who have stopped trading: no sign-in and no change to their items for the number of
+ * days in Store → Settings (90 unless changed). They're warned a week before, then paused, which
+ * takes their items off sale; an owner can turn them back on from Vendors. A vendor with orders
+ * still to deliver isn't paused: ATP's team is told instead.
+ */
+export async function checkInactiveVendors(now = new Date()) {
+  const s: any = (await StoreSettings.findOne({ key: "primary" }).select("vendorInactiveDays").lean()) || {};
+  const days = Number(s.vendorInactiveDays) >= 14 ? Number(s.vendorInactiveDays) : 90;
+  const vendors: any[] = await Vendor.find({ status: "approved" });
+  let warned = 0, paused = 0;
+  for (const vendor of vendors) {
+    const lastItem: any = await Product.findOne({ vendor: vendor._id }).sort({ updatedAt: -1 }).select("updatedAt").lean();
+    const last = Math.max(...[vendor.lastLoginAt, vendor.statusAt, vendor.createdAt, lastItem?.updatedAt].filter(Boolean).map((d: any) => new Date(d).getTime()));
+    const idle = (now.getTime() - last) / DAY;
+    if (idle >= days) {
+      const busy = await StoreOrder.exists({ paymentStatus: "Paid", status: { $nin: ["Cancelled", "Delivered"] }, parts: { $elemMatch: { vendor: vendor._id, status: { $nin: ["delivered", "cancelled"] } } } });
+      if (busy) { await mailAtpTeam(`Vendor inactive with open orders: ${vendor.businessName}`, `<p>${esc(vendor.businessName)} hasn't signed in or changed their items for ${Math.floor(idle)} days, but still has orders to deliver. They weren't paused. Please contact them.</p>`); continue; }
+      vendor.status = "suspended";
+      vendor.statusNote = `No sign-in or stock update for ${days} days`;
+      vendor.statusAt = now; vendor.statusBy = "system";
+      vendor.tokenVersion = (vendor.tokenVersion || 0) + 1;
+      await vendor.save();
+      await Product.updateMany({ vendor: vendor._id }, { $set: { active: false } });
+      await mailVendor(vendor, "Your ATP vendor account is paused", `<p>We haven't seen you sign in or update your items for ${days} days, so your account is paused and your items are off sale.</p><p>If you're still selling, contact ATP and we'll turn it back on.</p>`);
+      await mailAtpTeam(`Vendor paused for inactivity: ${vendor.businessName}`, `<p>${esc(vendor.businessName)} hadn't signed in or updated their items for ${days} days, so they were paused and their items taken off sale. Turn them back on from Store → Vendors if they're still trading.</p>`);
+      paused++;
+    } else if (idle >= days - 7 && !vendor.inactivityWarnedAt) {
+      vendor.inactivityWarnedAt = now;
+      await vendor.save();
+      await mailVendor(vendor, "Your ATP vendor account will be paused soon", `<p>You haven't signed in or updated your items for ${Math.floor(idle)} days. If you don't sign in within a week, your account will be paused and your items taken off sale.</p><p>Just sign in to your portal, or update your stock, to keep selling.</p>`);
+      warned++;
+    }
+  }
+  return { warned, paused };
 }

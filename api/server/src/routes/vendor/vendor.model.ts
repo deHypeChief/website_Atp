@@ -30,6 +30,8 @@ const vendorSchema = new mongoose.Schema({
   // Raised on password change or suspension, so older sign-ins stop working.
   tokenVersion: { type: Number, default: 0 },
   lastLoginAt: Date,
+  // When we warned them that their account will be paused for inactivity.
+  inactivityWarnedAt: Date,
 }, { timestamps: true });
 
 export default mongoose.model("Vendor", vendorSchema);
