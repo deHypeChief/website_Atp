@@ -4,7 +4,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react
 import { Icon } from "@iconify/react";
 import { useQuery } from "@tanstack/react-query";
 import logo from "../../libs/images/logo.svg";
-import { clearCoachSession, coachSession, getCoachOverview } from "../../libs/api/coach.api";
+import { clearCoachSession, coachSession, getCoachOverview, getCoachRegistration, payCoachRegistration, problem } from "../../libs/api/coach.api";
 import "../../libs/styles/dashboard-v2.css";
 import "../../libs/styles/coach-portal.css";
 
@@ -54,7 +54,7 @@ export default function CoachLayout() {
           <button onClick={signOut}><Icon icon="solar:logout-2-linear" />Sign out</button>
           <div className="dashPlayer">
             <span>{coach.imageUrl ? <img src={coach.imageUrl} alt="" /> : (coach.coachName || "C").charAt(0)}</span>
-            <div><strong>{coach.coachName || "Coach"}</strong><small>ATP coach</small></div>
+            <div><strong>{coach.coachName || "Coach"}</strong><small>{coach.kind === "independent" ? "Independent coach" : "ATP coach"}</small></div>
           </div>
         </div>
       </aside>
@@ -66,9 +66,35 @@ export default function CoachLayout() {
             <Link to="/coach/messages"><Icon icon="solar:letter-linear" /><span>New message</span></Link>
           </div>
         </header>
-        <div className="dashOutlet"><Outlet /></div>
+        <div className="dashOutlet"><FeeBanner /><Outlet /></div>
       </div>
       {open && <button className="dashScrim" aria-label="Close menu" onClick={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+const naira = (n) => `₦${Math.round(n || 0).toLocaleString("en-NG")}`;
+const longDate = (d) => new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
+
+/** Independent coaches: a reminder to pay the yearly fee, with the button to pay it. */
+function FeeBanner() {
+  const { data } = useQuery({ queryKey: ["coach", "registration"], queryFn: getCoachRegistration, staleTime: 300000 });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const r = data?.registration;
+  if (!r || r.kind !== "independent" || !(r.due || r.lapsed)) return null;
+  const pay = async () => {
+    setBusy(true); setError("");
+    try { const out = await payCoachRegistration(); window.location.assign(out.paymentUrl); }
+    catch (err) { setError(problem(err)); setBusy(false); }
+  };
+  const text = r.lapsed ? `Your yearly coach fee is overdue, so your profile is hidden from the ATP website. Pay ${naira(r.amount)} to renew and it comes straight back.`
+    : r.paidUntil ? `Your coach registration ${new Date(r.paidUntil) > new Date() ? "ends" : "ended"} on ${longDate(r.paidUntil)}. Pay ${naira(r.amount)} to stay listed for another year.`
+    : `Your yearly coach fee of ${naira(r.amount)} is due. Pay it to stay listed on the ATP website.`;
+  return (
+    <div className={`coachFeeBanner${r.lapsed ? " isLapsed" : ""}`} role="status">
+      <p>{text}{error && <><br /><strong>{error}</strong></>}</p>
+      <button type="button" className="coachPrimary" onClick={pay} disabled={busy}>{busy ? "Opening Paystack…" : `Pay ${naira(r.amount)}`}</button>
     </div>
   );
 }

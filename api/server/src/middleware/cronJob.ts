@@ -3,6 +3,7 @@ import Elysia from "elysia";
 import { atpEmail, sendAtpMail } from "./sendMail";
 import { runSubscriptionExpiry } from "../routes/jobs/expiry";
 import { sendClassReminders } from "../routes/coachPortal/reminders";
+import { checkCoachRegistrations } from "../routes/coachApply/service";
 
 // Every hour: remind players a week, 3 days and a day before a plan ends; end plans whose
 // time is up, and tell the players.
@@ -91,6 +92,24 @@ export const vendorDeadlineJob = new Elysia({ name: "cron_VendorDeadlines" })
                     if (r.refunded || r.reminded || r.late) console.log("Vendor deadlines:", JSON.stringify(r));
                 } catch (err) {
                     console.error("Vendor deadline check failed:", err);
+                }
+            },
+        })
+    );
+
+// Every day at 9:10: remind independent coaches before their yearly fee is due; hide a coach
+// from the website once it is more than a week overdue (they renew from the portal).
+export const coachFeeJob = new Elysia({ name: "cron_CoachFee" })
+    .use(
+        cron({
+            name: "coachFee",
+            pattern: "10 9 * * *",
+            async run() {
+                try {
+                    const r = await checkCoachRegistrations();
+                    if (r.reminded || r.hidden) console.log("Coach fees:", JSON.stringify(r));
+                } catch (err) {
+                    console.error("Coach fee check failed:", err);
                 }
             },
         })

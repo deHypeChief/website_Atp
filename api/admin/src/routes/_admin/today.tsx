@@ -25,6 +25,7 @@ function Today() {
         { n: a.freeSessionRequests, icon: Gift, text: plural(a.freeSessionRequests, 'free coaching session request') + ' waiting for a time', to: '/coaching/free-sessions', action: 'Book sessions' },
         { n: a.ordersToShip, icon: Package, text: plural(a.ordersToShip, 'paid store order') + ' to pack and ship', to: '/store', search: { tab: 'orders' }, action: 'Open orders' },
         { n: a.problemReports, icon: Package, text: plural(a.problemReports, 'store problem report') + ' to answer', to: '/store', search: { tab: 'complaints' }, action: 'Answer reports' },
+        { n: a.coachApplications || 0, icon: UserCog, text: plural(a.coachApplications || 0, 'coach application') + ' to review', to: '/coaching/coaches', action: 'Review' },
         { n: a.vendorItemsLate || 0, icon: Package, text: plural(a.vendorItemsLate || 0, 'vendor order') + " late reaching ATP: call the vendor", to: '/store', search: { tab: 'orders' }, action: 'Open orders' },
         { n: a.vendorItemsToCheck || 0, icon: Package, text: plural(a.vendorItemsToCheck || 0, 'vendor delivery') + ' at ATP to check', to: '/store', search: { tab: 'orders' }, action: 'Check items' },
         { n: a.vendorApplications, icon: Package, text: plural(a.vendorApplications, 'vendor application') + ' to review', to: '/vendors', search: { tab: 'vendors' }, action: 'Review' },

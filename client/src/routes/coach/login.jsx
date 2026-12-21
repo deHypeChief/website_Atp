@@ -6,14 +6,14 @@ import logo from "../../libs/images/logo.svg";
 import { coachForgot, coachLogin, coachSession, coachSetPassword, problem, saveCoachSession } from "../../libs/api/coach.api";
 import "../../libs/styles/coach-portal.css";
 
-function CoachAuthShell({ eyebrow, title, text, children }) {
+export function CoachAuthShell({ eyebrow, title, text, children, wide = false }) {
   useEffect(() => {
     const footer = document.querySelector("footer");
     if (footer) footer.style.display = "none";
     return () => { if (footer) footer.style.display = ""; };
   }, []);
   return (
-    <main className="coachAuth">
+    <main className={`coachAuth${wide ? " coachAuthWide" : ""}`}>
       <section>
         <Link to="/" className="coachAuthLogo"><img src={logo} alt="ATP International" /></Link>
         <span>{eyebrow}</span>
@@ -62,7 +62,7 @@ export function CoachLogin() {
         <Link to={`/coach/setup${form.email ? `?email=${encodeURIComponent(form.email)}&forgot=1` : "?forgot=1"}`}>Forgot password?</Link>
         <Link to="/coach/setup">I have an invite code</Link>
       </div>
-      <p className="coachAuthNote">Playing, not coaching? <Link to="/login">Player sign in</Link></p>
+      <p className="coachAuthNote">Playing, not coaching? <Link to="/login">Player sign in</Link>. A coach looking for students? <Link to="/coach/apply">Apply to coach with ATP</Link></p>
     </CoachAuthShell>
   );
 }

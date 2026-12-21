@@ -30,7 +30,7 @@ const findCoach = (email: string, withPassword = false) => {
 
 /** What the portal shows about the signed-in coach. */
 export const coachSummary = (c: any) => ({
-    _id: c._id, coachName: c.coachName?.trim(), email: c.email, imageUrl: c.imageUrl, title: c.title, level: c.level,
+    _id: c._id, coachName: c.coachName?.trim(), email: c.email, imageUrl: c.imageUrl, title: c.title, level: c.level, kind: c.kind || "atp",
 });
 
 /** Emails a coach a code to set their password. Used by the admin invite and by "Forgot password". */

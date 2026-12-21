@@ -11,7 +11,8 @@ import tour from "./routes/tournament/plugin";
 import match from "./routes/match/plugin";
 import coach from "./routes/coach/plugin";
 import notify from "./routes/notifications/plugin";
-import { membershipJob, classReminderJob, storeHoldJob, vendorActivityJob, vendorDeadlineJob } from "./middleware/cronJob";
+import { membershipJob, classReminderJob, storeHoldJob, vendorActivityJob, vendorDeadlineJob, coachFeeJob } from "./middleware/cronJob";
+import coachApply from "./routes/coachApply/plugin";
 import cron from "./routes/jobs/plugin";
 import leader from "./routes/leaderboards/plugin";
 import webhook from "./routes/webhook.";
@@ -49,6 +50,7 @@ app
   .use(storeHoldJob)
   .use(vendorActivityJob)
   .use(vendorDeadlineJob)
+  .use(coachFeeJob)
   .use(cron)
   .use(admin)
   .use(user)
@@ -75,6 +77,7 @@ app
   .use(honoursPlugin)
   .use(perksPlugin)
   .use(coachPortalPlugin)
+  .use(coachApply)
   .get("/", () => "Server is Up and running 🦊")
   // For an uptime monitor: 200 while the server and database are up, 503 when the database isn't.
   .get("/health", ({ set }) => { const db = mongoose.connection.readyState === 1; if (!db) set.status = 503; return { ok: db, db: db ? "up" : "down", at: new Date().toISOString() }; })

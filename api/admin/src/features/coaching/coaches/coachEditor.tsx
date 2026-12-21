@@ -31,6 +31,7 @@ export type CoachRecord = {
   level?: string; experienceYears?: number
   playerLevels?: string[]; ageGroups?: string[]; specialties?: string[]; certifications?: string[]; venues?: string[]
   availability?: string; active?: boolean; order?: number
+  kind?: "atp" | "independent"; registration?: { paidUntil?: string | null; lapsedAt?: string | null; lastPaidAt?: string | null; lastAmount?: number }
   avgRate?: number; comment?: unknown[]
 }
 
@@ -51,6 +52,7 @@ const blank = (coach?: CoachRecord) => ({
   availability: coach?.availability || "",
   active: coach?.active !== false,
   order: String(coach?.order ?? 0),
+  kind: coach?.kind === "independent" ? "independent" : "atp",
 })
 
 const errorText = (e: unknown) => (e as { response?: { data?: { message?: string } } })?.response?.data?.message || (e as Error)?.message || "Something went wrong. Try again."
@@ -155,6 +157,15 @@ export function CoachEditor({ coach, open, onOpenChange }: { coach?: CoachRecord
               <Textarea rows={7} value={form.bioInfo} onChange={e => set("bioInfo", e.target.value)} placeholder="Their background, how they coach and what players can expect." maxLength={1500} />
               <p className="text-right text-[11px] text-muted-foreground">{form.bioInfo.length} / 1500</p>
             </Field>
+          </Section>
+
+          <Section title="Type of coach">
+            <div className="flex flex-wrap gap-2">
+              <ChipButton active={form.kind === "atp"} onClick={() => set("kind", "atp")}>ATP coach (no fee)</ChipButton>
+              <ChipButton active={form.kind === "independent"} onClick={() => set("kind", "independent")}>Independent (pays the coach fee)</ChipButton>
+            </div>
+            <p className="text-xs text-muted-foreground">ATP's own contracted coaches don't pay. Independent coaches join to find students and pay the fee set under Coach fee.</p>
+            {coach?.kind === "independent" && coach.registration?.paidUntil && <p className="text-xs">Paid until {new Date(coach.registration.paidUntil).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })}{coach.registration.lapsedAt ? ". Overdue: hidden from the website until they renew." : "."}</p>}
           </Section>
 
           <Section title="On the website">
