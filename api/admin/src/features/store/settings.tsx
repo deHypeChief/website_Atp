@@ -14,7 +14,8 @@ const defaults: any = {
   name: 'ATP ROYALE', announcement: '', heroEyebrow: 'ATP ROYALE / Collection 01', heroTitle: 'Dress for the next point.',
   heroSubtitle: 'Court-built essentials and club pieces for the way you play, train and move.', heroImage: '', primaryCta: 'Shop the collection', secondaryCta: 'Explore court gear',
   deliveryNote: 'Abuja delivery in 1–2 working days. Nationwide delivery in 3–5 working days.',
-  returnsNote: 'Faulty or not as described? Return it within 30 days of delivery for a refund. Unworn items can be exchanged within 7 days.',
+  returnsNote: "Faulty or not as described? Report it from your orders page and we'll collect it and send you a replacement. We don't take returns for a change of mind.",
+  problemReportDays: 30,
   abujaDeliveryFee: '', nationwideDeliveryFee: '', freeAbujaDeliveryOver: '', collectionEnabled: false, collectionNote: '', supportPhone: '', supportEmail: '',
 }
 const asText = (v: any) => v === null || v === undefined ? '' : String(v)
@@ -45,7 +46,8 @@ export function StoreSettingsForm({ settings, onSaved, uploadHero, uploading }: 
       <div className="md:col-span-2"><h2 className="text-lg font-semibold">Help and returns</h2><p className="text-sm text-muted-foreground">Shown in the shop, so buyers know who to contact and what their rights are.</p></div>
       {field('Support phone or WhatsApp', 'supportPhone', { placeholder: '0803 000 0000' })}
       {field('Support email', 'supportEmail', { type: 'email', placeholder: 'shop@atpinternational.org' })}
-      <label className="grid gap-1.5 text-sm md:col-span-2">Returns note<Textarea value={form.returnsNote} onChange={set('returnsNote')} /><span className="text-xs text-muted-foreground">Keep the 30-day right to return faulty or misdescribed items; the law doesn't allow “no refunds” for those.</span></label>
+      <label className="grid gap-1.5 text-sm">Days to report a faulty item<Input type="number" min={1} max={365} step={1} value={form.problemReportDays} onChange={set('problemReportDays')} /><span className="text-xs text-muted-foreground">Counted from delivery. The draft consumer rules say 30 days; shorten it only if the lawyer confirms it's allowed.</span></label>
+      <label className="grid gap-1.5 text-sm md:col-span-2">Returns note<Textarea value={form.returnsNote} onChange={set('returnsNote')} /><span className="text-xs text-muted-foreground">Faulty items are collected and replaced. The lawyer is checking whether a refund can be refused when a replacement isn't possible.</span></label>
       <label className="grid gap-1.5 text-sm md:col-span-2">Delivery note<Textarea value={form.deliveryNote} onChange={set('deliveryNote')} /></label>
     </section>
     <section className="grid gap-4 rounded-lg border bg-card p-5 md:grid-cols-2">

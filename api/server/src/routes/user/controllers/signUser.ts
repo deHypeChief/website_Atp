@@ -10,6 +10,7 @@ import { sendMail } from "../../../middleware/sendMail";
 import NewsletterSubscriber from "../../newsletterSubscriber.model";
 
 const MAX_TRIES = 5;
+const MAX_LOGIN_FAILS = 8;
 /** Codes are stored hashed, tied to the account, so a stolen database copy doesn't reveal live codes. */
 const hashCode = (code: string, userId: unknown) => createHash("sha256").update(`${String(userId)}:${code}`).digest("hex");
 
@@ -24,11 +25,25 @@ const signUser = new Elysia()
             // Fetch user data from database
             const userData = await findUserByEmail(email);
 
+            // Too many wrong passwords lock the account for 15 minutes, so a password can't be guessed.
+            const lockedUntil = (userData as any)?.lockedUntil;
+            if (lockedUntil && new Date(lockedUntil) > new Date()) {
+                set.status = 429;
+                return { message: 'Too many wrong passwords. Try again in 15 minutes, or reset your password.' };
+            }
+
             // Check for user existence and password match
             if (!userData || !(await userData.comparePassword(password))) {
+                if (userData) {
+                    const fails = ((userData as any).loginFails || 0) + 1;
+                    await User.updateOne({ _id: userData._id }, fails >= MAX_LOGIN_FAILS
+                        ? { $set: { loginFails: 0, lockedUntil: new Date(Date.now() + 15 * 60_000) } }
+                        : { $set: { loginFails: fails } });
+                }
                 set.status = 400;
                 return { message: 'Invalid credentials' };
             }
+            if ((userData as any).loginFails || (userData as any).lockedUntil) await User.updateOne({ _id: userData._id }, { $set: { loginFails: 0, lockedUntil: null } });
 
             // Sign the JWT token
             const token = await userJwt.sign({

@@ -384,11 +384,16 @@ export const saveMembershipPrices = async (prices: MembershipPrices) => (await a
 /** Store orders: cancel (refunds a paid order), refund after delivery, and buyers' problem reports. */
 export const cancelStoreOrder = async ({ id, reason, restock }: { id: string, reason: string, restock: boolean }) => (await api.post(`/store/admin/orders/${id}/cancel`, { reason, restock })).data
 export const refundStoreOrder = async ({ id, reason, restock }: { id: string, reason: string, restock: boolean }) => (await api.post(`/store/admin/orders/${id}/refund`, { reason, restock })).data
+// One item (or part of a line) that can't be supplied; the rest of the order goes ahead.
+export const refundStoreItem = async ({ id, index, quantity, reason, restock }: { id: string, index: number, quantity: number, reason: string, restock: boolean }) => (await api.post(`/store/admin/orders/${id}/refund-item`, { index, quantity, reason, restock })).data
+// Staff record that the buyer has their order and it's right (after calling them). Vendors are owed from then.
+export const markStoreOrderReceived = async ({ id, note }: { id: string, note?: string }) => (await api.post(`/store/admin/orders/${id}/received`, { note })).data
+export const setSecurityPolicy = async (requireTwoStep: boolean) => (await api.put('/admin/security/policy', { requireTwoStep })).data
 export const getStoreComplaints = async () => (await api.get('/store/admin/complaints')).data.complaints as any[]
 export const updateStoreComplaint = async ({ id, ...body }: { id: string, status: string, resolution: string, outcome: string }) => (await api.put(`/store/admin/complaints/${id}`, body)).data
 
 /** Admin security: your two-step sign-in, roles, and the activity log. */
-export const getMySecurity = async () => (await api.get('/admin/security')).data as { twoStep: boolean, role: 'owner' | 'finance' | 'staff' }
+export const getMySecurity = async () => (await api.get('/admin/security')).data as { twoStep: boolean, role: 'owner' | 'finance' | 'staff', requireTwoStep?: boolean, mustSetUpTwoStep?: boolean }
 export const startTwoStep = async () => (await api.post('/admin/security/two-step/setup')).data as { secret: string, otpauthUrl: string }
 export const enableTwoStep = async (code: string) => (await api.post('/admin/security/two-step/enable', { code })).data
 export const disableTwoStep = async (code: string) => (await api.post('/admin/security/two-step/disable', { code })).data

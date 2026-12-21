@@ -3,6 +3,7 @@ import Admin from "../routes/admin/model";
 import AdminActivity from "../routes/admin/activity.model";
 import { jwtAdmin } from "./jwt";
 import { blockedBy, normalizeRole } from "../lib/adminRoles";
+import { mustUseTwoStep, requireTwoStep } from "../routes/admin/policy.model";
 
 /**
  * Every admin request: a valid admin token, an admin that still exists, and a role allowed
@@ -30,6 +31,15 @@ export const isAdmin_Authenticated = (app: Elysia) =>
         throw new Error('Admin not found');
       }
       const path = new URL(request.url).pathname;
+      // When an Owner has made two-step sign-in required, an Owner or Finance admin without it
+      // can only set it up (Settings shows them how) until they have.
+      if (!(admin as any).totpEnabled && mustUseTwoStep(normalizeRole(admin.adminRole)) && await requireTwoStep()) {
+        const settingUp = (request.method === "GET" && path === "/admin/security") || (request.method === "POST" && /^\/admin\/security\/two-step\/(setup|enable)$/.test(path));
+        if (!settingUp) {
+          set.status = 403
+          throw new Error("Two-step sign-in is required for your role. Set it up under Settings first.");
+        }
+      }
       const rule = blockedBy(admin.adminRole, request.method, path);
       if (rule) {
         // Refused attempts are logged too: they're the ones worth noticing.

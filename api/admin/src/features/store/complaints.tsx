@@ -13,7 +13,8 @@ import { money } from './orders'
  * the FCCPC's draft consumer regulations ask for.
  */
 const TYPE: Record<string, string> = { not_received: 'Not received', faulty: 'Faulty', not_as_described: 'Not as described', wrong_item: 'Wrong item', other: 'Other' }
-const OUTCOME: Record<string, string> = { refund: 'Full refund', replacement: 'Replacement', partial: 'Partial refund (outside the website)', no_action: 'No action' }
+// The owner's rule: faulty items are collected and replaced; a refund only when no replacement is possible.
+const OUTCOME: Record<string, string> = { replacement: 'Replace it (collect the faulty item)', refund: 'Full refund (only if no replacement is possible)', partial: 'Partial refund (outside the website)', no_action: 'No action' }
 const day = (d?: string) => d ? new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 const errorText = (e: any) => e?.response?.data?.message || 'Something went wrong. Try again.'
 
@@ -43,7 +44,7 @@ export function ComplaintsTab({ onChanged }: { onChanged: () => void }) {
 
 function ComplaintSheet({ complaint, onClose, onChanged }: { complaint: any, onClose: () => void, onChanged: () => void }) {
   const [resolution, setResolution] = useState('')
-  const [outcome, setOutcome] = useState('refund')
+  const [outcome, setOutcome] = useState('replacement')
   const [alsoRefund, setAlsoRefund] = useState(false)
   const [restock, setRestock] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null)

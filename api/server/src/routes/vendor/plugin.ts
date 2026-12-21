@@ -10,7 +10,7 @@ import StoreSettings from "../store/settings.model";
 import { readStock } from "../store/stock";
 import { addHistory, notifyBuyer } from "../store/service";
 import { handleImageUpload } from "../uploads/plugin";
-import { advanceParts, ensureParts, esc, mailAtpTeam, mailVendor, recordSale } from "./service";
+import { advanceParts, ensureParts, esc, mailAtpTeam, mailVendor } from "./service";
 
 /**
  * The vendor portal's API (/vendor). Vendors apply, and once ATP approves them they list
@@ -123,6 +123,7 @@ function orderForVendor(order: any, vendorId: string) {
     deliveryMethod: order.deliveryMethod,
     delivery: showContact ? order.delivery : null,
     part: { status: part.status, shippedAt: part.shippedAt, deliveredAt: part.deliveredAt, note: part.note },
+    receivedAt: order.receivedAt,
     lines, amount: lines.reduce((s: number, l: any) => s + l.vendorPrice * l.quantity, 0),
   };
 }
@@ -243,12 +244,11 @@ const portal = new Elysia()
     if (!change.moved.length) return { message: "Already updated", order: orderForVendor(order, String(vendor._id)) };
     addHistory(order, step === "shipped" ? "Vendor sent their items" : "Vendor delivered their items", vendor.businessName, note);
     await order.save();
-    if (step === "delivered") await recordSale(order, vendor._id);
     // The buyer hears when the whole order has left / arrived, or that part of it is on its way.
     if (change.after !== change.before && change.after === "Shipped") await notifyBuyer(order, "shipped");
     else if (change.after !== change.before && change.after === "Delivered") await notifyBuyer(order, "delivered");
     else if (step === "shipped" && (order.parts || []).length > 1) await notifyBuyer(order, "part_shipped", order.items.filter((i: any) => String(i.vendor || "") === String(vendor._id)).map((i: any) => i.name).join(", "));
-    return { message: step === "shipped" ? "Marked as sent. The buyer has been told." : "Marked as delivered. This sale is now in your payouts.", order: orderForVendor(order, String(vendor._id)) };
+    return { message: step === "shipped" ? "Marked as sent. The buyer has been told." : "Marked as delivered. You're owed for it once the buyer confirms they got it.", order: orderForVendor(order, String(vendor._id)) };
   })
   // ---- Money ----
   .get("/payouts", async ({ vendor, set }) => {

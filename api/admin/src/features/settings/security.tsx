@@ -3,7 +3,7 @@ import QRCode from 'qrcode'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { disableTwoStep, enableTwoStep, getAdminActivity, getMySecurity, startTwoStep } from '@/apis/endpoints'
+import { disableTwoStep, enableTwoStep, getAdminActivity, getMySecurity, setSecurityPolicy, startTwoStep } from '@/apis/endpoints'
 
 const errorText = (e: any) => e?.response?.data?.message || "That didn't work. Try again."
 export const ROLE_LABEL: Record<string, string> = { owner: 'Owner', finance: 'Finance', staff: 'Staff' }
@@ -47,13 +47,44 @@ export function MySignIn() {
         <div className="flex gap-2"><Input className="w-32" inputMode="numeric" maxLength={6} placeholder="123456" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Code from the app" /><Button type="submit" disabled={code.length !== 6 || enable.isPending}>Turn on</Button><Button type="button" variant="ghost" onClick={() => setSetup(null)}>Cancel</Button></div>
       </div>
     </form>}
-    {on && <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); if (window.confirm('Turn off two-step sign-in? Your PIN alone will get you in.')) disable.mutate() }}>
+    {on && q.data?.requireTwoStep && q.data?.role !== 'staff' && <p className="text-sm text-muted-foreground">Two-step sign-in is required for your role, so it stays on.</p>}
+    {on && !(q.data?.requireTwoStep && q.data?.role !== 'staff') && <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); if (window.confirm('Turn off two-step sign-in? Your PIN alone will get you in.')) disable.mutate() }}>
       <span className="text-sm text-muted-foreground">To turn it off, enter a code from your app:</span>
       <Input className="w-32" inputMode="numeric" maxLength={6} placeholder="123456" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Code from the app" />
       <Button type="submit" variant="outline" disabled={code.length !== 6 || disable.isPending}>Turn off</Button>
     </form>}
     {msg && <p role="status" className={`text-sm ${msg.ok ? 'text-[#4d7a00] dark:text-[#a6e22e]' : 'text-red-600 dark:text-red-400'}`}>{msg.text}</p>}
   </section>
+}
+
+/** Owner only: make two-step sign-in required for Owner and Finance admins. */
+export function SignInRules() {
+  const qc = useQueryClient()
+  const q = useMySecurity()
+  const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null)
+  const save = useMutation({ mutationFn: setSecurityPolicy, onSuccess: r => { setMsg({ ok: true, text: r.message }); qc.invalidateQueries({ queryKey: ['my-security'] }) }, onError: e => setMsg({ ok: false, text: errorText(e) }) })
+  if (q.data?.role !== 'owner') return null
+  const required = !!q.data?.requireTwoStep
+  return <section className="space-y-3 rounded-lg border bg-card p-5">
+    <div>
+      <h2 className="text-base font-semibold">Sign-in rules</h2>
+      <p className="text-sm text-muted-foreground">Two-step sign-in is <strong>{required ? 'required' : 'optional'}</strong> for Owner and Finance admins. When it's required, anyone in those roles without it can only set it up until they have. Staff aren't affected.</p>
+    </div>
+    {!q.data?.twoStep && <p className="text-sm text-muted-foreground">Turn on two-step sign-in for yourself first (above).</p>}
+    <Button variant={required ? 'outline' : 'default'} disabled={save.isPending || (!required && !q.data?.twoStep)} onClick={() => { if (window.confirm(required ? 'Make two-step sign-in optional again?' : 'Require two-step sign-in for every Owner and Finance admin? Anyone without it will have to set it up before doing anything else.')) save.mutate(!required) }}>{required ? 'Make it optional' : 'Require two-step sign-in'}</Button>
+    {msg && <p role="status" className={`text-sm ${msg.ok ? 'text-[#4d7a00] dark:text-[#a6e22e]' : 'text-red-600 dark:text-red-400'}`}>{msg.text}</p>}
+  </section>
+}
+
+/** Shown instead of the admin pages when an Owner has required two-step sign-in and you haven't set it up. */
+export function TwoStepRequired() {
+  return <div className="mx-auto max-w-2xl space-y-4">
+    <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-5">
+      <h1 className="text-xl font-semibold">Set up two-step sign-in to continue</h1>
+      <p className="mt-1 text-sm text-muted-foreground">An owner has made two-step sign-in required for your role. Once it's set up, the rest of the admin opens again. It takes about two minutes with an authenticator app on your phone.</p>
+    </div>
+    <MySignIn />
+  </div>
 }
 
 /** Plain words for the changes people make most often; anything else shows its address. */

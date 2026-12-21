@@ -504,3 +504,15 @@
 .RoyaleProblem{margin-top:12px;display:grid;gap:8px}.RoyaleProblem select,.RoyaleProblem textarea{width:100%;padding:10px;border:1px solid #cdd5da;border-radius:8px;font:inherit;font-size:.8rem}.RoyaleProblem textarea{min-height:80px}
 .RoyaleLinkButton{background:none;border:0;padding:0;margin-top:10px;color:#0b3a5c;font-weight:750;font-size:.75rem;text-decoration:underline;cursor:pointer}
 .RoyaleFooterBottom a{color:inherit}
+.RoyaleConfirm{margin-top:12px;padding:12px 14px;border-radius:10px;background:#eef6e2;display:grid;gap:8px;font-size:.8rem}.RoyaleConfirm p{margin:0;font-weight:700}
+.RoyaleConfirmButton{margin-top:12px}
+/* Order card: notes, then one row of actions, then anything opened */
+.RoyaleOrderExtras{padding:0 20px 16px;display:grid;gap:10px}.RoyaleOrderExtras:empty{display:none}
+.RoyaleOrderExtras .RoyaleOrderNote{margin:0}
+.RoyaleOrderActions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}.RoyaleOrderActions:empty{display:none}
+.RoyaleOrderActions .RoyaleLinkButton,.RoyaleOrderActions .RoyaleConfirmButton{margin:0}
+.RoyaleOrderActions .RoyaleProblem{flex-basis:100%}
+.RoyaleDelivery select{width:100%;margin-top:8px;padding:10px 12px;border:1px solid #526b7a;border-radius:8px;background:transparent;color:#fff;font:inherit;font-size:.85rem;text-transform:none;letter-spacing:0}
+.RoyaleDelivery select option{color:#06182e}
+.RoyaleDelivery label > small{display:block;margin-top:6px;text-transform:none;letter-spacing:0;color:#91a6b2;font-weight:600}
+.RoyaleDelivery label + p{margin-top:18px}

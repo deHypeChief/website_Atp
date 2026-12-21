@@ -197,7 +197,7 @@ function Overview({ me }) {
         <li><strong>ATP reviews it</strong> and puts it on sale in the ATP store.</li>
         <li><strong>When someone buys it</strong>, you get an email and it shows in Orders with the buyer's address.</li>
         <li><strong>Send it</strong> within 2 working days, then mark it sent and delivered.</li>
-        <li><strong>ATP pays you</strong> by bank transfer for delivered sales.</li>
+        <li><strong>ATP pays you</strong> by bank transfer once the buyer confirms they got it and it's right.</li>
       </ol>
     </section>
   </>

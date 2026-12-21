@@ -6,7 +6,8 @@ import { holdStock, releaseStock } from "./stock";
 import { refundTransaction, verifyTransaction } from "../../lib/paystackApi";
 import { sendNotification } from "../notifications/service";
 import { atpEmail, sendAtpMail } from "../../middleware/sendMail";
-import { notifyVendorsCancelled, notifyVendorsPaid, settleRefund } from "../vendor/service";
+import { advanceParts, mailVendor, notifyVendorsCancelled, notifyVendorsPaid, recordSale, settleItemRefund, settleRefund } from "../vendor/service";
+import StoreComplaint from "./complaint.model";
 
 /**
  * Everything that changes a store order after checkout lives here, so the buyer's return
@@ -30,6 +31,12 @@ export function addHistory(order: any, status: string, by = "system", note = "")
 }
 
 /** Delivery choices for a basket, with the fee for each. Only options with a price set are offered. */
+/** Nigeria's 36 states and the FCT. The delivery fee follows the state: FCT pays the Abuja fee, the rest the outside-Abuja fee. */
+export const NIGERIAN_STATES = ["FCT (Abuja)", "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara"];
+export const methodForState = (state: string) => state === "FCT (Abuja)" ? "abuja" : "nationwide";
+/** Most unpaid orders one buyer can have at a time, each holding stock for 30 minutes. */
+export const MAX_UNPAID_ORDERS = 3;
+
 export async function deliveryOptions(itemsTotal: number, opts: { fromVendors?: boolean } = {}) {
   const s: any = (await StoreSettings.findOne({ key: "primary" }).lean()) || {};
   const options: Array<{ method: "abuja" | "nationwide" | "collection", label: string, fee: number, note: string }> = [];
@@ -43,12 +50,13 @@ export async function deliveryOptions(itemsTotal: number, opts: { fromVendors?: 
   return options;
 }
 
-type Kind = "paid" | "shipped" | "part_shipped" | "delivered" | "cancelled" | "refund_started" | "refunded" | "out_of_stock" | "complaint_received" | "complaint_answered";
+type Kind = "paid" | "shipped" | "part_shipped" | "item_refund" | "delivered" | "cancelled" | "refund_started" | "refunded" | "out_of_stock" | "complaint_received" | "complaint_answered";
 const MESSAGES: Record<Kind, (o: any, extra?: string) => { title: string, body: string }> = {
   paid: o => ({ title: `Order ${o.orderNumber} confirmed`, body: `We've received your payment of ${naira(o.total)}. We'll let you know when your order is on its way.` }),
   shipped: o => ({ title: `Order ${o.orderNumber} is on its way`, body: o.deliveryMethod === "collection" ? "Your order is ready to collect from ATP." : "Your order has left us and is on its way to you." }),
   part_shipped: (o, extra) => ({ title: `Part of order ${o.orderNumber} is on its way`, body: `${extra || "Some of your items"} ${extra?.includes(",") ? "are" : "is"} on the way to you. The rest will follow separately.` }),
-  delivered: o => ({ title: `Order ${o.orderNumber} delivered`, body: "Your order has been delivered. If anything is wrong with it, report a problem from your orders page within 30 days." }),
+  item_refund: (o, what) => ({ title: `Refund for part of order ${o.orderNumber}`, body: `We couldn't supply ${what || "an item"}, so we've refunded it. The money goes back to the card or account you paid with; banks usually take a few working days.` }),
+  delivered: o => ({ title: `Order ${o.orderNumber} delivered`, body: "Your order has been delivered. Once you've checked it, tap \"I got it and it's fine\" in your orders. If anything is wrong, report a problem from the same page instead." }),
   cancelled: (o, why) => ({ title: `Order ${o.orderNumber} cancelled`, body: `Your order has been cancelled${why ? `: ${why}` : ""}.` }),
   refund_started: o => ({ title: `Refund started for ${o.orderNumber}`, body: `We've asked Paystack to refund ${naira(o.refund?.amount || o.total)} to the card or account you paid with. Banks usually take a few working days.` }),
   refunded: o => ({ title: `Refund completed for ${o.orderNumber}`, body: `Paystack has refunded ${naira(o.refund?.amount || o.total)} to the card or account you paid with.` }),
@@ -130,16 +138,24 @@ export async function failStoreOrder(order: any, note = "Payment failed") {
 export async function refundStoreOrder(order: any, opts: { reason: string, by: string, restock?: boolean, notify?: boolean }) {
   if (order.paymentStatus !== "Paid") throw new Error("Only paid orders can be refunded");
   if (order.refund?.status === "pending" || order.refund?.status === "processed") throw new Error("A refund is already under way for this order");
+  // After single-item refunds, only what's left of the payment goes back.
+  const already = itemRefundTotal(order);
+  const amount = order.total - already;
+  if (amount <= 0) throw new Error("Everything on this order has already been refunded");
   try {
-    await refundTransaction(order.paymentReference, undefined, `${order.orderNumber}: ${opts.reason}`.slice(0, 200));
-    order.refund = { status: "pending", amount: order.total, reason: opts.reason, requestedAt: new Date(), by: opts.by, error: "" };
+    await refundTransaction(order.paymentReference, already ? Math.round(amount * 100) : undefined, `${order.orderNumber}: ${opts.reason}`.slice(0, 200));
+    order.refund = { status: "pending", amount, reason: opts.reason, requestedAt: new Date(), by: opts.by, error: "" };
   } catch (error: any) {
-    order.refund = { status: "failed", amount: order.total, reason: opts.reason, requestedAt: new Date(), by: opts.by, error: error.message };
+    order.refund = { status: "failed", amount, reason: opts.reason, requestedAt: new Date(), by: opts.by, error: error.message };
     addHistory(order, "Refund failed", opts.by, error.message);
     await order.save();
     throw error;
   }
-  if (opts.restock !== false && order.stockHeld) { await releaseStock(order.items); order.stockHeld = false; }
+  if (opts.restock !== false && order.stockHeld) {
+    // Items already put back by a single-item refund aren't put back twice.
+    await releaseStock(order.items.map((i: any) => ({ ...(i.toObject?.() || i), quantity: i.quantity - (i.restockedQuantity || 0) })).filter((i: any) => i.quantity > 0));
+    order.stockHeld = false;
+  }
   if (order.status !== "Delivered") {
     order.status = "Cancelled"; order.cancelReason = order.cancelReason || opts.reason;
     await notifyVendorsCancelled(order, opts.reason);
@@ -158,6 +174,17 @@ export async function applyRefundEvent(event: string, data: any) {
   const order: any = await StoreOrder.findOne({ paymentReference: reference });
   if (!order) return false;
   const status = event.replace("refund.", "");
+  // A single-item refund is matched by its amount; anything else is the whole order's refund.
+  const kobo = Number(data?.amount);
+  const item = order.refund?.status !== "pending" || (order.refund?.amount || 0) * 100 !== kobo
+    ? (order.itemRefunds || []).find((r: any) => r.status === "pending" && Math.round(r.amount * 100) === kobo)
+    : null;
+  if (item) {
+    if (status === "processed") { item.status = "processed"; item.processedAt = new Date(); addHistory(order, "Item refunded", "paystack", `${item.quantity}× ${item.name}`); }
+    else if (status === "failed") { item.status = "failed"; item.error = data?.reason || "Paystack could not complete the refund"; addHistory(order, "Item refund failed", "paystack", item.error); }
+    await order.save();
+    return true;
+  }
   if (status === "processed") {
     order.refund = { ...(order.refund?.toObject?.() || order.refund || {}), status: "processed", processedAt: new Date() };
     order.paymentStatus = "Refunded";
@@ -225,4 +252,68 @@ export function addBusinessDays(from: Date, days: number) {
   let left = days;
   while (left > 0) { d.setDate(d.getDate() + 1); const wd = d.getDay(); if (wd !== 0 && wd !== 6) left--; }
   return d;
+}
+
+/**
+ * The buyer has their order and it's right: said by the buyer in their orders, or by staff after
+ * calling them. Every part still on its way counts as delivered, and from now on each vendor is
+ * owed for their items (see Payouts). Refused while a problem report on the order is open.
+ */
+export async function confirmReceipt(order: any, by: string, note = "") {
+  if (order.paymentStatus !== "Paid" || order.status === "Cancelled") throw new Error("Only paid orders can be confirmed as received");
+  if (order.receivedAt) throw new Error("Already confirmed as received");
+  if (!["Shipped", "Delivered"].includes(order.status)) throw new Error("This order hasn't been sent yet");
+  if (await StoreComplaint.exists({ order: order._id, status: "open" })) throw new Error("There's an open problem report on this order. Answer it first.");
+  const change = advanceParts(order, "delivered", { all: true });
+  order.receivedAt = new Date();
+  order.receivedBy = by;
+  addHistory(order, "Buyer confirmed receipt", by, note);
+  await order.save();
+  for (const part of order.parts || []) {
+    if (!part.vendor || part.status !== "delivered") continue;
+    const sale: any = await recordSale(order, part.vendor);
+    if (sale) await mailVendor(part.vendor, `Order ${order.orderNumber}: the buyer has it`, `<p>The buyer has confirmed they received their items from order ${order.orderNumber}. ATP now owes you ${naira(sale.amount)} for it, shown in your portal under Money.</p>`);
+  }
+  return { order, changed: change.after !== change.before };
+}
+
+/** How many days after delivery a buyer can report a faulty item (Store → Settings; 30 by default). */
+export async function problemReportDays() {
+  const s: any = await StoreSettings.findOne({ key: "primary" }).select("problemReportDays").lean();
+  const days = Number(s?.problemReportDays);
+  return Number.isInteger(days) && days >= 1 && days <= 365 ? days : 30;
+}
+
+/** Money already refunded (or on its way back) one item at a time. */
+export const itemRefundTotal = (order: any) => (order.itemRefunds || []).filter((r: any) => r.status !== "failed").reduce((s: number, r: any) => s + r.amount, 0);
+
+/** What the buyer paid for one of this line: the Premium price on ATP's own items, the full price on vendors'. */
+export const paidEach = (order: any, item: any) => !item.vendor && order.memberDiscount ? Math.round(item.price * (1 - order.memberDiscount / 100)) : item.price;
+
+/** Refunds some of one line of an order through Paystack, for when it can't be supplied. */
+export async function refundStoreItem(order: any, opts: { index: number, quantity: number, reason: string, by: string, restock?: boolean }) {
+  if (order.paymentStatus !== "Paid") throw new Error("Only paid orders can be refunded");
+  if (order.refund?.status === "pending" || order.refund?.status === "processed") throw new Error("This order is already being refunded in full");
+  const item = order.items?.[opts.index];
+  if (!item) throw new Error("That item isn't on this order");
+  const left = item.quantity - (item.refundedQuantity || 0);
+  const quantity = Math.floor(Number(opts.quantity));
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > left) throw new Error(left ? `Choose 1 to ${left}` : "This item has already been refunded");
+  const amount = paidEach(order, item) * quantity;
+  if (itemRefundTotal(order) + amount > order.total) throw new Error("That's more than the buyer paid");
+  try {
+    await refundTransaction(order.paymentReference, Math.round(amount * 100), `${order.orderNumber}: ${quantity}x ${item.name}: ${opts.reason}`.slice(0, 200));
+  } catch (error: any) {
+    addHistory(order, "Item refund failed", opts.by, error.message);
+    await order.save();
+    throw error;
+  }
+  item.refundedQuantity = (item.refundedQuantity || 0) + quantity;
+  order.itemRefunds.push({ index: opts.index, name: item.name, quantity, amount, reason: opts.reason, by: opts.by, status: "pending", requestedAt: new Date() });
+  if (opts.restock !== false && order.stockHeld) { await releaseStock([{ ...(item.toObject?.() || item), quantity }]); item.restockedQuantity = (item.restockedQuantity || 0) + quantity; }
+  addHistory(order, "Item refund started", opts.by, `${quantity}× ${item.name}, ${naira(amount)}: ${opts.reason}`);
+  await settleItemRefund(order, item, quantity, opts.reason);
+  await order.save();
+  await notifyBuyer(order, "item_refund", `${quantity > 1 ? `${quantity}× ` : ""}${item.name}`);
+  return { order, amount };
 }
