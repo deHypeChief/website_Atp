@@ -289,6 +289,7 @@ export default new Elysia({ prefix: "/vendor" })
     if (!vendor || !(await Bun.password.verify(password, vendor.password))) { failed(email); set.status = 401; return { message: "That email and password don't match" }; }
     failures.delete(email);
     vendor.lastLoginAt = new Date();
+    vendor.inactivityWarnedAt = undefined;
     await vendor.save();
     return { token: await vendorJwt.sign({ vendorId: String(vendor._id), v: vendor.tokenVersion || 0, kind: "vendor" }), vendor: vendorView(vendor) };
   })

@@ -10,6 +10,8 @@ const complaintSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   type: { type: String, enum: ["not_received", "faulty", "not_as_described", "wrong_item", "other"], required: true },
   message: { type: String, required: true, trim: true, maxlength: 2000 },
+  // Photos the buyer sent as proof (required for faulty, wrong or misdescribed items).
+  photos: [String],
   status: { type: String, enum: ["open", "resolved", "rejected"], default: "open" },
   acknowledgedAt: Date,
   respondBy: Date,

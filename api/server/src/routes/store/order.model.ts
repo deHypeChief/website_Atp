@@ -39,7 +39,7 @@ const orderSchema = new mongoose.Schema({
   memberDiscount: { type:Number, default:0 },  // % off the items for a Premium member
   deliveryMethod: { type:String, enum:["abuja","nationwide","collection",""], default:"" },
   deliveryFee: { type:Number, default:0 },
-  delivery: { name:String, phone:String, address:String, state:String, note:String },
+  delivery: { name:String, phone:String, address:String, state:String, city:String, note:String },
   paymentReference: { type:String, required:true, unique:true },
   paymentStatus: { type:String, enum:["Pending","Paid","Failed","Refunded"], default:"Pending" },
   status: { type:String, enum:["Awaiting payment","Processing","Shipped","Delivered","Cancelled","Expired"], default:"Awaiting payment" },

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { Elysia } from "elysia";
 import pc from "picocolors";
 import { connectDb } from "./config/db.config";
@@ -10,7 +11,7 @@ import tour from "./routes/tournament/plugin";
 import match from "./routes/match/plugin";
 import coach from "./routes/coach/plugin";
 import notify from "./routes/notifications/plugin";
-import { membershipJob, classReminderJob, storeHoldJob } from "./middleware/cronJob";
+import { membershipJob, classReminderJob, storeHoldJob, vendorActivityJob } from "./middleware/cronJob";
 import cron from "./routes/jobs/plugin";
 import leader from "./routes/leaderboards/plugin";
 import webhook from "./routes/webhook.";
@@ -46,6 +47,7 @@ app
   .use(membershipJob)
   .use(classReminderJob)
   .use(storeHoldJob)
+  .use(vendorActivityJob)
   .use(cron)
   .use(admin)
   .use(user)
@@ -73,6 +75,8 @@ app
   .use(perksPlugin)
   .use(coachPortalPlugin)
   .get("/", () => "Server is Up and running 🦊")
+  // For an uptime monitor: 200 while the server and database are up, 503 when the database isn't.
+  .get("/health", ({ set }) => { const db = mongoose.connection.readyState === 1; if (!db) set.status = 503; return { ok: db, db: db ? "up" : "down", at: new Date().toISOString() }; })
   .listen(Bun.env.PORT || 3002);
 
 console.log(

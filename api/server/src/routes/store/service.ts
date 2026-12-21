@@ -8,6 +8,7 @@ import { sendNotification } from "../notifications/service";
 import { atpEmail, sendAtpMail } from "../../middleware/sendMail";
 import { advanceParts, mailVendor, notifyVendorsCancelled, notifyVendorsPaid, recordSale, settleItemRefund, settleRefund } from "../vendor/service";
 import StoreComplaint from "./complaint.model";
+import { raiseAlert, resolveAlert } from "../../lib/alerts";
 
 /**
  * Everything that changes a store order after checkout lives here, so the buyer's return
@@ -37,15 +38,49 @@ export const methodForState = (state: string) => state === "FCT (Abuja)" ? "abuj
 /** Most unpaid orders one buyer can have at a time, each holding stock for 30 minutes. */
 export const MAX_UNPAID_ORDERS = 3;
 
-export async function deliveryOptions(itemsTotal: number, opts: { fromVendors?: boolean } = {}) {
+const norm = (v: string) => String(v || "").trim().toLowerCase();
+const DEFAULT_NOTE = (state: string) => state === "FCT (Abuja)" ? "1–2 working days" : "3–5 working days";
+
+/**
+ * Delivery prices by location, set in Store → Settings: a price for a city (Port Harcourt), else
+ * for its state (Rivers), else the price for anywhere else in Nigeria. A place with no price
+ * isn't delivered to. The older single Abuja price counts as the FCT's.
+ */
+function zonesOf(s: any) {
+  const zones = (s.deliveryZones || []).map((z: any) => ({ state: z.state, city: z.city || "", fee: z.fee, note: z.note || "" }));
+  if (s.abujaDeliveryFee != null && !zones.some((z: any) => z.state === "FCT (Abuja)" && !z.city)) zones.push({ state: "FCT (Abuja)", city: "", fee: s.abujaDeliveryFee, note: "" });
+  return zones;
+}
+
+/** The delivery price to a state (and city, if it has its own price), or null if ATP doesn't deliver there. */
+export function deliveryQuote(s: any, itemsTotal: number, state: string, city = "") {
+  if (!NIGERIAN_STATES.includes(state)) return null;
+  const zones = zonesOf(s);
+  const cityZone = city ? zones.find((z: any) => z.state === state && z.city && norm(z.city) === norm(city)) : null;
+  const zone = cityZone || zones.find((z: any) => z.state === state && !z.city);
+  const fee = zone ? zone.fee : s.nationwideDeliveryFee;
+  if (fee == null) return null;
+  const free = state === "FCT (Abuja)" && s.freeAbujaDeliveryOver != null && itemsTotal >= s.freeAbujaDeliveryOver;
+  return {
+    method: methodForState(state) as "abuja" | "nationwide",
+    label: `Delivery to ${cityZone ? cityZone.city : state}`,
+    fee: free ? 0 : fee,
+    note: free ? "Free on this order" : zone?.note || DEFAULT_NOTE(state),
+  };
+}
+
+/** Where ATP delivers, for the checkout's lists: each state with a price, and its cities that have their own. */
+export function deliveryAreas(s: any) {
+  const zones = zonesOf(s);
+  const states = NIGERIAN_STATES.filter(state => s.nationwideDeliveryFee != null || zones.some((z: any) => z.state === state));
+  return states.map(state => ({ state, cities: zones.filter((z: any) => z.state === state && z.city).map((z: any) => z.city), wholeState: s.nationwideDeliveryFee != null || zones.some((z: any) => z.state === state && !z.city) }));
+}
+
+export async function deliveryOptions(itemsTotal: number, opts: { fromVendors?: boolean, state?: string, city?: string } = {}) {
   const s: any = (await StoreSettings.findOne({ key: "primary" }).lean()) || {};
   const options: Array<{ method: "abuja" | "nationwide" | "collection", label: string, fee: number, note: string }> = [];
-  if (s.abujaDeliveryFee != null) {
-    const free = s.freeAbujaDeliveryOver != null && itemsTotal >= s.freeAbujaDeliveryOver;
-    options.push({ method: "abuja", label: "Delivery in Abuja", fee: free ? 0 : s.abujaDeliveryFee, note: free ? "Free on this order" : "1–2 working days" });
-  }
-  if (s.nationwideDeliveryFee != null) options.push({ method: "nationwide", label: "Delivery outside Abuja", fee: s.nationwideDeliveryFee, note: "3–5 working days" });
-  // Vendors send straight to the buyer, so collecting from ATP isn't offered for their items.
+  if (opts.state) { const quote = deliveryQuote(s, itemsTotal, opts.state, opts.city); if (quote) options.push(quote); }
+  // Vendors' items go out from ATP after it has checked them, so collection is for ATP's own items only.
   if (s.collectionEnabled && !opts.fromVendors) options.push({ method: "collection", label: "Collect from ATP", fee: 0, note: s.collectionNote || "We'll message you when it's ready" });
   return options;
 }
@@ -83,6 +118,7 @@ export async function notifyBuyer(order: any, kind: Kind, extra?: string) {
  * came too late and it has since sold out, the buyer is refunded automatically.
  */
 export async function confirmStoreOrder(reference: string, amountKobo: number, by = "paystack") {
+  if (by === "paystack") await resolveAlert("webhook_missed");
   const order: any = await StoreOrder.findOne({ paymentReference: reference });
   if (!order) return { ok: false as const, reason: "not_found" };
   if (order.paymentStatus === "Paid" || order.paymentStatus === "Refunded") return { ok: true as const, order, already: true };
@@ -225,10 +261,13 @@ export async function applyDisputeEvent(event: string, data: any) {
 export async function expireUnpaidOrders(now = new Date()) {
   let confirmed = 0, expired = 0;
   const due: any[] = await StoreOrder.find({ status: "Awaiting payment", stockHeld: true, holdExpiresAt: { $lt: now } }).limit(50);
+  let unreachable = 0;
   for (const order of due) {
     let payment: any;
-    try { payment = await verifyTransaction(order.paymentReference); } catch { payment = undefined; }
+    try { payment = await verifyTransaction(order.paymentReference); } catch { payment = undefined; unreachable++; }
     if (payment?.status === "success") { await confirmStoreOrder(order.paymentReference, payment.amount, "check"); confirmed++; continue; }
+    // If Paystack can't be asked, keep the order: it may still have been paid.
+    if (!payment && unreachable) continue;
     // A transfer still being processed gets a few hours before we give up on it.
     const stillMoving = ["ongoing", "pending", "processing", "queued"].includes(payment?.status);
     if (stillMoving && now.getTime() - order.holdExpiresAt.getTime() < 6 * 3600_000) continue;
@@ -243,6 +282,12 @@ export async function expireUnpaidOrders(now = new Date()) {
   const stale = await StoreOrder.updateMany(
     { status: "Awaiting payment", stockHeld: { $ne: true }, createdAt: { $lt: new Date(now.getTime() - 24 * 3600_000) } },
     { $set: { status: "Expired" }, $push: { history: { status: "Expired", at: now, by: "system", note: "Not paid within 24 hours" } } });
+  // A payment only this check caught means Paystack's notification didn't reach the website.
+  if (confirmed) await raiseAlert("webhook_missed", "Payment notifications from Paystack aren't arriving",
+    `${confirmed} store payment${confirmed > 1 ? "s were" : " was"} only confirmed by the background check, not by Paystack's notification. Buyers wait up to 30 minutes longer. Check the webhook address in the Paystack dashboard (Settings, API Keys & Webhooks) and that the website is reachable.`);
+  if (unreachable >= 3) await raiseAlert("paystack_unreachable", "The website can't reach Paystack",
+    `The website couldn't check ${unreachable} payments with Paystack. Unpaid orders are kept until it can. Check the Paystack secret key on the server and Paystack's status page.`);
+  else if (due.length && !unreachable) await resolveAlert("paystack_unreachable");
   return { confirmed, expired, closed: stale.modifiedCount };
 }
 

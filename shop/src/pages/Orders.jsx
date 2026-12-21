@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { Link, useLocation } from 'react-router-dom'
-import { confirmReceived, getMyComplaints, getMyOrders, getUser, reportProblem } from '../lib/api'
+import { confirmReceived, getMyComplaints, getMyOrders, getUser, reportProblem, uploadProofPhoto } from '../lib/api'
 import { useStoreData } from '../store/data'
 import { clientAuthUrl } from '../lib/auth'
 import { CLIENT_URL, money } from '../lib/config'
@@ -164,20 +164,34 @@ function ReportProblem({ order, onReported }) {
   const [open, setOpen] = useState(false)
   const [type, setType] = useState(order.status === 'Delivered' ? 'faulty' : 'not_received')
   const [message, setMessage] = useState('')
+  const [photos, setPhotos] = useState([])
+  const [uploading, setUploading] = useState(false)
   const [state, setState] = useState({ sending: false, error: '' })
+  // Faulty, wrong or misdescribed items need photos as proof; a missing parcel doesn't.
+  const needsPhotos = ['faulty', 'not_as_described', 'wrong_item'].includes(type)
+  const addPhotos = async event => {
+    const files = [...event.target.files].slice(0, 4 - photos.length)
+    event.target.value = ''
+    setUploading(true); setState(s => ({ ...s, error: '' }))
+    try { for (const file of files) { const { imageUrl } = await uploadProofPhoto(file); setPhotos(list => [...list, imageUrl]) } }
+    catch (error) { setState(s => ({ ...s, error: error.message })) }
+    finally { setUploading(false) }
+  }
   if (!open) return <button type="button" className="RoyaleLinkButton" onClick={() => setOpen(true)}>Report a problem with this order</button>
   const send = async event => {
     event.preventDefault()
     setState({ sending: true, error: '' })
-    try { await reportProblem(order._id, { type, message }); setOpen(false); onReported() }
+    if (needsPhotos && !photos.length) { setState({ sending: false, error: 'Add at least one photo of the item showing the problem.' }); return }
+    try { await reportProblem(order._id, { type, message, photos }); setOpen(false); onReported() }
     catch (error) { setState({ sending: false, error: error.message }) ; return }
     setState({ sending: false, error: '' })
   }
   return <form className="RoyaleProblem" onSubmit={send}>
     <label>What went wrong?<select value={type} onChange={e => setType(e.target.value)}>{PROBLEMS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     <label>Tell us more<textarea required minLength={10} maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} placeholder="What happened, and what you'd like us to do (refund, exchange, resend)." /></label>
+    <div className="RoyaleProofPhotos"><span>Photos {needsPhotos ? '(at least one, showing the problem)' : '(optional)'}</span><div>{photos.map(url => <figure key={url}><img src={url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => setPhotos(list => list.filter(u => u !== url))}>×</button></figure>)}{photos.length < 4 && <label className="RoyaleAddPhoto">{uploading ? 'Uploading…' : '+ Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading} onChange={addPhotos} /></label>}</div></div>
     {state.error && <p className="RoyaleCheckoutError">{state.error}</p>}
-    <div><button className="RoyaleButton" disabled={state.sending}>{state.sending ? 'Sending…' : 'Send to ATP'}</button> <button type="button" className="RoyaleLinkButton" onClick={() => setOpen(false)}>Cancel</button></div>
+    <div><button className="RoyaleButton" disabled={state.sending || uploading}>{state.sending ? 'Sending…' : 'Send to ATP'}</button> <button type="button" className="RoyaleLinkButton" onClick={() => setOpen(false)}>Cancel</button></div>
     <small>We reply within 15 working days, usually much sooner. Faulty items are collected and replaced.</small>
   </form>
 }
