@@ -18,6 +18,7 @@ const defaults: any = {
   problemReportDays: 30,
   abujaDeliveryFee: '', nationwideDeliveryFee: '', freeAbujaDeliveryOver: '', collectionEnabled: false, collectionNote: '', supportPhone: '', supportEmail: '',
   deliveryZones: [] as Zone[], vendorInactiveDays: 90,
+  vendorDropoffNote: '',
 }
 type Zone = { state: string, city: string, fee: string, note: string }
 const STATES = ['FCT (Abuja)', 'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara']
@@ -70,6 +71,7 @@ export function StoreSettingsForm({ settings, onSaved, uploadHero, uploading }: 
       <label className="grid gap-1.5 text-sm">Days to report a faulty item<Input type="number" min={1} max={365} step={1} value={form.problemReportDays} onChange={set('problemReportDays')} /><span className="text-xs text-muted-foreground">Counted from delivery. The draft consumer rules say 30 days; shorten it only if the lawyer confirms it's allowed.</span></label>
       <label className="grid gap-1.5 text-sm">Pause vendors inactive for (days)<Input type="number" min={14} max={730} step={1} value={form.vendorInactiveDays} onChange={set('vendorInactiveDays')} /><span className="text-xs text-muted-foreground">No sign-in or stock update for this long pauses a vendor and takes their items off sale. They're warned a week before.</span></label>
       <label className="grid gap-1.5 text-sm md:col-span-2">Returns note<Textarea value={form.returnsNote} onChange={set('returnsNote')} /><span className="text-xs text-muted-foreground">Faulty items are collected and replaced. The lawyer is checking whether a refund can be refused when a replacement isn't possible.</span></label>
+      <label className="grid gap-1.5 text-sm md:col-span-2">Where vendors bring items<Textarea value={form.vendorDropoffNote} placeholder="e.g. ATP desk, Wuse courts, weekdays 9am to 5pm. Ask for Sam: 0803 000 0000" onChange={set('vendorDropoffNote')} /><span className="text-xs text-muted-foreground">Shown to vendors with each order and in their emails. Buyers never see it.</span></label>
       <label className="grid gap-1.5 text-sm md:col-span-2">Delivery note<Textarea value={form.deliveryNote} onChange={set('deliveryNote')} /></label>
     </section>
     <section className="grid gap-4 rounded-lg border bg-card p-5 md:grid-cols-2">

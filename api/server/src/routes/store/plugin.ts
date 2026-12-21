@@ -10,8 +10,8 @@ import StoreComplaint from "./complaint.model";
 import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
 import { hasRole } from "../../lib/adminRoles";
 import { availableFor, holdStock, readStock, releaseStock } from "./stock";
-import { advanceParts, buildParts, holdForComplaint, releaseHold } from "../vendor/service";
-import { deliveryAreas, confirmReceipt, refundStoreItem, problemReportDays, MAX_UNPAID_ORDERS, NIGERIAN_STATES, methodForState, HOLD_MINUTES, addBusinessDays, addHistory, confirmStoreOrder, deliveryOptions, failStoreOrder, newOrderNumber, notifyBuyer, refundStoreOrder } from "./service";
+import { buildParts, holdForComplaint, releaseHold, vendorPartsReady } from "../vendor/service";
+import { recordCheck, deliveryAreas, confirmReceipt, refundStoreItem, problemReportDays, MAX_UNPAID_ORDERS, NIGERIAN_STATES, methodForState, HOLD_MINUTES, addBusinessDays, addHistory, confirmStoreOrder, deliveryOptions, failStoreOrder, newOrderNumber, notifyBuyer, refundStoreOrder } from "./service";
 
 const slugify=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
 
@@ -148,7 +148,7 @@ const customerStore = new Elysia()
   })
   // A photo for a problem report.
   .post("/uploads/proof", async ({ body, set }) => handleImageUpload(body,set))
-  // The buyer says they have the order and it's right. Vendors are owed from this point.
+  // The buyer says they have the order and it's right.
   .post("/orders/:id/received", async ({ params:{id}, user, set }) => {
     const order:any=await StoreOrder.findOne({_id:id,user:user._id});
     if(!order){set.status=404;return {message:"Order not found"}}
@@ -181,7 +181,7 @@ const adminStore = new Elysia({prefix:"/admin"})
   })
   .put("/settings", async ({body,set,adminRole}:any)=>{
     const data=(body||{}) as any;
-    const text=["name","announcement","heroEyebrow","heroTitle","heroSubtitle","heroImage","primaryCta","secondaryCta","deliveryNote","returnsNote","collectionNote","supportPhone","supportEmail"];
+    const text=["name","announcement","heroEyebrow","heroTitle","heroSubtitle","heroImage","primaryCta","secondaryCta","deliveryNote","returnsNote","collectionNote","supportPhone","supportEmail","vendorDropoffNote"];
     const money=["abujaDeliveryFee","nationwideDeliveryFee","freeAbujaDeliveryOver"];
     const update:any={};
     for(const key of text)if(key in data)update[key]=String(data[key]??"").trim();
@@ -229,18 +229,37 @@ const adminStore = new Elysia({prefix:"/admin"})
     if(!order){set.status=404;return {message:"Order not found"}}
     if(!["Processing","Shipped","Delivered"].includes(status)){set.status=400;return {message:"Use Cancel to cancel an order"}}
     if(order.paymentStatus!=="Paid"){set.status=400;return {message:"Only paid orders can be shipped or delivered"}}
-    if(status==="Processing")return {message:"Order updated",order};
-    // Confirms every part of the order (ATP's and any vendor's) as sent or delivered.
-    const change=advanceParts(order,status==="Delivered"?"delivered":"shipped",{all:true});
-    if(!change.moved.length)return {message:"Order updated",order};
-    addHistory(order,status,adminName(admin));
+    if(status==="Processing"||order.status===status||order.status==="Delivered")return {message:"Order updated",order};
+    if(order.status==="Cancelled"){set.status=400;return {message:"This order was cancelled"}}
+    // ATP ships only once every vendor's items have reached ATP and passed its check.
+    if(!vendorPartsReady(order)){set.status=409;return {message:"Some items haven't reached ATP or been checked yet. Check them first."}}
+    order.status=status;
+    if(status==="Delivered"){
+      order.deliveredAt=new Date();
+      const proof=(body as any)?.proof||{};
+      const photo=/^https:\/\//.test(String(proof.photo||""))?String(proof.photo):"";
+      const note=String(proof.note||"").trim().slice(0,300);
+      if(photo||note)order.deliveryProof={photo,note,by:adminName(admin),at:new Date()};
+    }
+    addHistory(order,status,adminName(admin),status==="Delivered"&&order.deliveryProof?.note?order.deliveryProof.note:"");
     await order.save();
-    if(change.after!==change.before&&change.after==="Shipped")await notifyBuyer(order,"shipped");
-    if(change.after!==change.before&&change.after==="Delivered")await notifyBuyer(order,"delivered");
+    await notifyBuyer(order,status==="Shipped"?"shipped":"delivered");
     return {message:"Order updated",order};
   })
+  // ATP has received a vendor's items and checked them. Failed: the vendor replaces it, or the buyer is refunded (Finance).
+  .post("/orders/:id/parts/:vendorId/check", async ({params:{id,vendorId},body,set,admin,adminRole}:any)=>{
+    const {ok,note,failAction}=(body||{}) as any;
+    if(!ok&&String(note||"").trim().length<3){set.status=400;return {message:"Say what's wrong with it; the vendor sees this"}}
+    if(!ok&&failAction==="refund"&&!hasRole(adminRole,"finance")){set.status=403;return {message:"Only Finance or an Owner can refund the buyer"}}
+    const order:any=await StoreOrder.findById(id);
+    if(!order){set.status=404;return {message:"Order not found"}}
+    try{const r=await recordCheck(order,vendorId,{ok:!!ok,note:String(note||"").trim().slice(0,300),by:adminName(admin),failAction:failAction==="refund"?"refund":"replace"});return {message:ok?"Checked: the vendor is now owed for it":failAction==="refund"?"The buyer is being refunded for those items":"The vendor has been asked for a replacement",order:r.order}}
+    catch(error:any){set.status=400;return {message:error.message}}
+  })
+  // A delivery-proof photo taken by ATP staff.
+  .post("/uploads/proof", async ({ body, set }) => handleImageUpload(body,set))
   // Cancel an order. A paid order is refunded in full through Paystack.
-  // Staff confirm receipt for a buyer they've called. Vendors are owed from this point.
+  // Staff confirm receipt for a buyer they've called (this closes the order).
   .post("/orders/:id/received", async ({params:{id},body,set,admin}:any)=>{
     const order:any=await StoreOrder.findById(id);
     if(!order){set.status=404;return {message:"Order not found"}}

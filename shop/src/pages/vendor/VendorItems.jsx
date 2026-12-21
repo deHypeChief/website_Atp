@@ -100,7 +100,7 @@ function ItemForm({ item, onDone }) {
     <label className="VdField"><span>Item name</span><input required value={form.name} onChange={set('name')} placeholder="e.g. Wilson Pro Staff 97 racket" /></label>
     <div className="VdGrid2">
       <label className="VdField"><span>Type</span><select value={form.category} onChange={set('category')}>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
-      <label className="VdField"><span>Your price per item (₦)</span><input required inputMode="numeric" value={form.vendorPrice} onChange={e => setForm({ ...form, vendorPrice: e.target.value.replace(/\D/g, '') })} /><small>What ATP pays you for each one sold, including getting it to the buyer.</small></label>
+      <label className="VdField"><span>Your price per item (₦)</span><input required inputMode="numeric" value={form.vendorPrice} onChange={e => setForm({ ...form, vendorPrice: e.target.value.replace(/\D/g, '') })} /><small>What ATP pays you for each one sold, including bringing it to ATP.</small></label>
     </div>
     <label className="VdField"><span>Description</span><textarea required minLength={10} value={form.description} onChange={set('description')} placeholder="New or used, condition, size or weight, what's included" /></label>
     <div className="VdField"><span>Photos <small>(up to 8; the first is the main photo)</small></span>

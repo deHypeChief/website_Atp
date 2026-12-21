@@ -198,7 +198,10 @@ export const getStoreOverview = async () => (await api.get('/store/admin/overvie
 export const createStoreProduct = async (payload:any) => (await api.post('/store/admin/products', payload)).data;
 export const updateStoreProduct = async ({id,payload}:{id:string,payload:any}) => (await api.put(`/store/admin/products/${id}`, payload)).data;
 export const archiveStoreProduct = async (id:string) => (await api.delete(`/store/admin/products/${id}`)).data;
-export const updateStoreOrderStatus = async ({id,status}:{id:string,status:string}) => (await api.put(`/store/admin/orders/${id}/status`, {status})).data;
+export const updateStoreOrderStatus = async ({id,status,proof}:{id:string,status:string,proof?:{photo?:string,note?:string}}) => (await api.put(`/store/admin/orders/${id}/status`, {status,proof})).data;
+/** ATP has received a vendor's items: they passed the check (vendor now owed), or failed (vendor replaces it, or the buyer is refunded). */
+export const checkVendorPart = async ({ id, vendorId, ok, note, failAction }: { id: string, vendorId: string, ok: boolean, note?: string, failAction?: 'replace' | 'refund' }) => (await api.post(`/store/admin/orders/${id}/parts/${vendorId}/check`, { ok, note, failAction })).data
+export const uploadDeliveryProof = async (file: File) => { const form = new FormData(); form.append('image', file); return (await api.post(`/store/admin/uploads/proof`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data as { message: string, imageUrl: string } }
 export const updateStoreSettings = async (payload:any) => (await api.put('/store/admin/settings', payload)).data;
 
 export const getEngagementAdmin = async () => (await api.get('/engagement/admin')).data.items;
@@ -332,7 +335,7 @@ export const removeAdminAccount = async (id: string) => (await api.delete(`/admi
 /** The Today page: what needs someone now, and headline numbers. */
 export type TodaySummary = {
     alerts?: Array<{ kind: string, title: string, message: string, lastAt: string, count: number }>,
-	attention: { waitingForCoach: number, freeSessionRequests: number, ordersToShip: number, problemReports: number, refundsFailed: number, vendorApplications: number, vendorItemsToReview: number, vendorsOwed: number, coachesWithoutLogin: number, membershipsEnding: number, trainingEnding: number }
+	attention: { waitingForCoach: number, freeSessionRequests: number, ordersToShip: number, problemReports: number, refundsFailed: number, vendorApplications: number, vendorItemsToReview: number, vendorsOwed: number, vendorItemsToCheck?: number, vendorItemsLate?: number, coachesWithoutLogin: number, membershipsEnding: number, trainingEnding: number }
 	numbers: { members: number, training: number, signupsThisWeek: number, commentsThisWeek: number }
 	tournaments: { _id: string, name: string, date: string, category: string, registered: number, membersOnlyUntil: string | null }[]
 }
