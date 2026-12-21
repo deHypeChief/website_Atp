@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import User from "./user/model";
 import Notify from "./notifications/model";
 import { sendMail } from "../middleware/sendMail";
+import { applyDisputeEvent, applyRefundEvent, confirmStoreOrder, isStoreReference } from "./store/service";
 import { Subscription } from "./subscriptions/model";
 import CoachAssignment from "./coachAssigments/model";
 import Transaction from "./transactions/model";
@@ -62,17 +63,32 @@ async function assignTrainingCoach(playerId: string, chosenCoachId?: unknown) {
     });
 }
 
+/**
+ * Paystack signs the exact bytes it sends, so the check uses the raw body kept by the
+ * parser below. Re-serialising the parsed JSON can differ from the original (spacing,
+ * number formats, escaped characters), which would reject genuine events.
+ */
 const verifySignature = (signature: string, payload: any, secretKey: string): boolean => {
-    const hash = crypto.createHmac('sha512', secretKey)
-        .update(JSON.stringify(payload))
-        .digest('hex');
-
-    return hash === signature;
+    const raw = typeof payload?.[RAW] === "string" ? payload[RAW] : JSON.stringify(payload);
+    const hash = crypto.createHmac('sha512', secretKey).update(raw).digest('hex');
+    const a = Buffer.from(hash), b = Buffer.from(String(signature));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
+const RAW = "__raw";
 
 const webhook = new Elysia({
     prefix: "/webhook",
 })
+    // Keep the raw body alongside the parsed JSON, for the signature check.
+    .onParse(async (ctx: any) => {
+        const request: Request = ctx.request;
+        if (!request?.headers?.get("content-type")?.includes("application/json")) return;
+        const raw = await request.text();
+        let parsed: any = {};
+        try { parsed = JSON.parse(raw); } catch { parsed = {}; }
+        if (parsed && typeof parsed === "object") Object.defineProperty(parsed, RAW, { value: raw, enumerable: false });
+        return parsed;
+    })
     .use(sendMail)
     .post("/paystack", async ({ set, headers, body, mailConfig, generateAtpEmail }) => {
         try {
@@ -100,7 +116,20 @@ const webhook = new Elysia({
             // Process different event types
             switch (event) {
                 case 'charge.success':
-                    await handleChargeSuccess(data, mailConfig, generateAtpEmail);
+                    // Store orders are confirmed here too, so a buyer who closes the tab
+                    // after paying still gets their order.
+                    if (isStoreReference(data?.reference)) await confirmStoreOrder(data.reference, Number(data.amount), "paystack");
+                    else await handleChargeSuccess(data, mailConfig, generateAtpEmail);
+                    break;
+                case 'refund.processed':
+                case 'refund.failed':
+                case 'refund.pending':
+                    await applyRefundEvent(event, data);
+                    break;
+                case 'charge.dispute.create':
+                case 'charge.dispute.remind':
+                case 'charge.dispute.resolve':
+                    await applyDisputeEvent(event, data);
                     break;
 
 

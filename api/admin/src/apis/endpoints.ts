@@ -324,14 +324,14 @@ export const getMailStatus = async () => (await api.get(`/admin/mail/status`)).d
 export const sendTestMail = async (to: string) => (await api.post(`/admin/mail/test`, { to })).data as { ok: boolean, message: string }
 
 /** Admin accounts: who can sign in here. Adding one needs a signed-in admin. */
-export type AdminAccount = { _id: string, name: string, email: string, role: string, createdAt: string, lastLoginAt: string | null }
+export type AdminAccount = { _id: string, name: string, email: string, role: 'owner' | 'finance' | 'staff', twoStep: boolean, createdAt: string, lastLoginAt: string | null }
 export const getAdminAccounts = async () => (await api.get(`/admin/admins`)).data.admins as AdminAccount[]
-export const addAdminAccount = async (body: { adminName: string, adminEmail: string, pin: string }) => (await api.post(`/admin/createAdmin`, body)).data
+export const addAdminAccount = async (body: { adminName: string, adminEmail: string, pin: string, role?: string }) => (await api.post(`/admin/createAdmin`, body)).data
 export const removeAdminAccount = async (id: string) => (await api.delete(`/admin/admins/${id}`)).data as { message: string }
 
 /** The Today page: what needs someone now, and headline numbers. */
 export type TodaySummary = {
-	attention: { waitingForCoach: number, freeSessionRequests: number, ordersToShip: number, coachesWithoutLogin: number, membershipsEnding: number, trainingEnding: number }
+	attention: { waitingForCoach: number, freeSessionRequests: number, ordersToShip: number, problemReports: number, refundsFailed: number, coachesWithoutLogin: number, membershipsEnding: number, trainingEnding: number }
 	numbers: { members: number, training: number, signupsThisWeek: number, commentsThisWeek: number }
 	tournaments: { _id: string, name: string, date: string, category: string, registered: number, membersOnlyUntil: string | null }[]
 }
@@ -380,3 +380,18 @@ export type PlanKey = 'monthly' | 'quarterly' | 'yearly'
 export type MembershipPrices = Record<PlanKey, { price: number, dollarPrice: number }>
 export const getMembershipPrices = async () => (await api.get(`/perks/admin/prices`)).data.prices as MembershipPrices
 export const saveMembershipPrices = async (prices: MembershipPrices) => (await api.put(`/perks/admin/prices`, prices)).data as { message: string, prices: MembershipPrices }
+
+/** Store orders: cancel (refunds a paid order), refund after delivery, and buyers' problem reports. */
+export const cancelStoreOrder = async ({ id, reason, restock }: { id: string, reason: string, restock: boolean }) => (await api.post(`/store/admin/orders/${id}/cancel`, { reason, restock })).data
+export const refundStoreOrder = async ({ id, reason, restock }: { id: string, reason: string, restock: boolean }) => (await api.post(`/store/admin/orders/${id}/refund`, { reason, restock })).data
+export const getStoreComplaints = async () => (await api.get('/store/admin/complaints')).data.complaints as any[]
+export const updateStoreComplaint = async ({ id, ...body }: { id: string, status: string, resolution: string, outcome: string }) => (await api.put(`/store/admin/complaints/${id}`, body)).data
+
+/** Admin security: your two-step sign-in, roles, and the activity log. */
+export const getMySecurity = async () => (await api.get('/admin/security')).data as { twoStep: boolean, role: 'owner' | 'finance' | 'staff' }
+export const startTwoStep = async () => (await api.post('/admin/security/two-step/setup')).data as { secret: string, otpauthUrl: string }
+export const enableTwoStep = async (code: string) => (await api.post('/admin/security/two-step/enable', { code })).data
+export const disableTwoStep = async (code: string) => (await api.post('/admin/security/two-step/disable', { code })).data
+export const setAdminRole = async ({ id, role }: { id: string, role: string }) => (await api.put(`/admin/admins/${id}/role`, { role })).data
+export const resetAdminTwoStep = async (id: string) => (await api.delete(`/admin/admins/${id}/two-step`)).data
+export const getAdminActivity = async () => (await api.get('/admin/activity')).data.activity as Array<{ _id: string, adminName: string, method: string, path: string, status: number, at: string }>

@@ -2,7 +2,8 @@ import { createFileRoute, Link, Outlet, redirect, useLocation, useRouterState } 
 import { useEffect, useRef, useState } from 'react'
 import { LogOut, Menu, X } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
-import { NAV } from '@/app/navigation'
+import { NAV, canSee } from '@/app/navigation'
+import { useMySecurity } from '@/features/settings/security'
 import { PageErrorBoundary } from '@/components/error-boundary'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +30,7 @@ function AdminFrame() {
     // An item with exactExcept lights up on its sub-pages, but not on the sibling pages it lists.
     const isExcluded = (item: { exactExcept?: string[] }) => !!item.exactExcept?.some(p => pathname === p || pathname.startsWith(p + '/'))
     const logout = async () => { await adminLogout(); window.location.assign("/") }
+    const role = useMySecurity().data?.role
 
     return (
         <div className="flex h-dvh overflow-hidden bg-background text-foreground">
@@ -45,7 +47,7 @@ function AdminFrame() {
                     {NAV.map(section => (
                         <div key={section.label}>
                             <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{section.label}</p>
-                            {section.items.map(item => (
+                            {section.items.filter(item => canSee(item, role)).map(item => (
                                 <Link
                                     key={item.to}
                                     to={item.to}

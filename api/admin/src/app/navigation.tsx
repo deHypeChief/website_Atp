@@ -16,6 +16,8 @@ export type NavItem = {
     exact?: boolean
     /** Highlight on this address and its sub-pages (e.g. one tournament), except these sibling pages. */
     exactExcept?: string[]
+    /** Hidden from admins below this role (the server refuses the page's data anyway). */
+    need?: "finance" | "owner"
 }
 export type NavSection = { label: string, items: NavItem[] }
 
@@ -50,7 +52,7 @@ export const NAV: NavSection[] = [
     },
     {
         label: "Money", items: [
-            { label: "Payments", to: "/money/payments", icon: Receipt },
+            { label: "Payments", to: "/money/payments", icon: Receipt, need: "finance" },
             { label: "Membership prices", to: "/money/prices", icon: Tags },
             { label: "Membership perks", to: "/money/perks", icon: Gift },
         ],
@@ -102,3 +104,7 @@ export const MOVED: Record<string, string> = {
     "/cms/new": "/website/news/new",
     "/gallery": "/website/gallery",
 }
+
+const RANK = { staff: 1, finance: 2, owner: 3 } as const
+/** Whether a menu item is shown to an admin with this role. */
+export const canSee = (item: NavItem, role?: string) => !item.need || RANK[(role as keyof typeof RANK) || "owner"] >= RANK[item.need]

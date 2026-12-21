@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import '../assets/style/routes/index.css'
 
@@ -43,14 +44,24 @@ const formSchema = z.object({
 })
 
 function Login() {
-    const { adminLogin } = useAuth()
+    const { adminLogin, adminLoginCode } = useAuth()
     const navigate = useNavigate()
-
+    // Set when the PIN was right but two-step sign-in needs the authenticator code.
+    const [ticket, setTicket] = useState('')
+    const [code, setCode] = useState('')
 
     const { mutateAsync: signAdminMutation, isPending } = useMutation({
         mutationFn: adminLogin,
-        onSuccess: () => {
-            navigate({ to: "/today" })
+        onSuccess: (result: any) => {
+            if (result?.needsCode) { setTicket(result.ticket); return }
+            if (result?.signedIn) navigate({ to: "/today" })
+        },
+    })
+    const codeStep = useMutation({
+        mutationFn: adminLoginCode,
+        onSuccess: (result: any) => {
+            if (result?.signedIn) navigate({ to: "/today" })
+            else if (result?.expired) { setTicket(''); setCode('') }
         },
     })
 
@@ -78,6 +89,16 @@ function Login() {
                     <Paragraph>Let's login into your account.</Paragraph>
                 </div>
                 <div className="authForm">
+                    {ticket ? <form onSubmit={e => { e.preventDefault(); codeStep.mutate({ ticket, code }) }} className="space-y-4">
+                        <label className="grid gap-2 text-sm">Code from your authenticator app
+                            <Input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
+                        </label>
+                        <p className="text-xs text-muted-foreground">Open Google Authenticator, Microsoft Authenticator or Authy and enter the 6-digit code for ATP Admin. Lost your phone? Ask an owner to turn off two-step sign-in for you.</p>
+                        <div className="formAction flex gap-2">
+                            <Button type="submit" disabled={codeStep.isPending || code.length !== 6}>{codeStep.isPending ? "Checking…" : "Sign in"}</Button>
+                            <Button type="button" variant="ghost" onClick={() => { setTicket(''); setCode('') }}>Back</Button>
+                        </div>
+                    </form> :
                     <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)}>
                             <FormField
@@ -114,7 +135,7 @@ function Login() {
                                 </Button>
                             </div>
                         </form>
-                    </Form>
+                    </Form>}
                 </div>
             </div>
         </section>

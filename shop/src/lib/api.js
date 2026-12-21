@@ -30,3 +30,9 @@ export const getUser = () => session()?.user || null
 
 // Premium members' price in the store (0 when not a member or not signed in).
 export const getMemberPrice = () => request('/store/member-price')
+
+// Delivery choices and fees for a basket, shown before checkout.
+export const getDeliveryOptions = async subtotal => (await request(`/store/delivery-options?subtotal=${encodeURIComponent(subtotal)}`)).options || []
+// Report a problem with a paid order, and the buyer's reports so far.
+export const reportProblem = (orderId, payload) => request(`/store/orders/${encodeURIComponent(orderId)}/complaints`, { method: 'POST', body: JSON.stringify(payload) })
+export const getMyComplaints = async () => (await request('/store/complaints/me')).complaints || []

@@ -1,0 +1,27 @@
+/**
+ * Admin roles. Owners can do everything, including managing admins; Finance can also change
+ * prices and perks, see the payments ledger and refund orders; Staff run everything else.
+ * Admins created before roles existed ("admin") are Owners, so nobody loses access.
+ */
+export type AdminRole = "owner" | "finance" | "staff";
+const RANK: Record<AdminRole, number> = { staff: 1, finance: 2, owner: 3 };
+
+export const normalizeRole = (role: unknown): AdminRole =>
+  role === "finance" || role === "staff" ? role : "owner";
+
+export const hasRole = (role: unknown, need: AdminRole) => RANK[normalizeRole(role)] >= RANK[need];
+
+/** Requests that need more than Staff. Checked for every admin request. */
+const RULES: Array<{ methods: RegExp, path: RegExp, need: AdminRole, what: string }> = [
+  { methods: /^(POST|PUT|PATCH|DELETE)$/, path: /^\/admin\/admins(\/|$)/, need: "owner", what: "manage admin accounts" },
+  { methods: /^GET$/, path: /^\/admin\/activity(\/|$)/, need: "owner", what: "see the activity log" },
+  { methods: /^(POST|PUT|PATCH|DELETE)$/, path: /^\/perks\/admin(\/|$)/, need: "finance", what: "change prices or perks" },
+  { methods: /^(POST|PUT|PATCH|DELETE)$/, path: /^\/billing\/packages\/admin(\/|$)/, need: "finance", what: "change training prices" },
+  { methods: /^GET$/, path: /^\/admin\/payments(\/|$)/, need: "finance", what: "see the payments ledger" },
+  { methods: /^POST$/, path: /^\/store\/admin\/orders\/[^/]+\/refund$/, need: "finance", what: "refund orders" },
+];
+
+/** The rule an admin's role doesn't meet for this request, if any. */
+export function blockedBy(role: unknown, method: string, path: string) {
+  return RULES.find(r => r.methods.test(method.toUpperCase()) && r.path.test(path) && !hasRole(role, r.need));
+}

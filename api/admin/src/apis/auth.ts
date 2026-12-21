@@ -24,3 +24,9 @@ export const verify = async (payload: {
   const response = await api.post('/admin/verify', payload);
   return response.data;
 }
+
+/** Second step of sign-in, for admins with two-step sign-in on. */
+export const loginCode = async (payload: { ticket: string, code: string }) => {
+  const response = await api.post('/admin/signAdmin/code', payload);
+  return response;
+};
