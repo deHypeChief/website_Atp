@@ -77,3 +77,21 @@ export const vendorActivityJob = new Elysia({ name: "cron_VendorActivity" })
             },
         })
     );
+
+// Every hour: vendors who haven't confirmed a paid order in 24 hours (refund), or are late bringing it to ATP.
+export const vendorDeadlineJob = new Elysia({ name: "cron_VendorDeadlines" })
+    .use(
+        cron({
+            name: "vendorDeadlines",
+            pattern: "20 * * * *",
+            async run() {
+                try {
+                    const { runVendorDeadlines } = await import("../routes/store/service");
+                    const r = await runVendorDeadlines();
+                    if (r.refunded || r.reminded || r.late) console.log("Vendor deadlines:", JSON.stringify(r));
+                } catch (err) {
+                    console.error("Vendor deadline check failed:", err);
+                }
+            },
+        })
+    );

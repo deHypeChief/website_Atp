@@ -26,13 +26,26 @@ const orderSchema = new mongoose.Schema({
   }],
   // One part per supplier (vendor, or ATP itself when vendor is empty). Each supplier sends
   // their part; the order is Shipped / Delivered once every part is.
+  // Vendors bring their items to ATP; ATP checks them, then ships the whole order to the buyer.
+  // to_send: waiting for the vendor; checked: at ATP and passed (the vendor is owed from here).
+  // shipped/delivered are from orders before this flow.
   parts: [{
     vendor: { type:mongoose.Schema.Types.ObjectId, ref:"Vendor" },
-    status: { type:String, enum:["to_send","shipped","delivered","cancelled"], default:"to_send" },
+    status: { type:String, enum:["to_send","checked","shipped","delivered","cancelled"], default:"to_send" },
+    confirmedAt: Date,        // vendor said "I have it" (within 24 hours of payment)
+    droppedAt: Date,          // vendor says they've brought it to ATP
+    dueFrom: Date,            // deadlines count from here (payment, or a failed check)
+    remindedAt: Date,
+    lateAlertAt: Date,
+    checkedAt: Date,
+    checkedBy: String,
+    checks: [{ at: Date, ok: Boolean, note: String, by: String }],
     shippedAt: Date,
     deliveredAt: Date,
     note: { type:String, default:"" },
   }],
+  // ATP's proof that the buyer got their order: a photo at the door, and a note.
+  deliveryProof: { photo: String, note: String, by: String, at: Date },
   subtotal: { type:Number, required:true },
   // What the buyer pays: subtotal less the member discount, plus delivery.
   total: { type:Number, required:true },

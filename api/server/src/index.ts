@@ -11,7 +11,7 @@ import tour from "./routes/tournament/plugin";
 import match from "./routes/match/plugin";
 import coach from "./routes/coach/plugin";
 import notify from "./routes/notifications/plugin";
-import { membershipJob, classReminderJob, storeHoldJob, vendorActivityJob } from "./middleware/cronJob";
+import { membershipJob, classReminderJob, storeHoldJob, vendorActivityJob, vendorDeadlineJob } from "./middleware/cronJob";
 import cron from "./routes/jobs/plugin";
 import leader from "./routes/leaderboards/plugin";
 import webhook from "./routes/webhook.";
@@ -48,6 +48,7 @@ app
   .use(classReminderJob)
   .use(storeHoldJob)
   .use(vendorActivityJob)
+  .use(vendorDeadlineJob)
   .use(cron)
   .use(admin)
   .use(user)

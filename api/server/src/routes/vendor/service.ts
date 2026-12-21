@@ -144,27 +144,39 @@ export async function mailAtpTeam(subject: string, html: string) {
 
 const itemList = (lines: any[]) => `<ul>${lines.map(l => `<li>${l.quantity}× ${esc(l.name)}${l.size ? `, size ${esc(l.size)}` : ""}${l.color ? `, ${esc(l.color)}` : ""}</li>`).join("")}</ul>`;
 
-/** A paid order: each vendor gets their lines and where to send them. */
+/** Where vendors bring orders, from Store → Settings. */
+export async function dropoffNote() {
+  const s: any = await StoreSettings.findOne({ key: "primary" }).select("vendorDropoffNote").lean();
+  return s?.vendorDropoffNote || "ATP will tell you where to bring it.";
+}
+
+/**
+ * A paid order: each vendor gets their lines, to confirm within 24 hours and bring to ATP within
+ * 2 working days. Vendors never get the buyer's details: ATP ships the order to the buyer.
+ */
 export async function notifyVendorsPaid(order: any) {
   const vendors = new Set((order.items || []).filter((i: any) => i.vendor).map((i: any) => idOf(i.vendor)));
+  const where = await dropoffNote();
   for (const vendor of vendors) {
     const lines = linesFor(order, vendor);
-    const d = order.delivery || {};
-    const where = order.deliveryMethod === "collection" ? "<p>The buyer will collect from ATP: bring the items to ATP.</p>"
-      : `<p><strong>Send to:</strong> ${esc(d.name)}, ${esc(d.phone)}<br/>${esc(d.address)}${d.note ? `<br/>Note: ${esc(d.note)}` : ""}</p>`;
-    await mailVendor(vendor, `New ATP order ${order.orderNumber}: please send`, `<p>A buyer has paid for:</p>${itemList(lines)}${where}<p>Package it as an ATP ROYALE order, then mark it sent and delivered in your portal. You'll be owed ${naira(lines.reduce((s: number, l: any) => s + l.vendorPrice * l.quantity, 0))} once it's delivered.</p>`);
+    await mailVendor(vendor, `New ATP order ${order.orderNumber}: confirm within 24 hours`, `<p>Someone has bought:</p>${itemList(lines)}<p><strong>1.</strong> In your portal, confirm you have it within 24 hours. If you don't, the order is cancelled and the buyer refunded.</p><p><strong>2.</strong> Bring it to ATP within 2 working days: ${esc(where)}</p><p>ATP checks it, then you're owed ${naira(lines.reduce((s: number, l: any) => s + l.vendorPrice * l.quantity, 0))}.</p>`);
   }
 }
 
-/** A cancelled order: vendors who hadn't delivered are told not to send (or to expect it back). */
+/** Every vendor's items are at ATP and checked (or cancelled), so ATP can ship the order. */
+export function vendorPartsReady(order: any) {
+  ensureParts(order);
+  return (order.parts || []).filter((p: any) => p.vendor).every((p: any) => ["checked", "cancelled", "shipped", "delivered"].includes(p.status));
+}
+
+/** A cancelled order: vendors are told not to bring it, or that ATP will return what it has. */
 export async function notifyVendorsCancelled(order: any, reason: string) {
   ensureParts(order);
   for (const part of order.parts) {
-    if (!part.vendor) continue;
-    const wasSent = part.status === "shipped";
-    if (part.status === "to_send" || part.status === "shipped") part.status = "cancelled";
-    else continue;
-    await mailVendor(part.vendor, `ATP order ${order.orderNumber} cancelled`, `<p>Order ${esc(order.orderNumber)} has been cancelled${reason ? ` (${esc(reason)})` : ""}.</p>${itemList(linesFor(order, part.vendor))}<p>${wasSent ? "You'd already sent it. ATP will contact you about getting it back." : "Please don't send it. Your stock has been put back."}</p>`);
+    if (!part.vendor || part.status === "cancelled" || part.status === "delivered") continue;
+    const atAtp = part.status === "checked" || part.status === "shipped" || !!part.droppedAt;
+    part.status = "cancelled";
+    await mailVendor(part.vendor, `ATP order ${order.orderNumber} cancelled`, `<p>Order ${esc(order.orderNumber)} has been cancelled${reason ? ` (${esc(reason)})` : ""}.</p>${itemList(linesFor(order, part.vendor))}<p>${atAtp ? "ATP already has it and will arrange to return it to you." : "Please don't bring it. Your stock has been put back."}</p>`);
   }
 }
 
@@ -189,11 +201,10 @@ export async function settleItemRefund(order: any, item: any, quantity: number, 
   }
   ensureParts(order);
   const part = order.parts.find((p: any) => sameVendor(p.vendor, item.vendor));
-  if (part && (part.status === "to_send" || part.status === "shipped") && !linesFor(order, item.vendor).length) {
-    const wasSent = part.status === "shipped";
+  if (part && ["to_send", "shipped", "checked"].includes(part.status) && !linesFor(order, item.vendor).length) {
+    const atAtp = part.status !== "to_send" || !!part.droppedAt;
     part.status = "cancelled";
-    order.status = statusFromParts(order);
-    await mailVendor(item.vendor, `ATP order ${order.orderNumber}: item cancelled`, `<p>${esc(item.name)} on order ${esc(order.orderNumber)} has been cancelled and refunded to the buyer${reason ? ` (${esc(reason)})` : ""}.</p><p>${wasSent ? "You'd already sent it. ATP will contact you about getting it back." : "Please don't send it."}</p>`);
+    await mailVendor(item.vendor, `ATP order ${order.orderNumber}: item cancelled`, `<p>${esc(item.name)} on order ${esc(order.orderNumber)} has been cancelled and refunded to the buyer${reason ? ` (${esc(reason)})` : ""}.</p><p>${atAtp ? "ATP has it and will arrange to return it to you." : "Please don't bring it to ATP."}</p>`);
   }
 }
 

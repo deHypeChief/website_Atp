@@ -6,7 +6,8 @@ import { holdStock, releaseStock } from "./stock";
 import { refundTransaction, verifyTransaction } from "../../lib/paystackApi";
 import { sendNotification } from "../notifications/service";
 import { atpEmail, sendAtpMail } from "../../middleware/sendMail";
-import { advanceParts, mailVendor, notifyVendorsCancelled, notifyVendorsPaid, recordSale, settleItemRefund, settleRefund } from "../vendor/service";
+import { dropoffNote, esc, mailAtpTeam, mailVendor, notifyVendorsCancelled, notifyVendorsPaid, recordSale, settleItemRefund, settleRefund } from "../vendor/service";
+import Vendor from "../vendor/vendor.model";
 import StoreComplaint from "./complaint.model";
 import { raiseAlert, resolveAlert } from "../../lib/alerts";
 
@@ -80,8 +81,8 @@ export async function deliveryOptions(itemsTotal: number, opts: { fromVendors?: 
   const s: any = (await StoreSettings.findOne({ key: "primary" }).lean()) || {};
   const options: Array<{ method: "abuja" | "nationwide" | "collection", label: string, fee: number, note: string }> = [];
   if (opts.state) { const quote = deliveryQuote(s, itemsTotal, opts.state, opts.city); if (quote) options.push(quote); }
-  // Vendors' items go out from ATP after it has checked them, so collection is for ATP's own items only.
-  if (s.collectionEnabled && !opts.fromVendors) options.push({ method: "collection", label: "Collect from ATP", fee: 0, note: s.collectionNote || "We'll message you when it's ready" });
+  // Everything goes out from ATP (vendors bring their items in first), so collection works for any order.
+  if (s.collectionEnabled) options.push({ method: "collection", label: "Collect from ATP", fee: 0, note: s.collectionNote || "We'll message you when it's ready" });
   return options;
 }
 
@@ -301,25 +302,97 @@ export function addBusinessDays(from: Date, days: number) {
 
 /**
  * The buyer has their order and it's right: said by the buyer in their orders, or by staff after
- * calling them. Every part still on its way counts as delivered, and from now on each vendor is
- * owed for their items (see Payouts). Refused while a problem report on the order is open.
+ * calling them. Vendors were already paid when ATP checked their items; this closes the order.
+ * Refused while a problem report on the order is open.
  */
 export async function confirmReceipt(order: any, by: string, note = "") {
   if (order.paymentStatus !== "Paid" || order.status === "Cancelled") throw new Error("Only paid orders can be confirmed as received");
   if (order.receivedAt) throw new Error("Already confirmed as received");
   if (!["Shipped", "Delivered"].includes(order.status)) throw new Error("This order hasn't been sent yet");
   if (await StoreComplaint.exists({ order: order._id, status: "open" })) throw new Error("There's an open problem report on this order. Answer it first.");
-  const change = advanceParts(order, "delivered", { all: true });
+  const changed = order.status !== "Delivered";
+  order.status = "Delivered";
+  if (!order.deliveredAt) order.deliveredAt = new Date();
   order.receivedAt = new Date();
   order.receivedBy = by;
   addHistory(order, "Buyer confirmed receipt", by, note);
   await order.save();
-  for (const part of order.parts || []) {
-    if (!part.vendor || part.status !== "delivered") continue;
-    const sale: any = await recordSale(order, part.vendor);
-    if (sale) await mailVendor(part.vendor, `Order ${order.orderNumber}: the buyer has it`, `<p>The buyer has confirmed they received their items from order ${order.orderNumber}. ATP now owes you ${naira(sale.amount)} for it, shown in your portal under Money.</p>`);
+  return { order, changed };
+}
+
+const vendorLines = (order: any, vendor: any) => (order.items || []).map((item: any, index: number) => ({ item, index })).filter(({ item }: any) => item.vendor && String(item.vendor?._id || item.vendor) === String(vendor?._id || vendor) && item.quantity - (item.refundedQuantity || 0) > 0);
+
+/** Refunds everything a vendor was to supply; if nothing is left on the order, the rest (delivery) too. */
+async function refundVendorPart(order: any, vendor: any, reason: string, by: string) {
+  for (const { index, item } of vendorLines(order, vendor)) await refundStoreItem(order, { index, quantity: item.quantity - (item.refundedQuantity || 0), reason, by, restock: false });
+  const anythingLeft = (order.items || []).some((i: any) => i.quantity - (i.refundedQuantity || 0) > 0);
+  if (!anythingLeft && order.total - itemRefundTotal(order) > 0) await refundStoreOrder(order, { reason, by, restock: false });
+}
+
+/**
+ * ATP has received a vendor's items for an order and checked them. Passed: the vendor is owed from
+ * now. Failed: the item goes back to the vendor, who brings a replacement, or the buyer is refunded.
+ */
+export async function recordCheck(order: any, vendor: any, opts: { ok: boolean, note: string, by: string, failAction?: "replace" | "refund" }) {
+  if (order.paymentStatus !== "Paid" || order.status === "Cancelled") throw new Error("This order isn't paid, or was cancelled");
+  const part = (order.parts || []).find((p: any) => p.vendor && String(p.vendor?._id || p.vendor) === String(vendor?._id || vendor));
+  if (!part) throw new Error("That vendor has nothing on this order");
+  if (part.status !== "to_send") throw new Error(part.status === "checked" ? "Already checked" : "This vendor's part is closed");
+  const now = new Date();
+  part.checks.push({ at: now, ok: opts.ok, note: opts.note, by: opts.by });
+  const vendorId = part.vendor?._id || part.vendor;
+  if (opts.ok) {
+    part.status = "checked"; part.checkedAt = now; part.checkedBy = opts.by;
+    addHistory(order, "Checked at ATP", opts.by, opts.note || "Passed");
+    await order.save();
+    const sale: any = await recordSale(order, vendorId);
+    if (sale) await mailVendor(vendorId, `Order ${order.orderNumber}: received and checked`, `<p>ATP has received and checked your items for order ${order.orderNumber}. ATP now owes you ${naira(sale.amount)}, shown in your portal under Money.</p>`);
+    return { order, sale };
   }
-  return { order, changed: change.after !== change.before };
+  addHistory(order, "Failed ATP's check", opts.by, opts.note);
+  if (opts.failAction === "refund") {
+    await order.save();
+    await refundVendorPart(order, vendorId, `Didn't pass ATP's quality check: ${opts.note}`, opts.by);
+    await order.save();
+    return { order };
+  }
+  // Replace: the clock starts again for the vendor to bring a good one.
+  part.dueFrom = now; part.droppedAt = undefined; part.remindedAt = undefined; part.lateAlertAt = undefined;
+  await order.save();
+  await mailVendor(vendorId, `Order ${order.orderNumber}: item didn't pass ATP's check`, `<p>Your item for order ${order.orderNumber} didn't pass ATP's check: ${opts.note}</p><p>Please collect it and bring a replacement to ATP within 2 working days: ${await dropoffNote()}</p>`);
+  return { order };
+}
+
+/**
+ * Hourly: vendors who haven't confirmed a paid order within 24 hours have it refunded; vendors who
+ * haven't brought it after 2 working days get a reminder, and after 3 ATP's team is alerted.
+ */
+export async function runVendorDeadlines(now = new Date()) {
+  const orders: any[] = await StoreOrder.find({ paymentStatus: "Paid", status: "Processing", parts: { $elemMatch: { vendor: { $ne: null }, status: "to_send" } } });
+  let refunded = 0, reminded = 0, late = 0;
+  for (const order of orders) {
+    for (const part of order.parts) {
+      if (!part.vendor || part.status !== "to_send") continue;
+      const start = new Date(part.dueFrom || order.paidAt || order.createdAt);
+      if (!part.confirmedAt && now.getTime() - start.getTime() > 24 * 3600_000) {
+        addHistory(order, "Vendor didn't confirm in 24 hours", "system");
+        await order.save();
+        try { await refundVendorPart(order, part.vendor, "The supplier couldn't confirm the item was available", "system"); refunded++; }
+        catch (error: any) { await mailAtpTeam(`Couldn't refund unconfirmed items on ${order.orderNumber}`, `<p>A vendor didn't confirm their items in 24 hours, and the automatic refund failed: ${esc(error.message)}. Please refund the buyer from the order.</p>`); }
+        continue;
+      }
+      if (part.confirmedAt && !part.remindedAt && now > addBusinessDays(start, 2)) {
+        part.remindedAt = now; reminded++;
+        await mailVendor(part.vendor, `Reminder: bring order ${order.orderNumber} to ATP`, `<p>ATP hasn't received your items for order ${order.orderNumber} yet. Please bring them today: ${esc(await dropoffNote())}</p>`);
+      } else if (part.confirmedAt && !part.lateAlertAt && now > addBusinessDays(start, 3)) {
+        part.lateAlertAt = now; late++;
+        const v: any = await Vendor.findById(part.vendor).select("businessName phone").lean();
+        await mailAtpTeam(`Vendor late with order ${order.orderNumber}`, `<p>${esc(v?.businessName || "A vendor")} (${esc(v?.phone || "")}) hasn't brought their items for order ${order.orderNumber}, 3 working days after it was due. Call them, or refund the buyer for those items from the order.</p>`);
+      }
+    }
+    if (order.isModified()) await order.save();
+  }
+  return { refunded, reminded, late };
 }
 
 /** How many days after delivery a buyer can report a faulty item (Store → Settings; 30 by default). */

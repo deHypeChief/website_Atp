@@ -30,6 +30,8 @@ const storeSettingsSchema = new mongoose.Schema({
   // Prices for particular states, or cities within them (city empty: the whole state).
   deliveryZones: [{ state:String, city:{ type:String, default:"" }, fee:{ type:Number, min:0 }, note:{ type:String, default:"" }, _id:false }],
   // A vendor with no sign-in or stock update for this many days is paused automatically.
+  // Where and when vendors bring paid orders to ATP; shown in their portal and emails.
+  vendorDropoffNote: { type:String, default:"", trim:true },
   vendorInactiveDays: { type:Number, default:90, min:14, max:730 },
   freeAbujaDeliveryOver: { type:Number, default:null, min:0 },
   collectionEnabled: { type:Boolean, default:false },

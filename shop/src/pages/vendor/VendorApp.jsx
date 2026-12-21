@@ -185,7 +185,7 @@ function Overview({ me }) {
   return <>
     <h1 className="VdTitle">Welcome, {vendor.contactName.split(' ')[0]}</h1>
     <div className="VdStats">
-      <Link to="/vendor/orders" className={summary.toSend ? 'urgent' : ''}><small>Orders to send</small><strong>{summary.toSend}</strong></Link>
+      <Link to="/vendor/orders" className={summary.toSend ? 'urgent' : ''}><small>Orders to bring to ATP</small><strong>{summary.toSend}</strong></Link>
       <Link to="/vendor/items"><small>My items</small><strong>{summary.listings}</strong></Link>
       <Link to="/vendor/money"><small>ATP owes you</small><strong>{money(summary.owed)}</strong></Link>
     </div>
@@ -195,9 +195,9 @@ function Overview({ me }) {
       <ol className="VdSteps">
         <li><strong>List an item</strong> with photos, your price and how many you have.</li>
         <li><strong>ATP reviews it</strong> and puts it on sale in the ATP store.</li>
-        <li><strong>When someone buys it</strong>, you get an email and it shows in Orders with the buyer's address.</li>
-        <li><strong>Send it</strong> within 2 working days, then mark it sent and delivered.</li>
-        <li><strong>ATP pays you</strong> by bank transfer once the buyer confirms they got it and it's right.</li>
+        <li><strong>When someone buys it</strong>, you get an email. Confirm in Orders within 24 hours that you have it.</li>
+        <li><strong>Bring it to ATP</strong> within 2 working days. ATP checks it and delivers it to the buyer.</li>
+        <li><strong>ATP pays you</strong> by bank transfer once it has received and checked your item.</li>
       </ol>
     </section>
   </>

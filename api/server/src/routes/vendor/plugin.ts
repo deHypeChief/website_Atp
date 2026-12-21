@@ -8,9 +8,9 @@ import Product from "../store/product.model";
 import StoreOrder from "../store/order.model";
 import StoreSettings from "../store/settings.model";
 import { readStock } from "../store/stock";
-import { addHistory, notifyBuyer } from "../store/service";
+import { addBusinessDays, addHistory } from "../store/service";
 import { handleImageUpload } from "../uploads/plugin";
-import { advanceParts, ensureParts, esc, mailAtpTeam, mailVendor } from "./service";
+import { dropoffNote, ensureParts, esc, mailAtpTeam, mailVendor } from "./service";
 
 /**
  * The vendor portal's API (/vendor). Vendors apply, and once ATP approves them they list
@@ -107,23 +107,29 @@ async function uniqueSlug(base: string) {
   return `${root}-${Date.now()}`;
 }
 
-/** An order as the vendor sees it: only their lines, their part, and where to send it. */
-function orderForVendor(order: any, vendorId: string) {
+/**
+ * An order as the vendor sees it: only their lines and where it stands. Never the buyer: ATP
+ * ships every order itself, so vendors only need to bring their items to ATP.
+ */
+function orderForVendor(order: any, vendorId: string, dropoff = "") {
   ensureParts(order);
   const part = order.parts.find((p: any) => String(p.vendor || "") === vendorId) || {};
   const lines = order.items.filter((i: any) => String(i.vendor || "") === vendorId)
-    .map((i: any) => ({ name: i.name, image: i.image, size: i.size, color: i.color, quantity: i.quantity, vendorPrice: i.vendorPrice || 0 }));
-  // Buyer contact details are only shown while the vendor still needs them (and a week after).
-  const deliveredAt = part.deliveredAt ? new Date(part.deliveredAt).getTime() : 0;
-  const showContact = order.paymentStatus === "Paid" && part.status !== "cancelled" && (!deliveredAt || Date.now() - deliveredAt < 7 * 86400_000);
+    .map((i: any) => ({ name: i.name, image: i.image, size: i.size, color: i.color, quantity: i.quantity - (i.refundedQuantity || 0), vendorPrice: i.vendorPrice || 0 }))
+    .filter((l: any) => l.quantity > 0);
+  const lastCheck = (part.checks || []).at(-1);
+  const start = new Date(part.dueFrom || order.paidAt || order.createdAt);
   return {
     _id: order._id, orderNumber: order.orderNumber, paidAt: order.paidAt, createdAt: order.createdAt,
     cancelled: order.status === "Cancelled" || part.status === "cancelled",
     refunded: order.paymentStatus === "Refunded" || order.refund?.status === "pending" || order.refund?.status === "processed",
-    deliveryMethod: order.deliveryMethod,
-    delivery: showContact ? order.delivery : null,
-    part: { status: part.status, shippedAt: part.shippedAt, deliveredAt: part.deliveredAt, note: part.note },
-    receivedAt: order.receivedAt,
+    part: {
+      status: part.status, confirmedAt: part.confirmedAt, droppedAt: part.droppedAt, checkedAt: part.checkedAt, note: part.note,
+      lastCheck: lastCheck ? { ok: lastCheck.ok, note: lastCheck.note, at: lastCheck.at } : null,
+      confirmBy: new Date(start.getTime() + 24 * 3600_000),
+      bringBy: addBusinessDays(start, 2),
+    },
+    dropoff,
     lines, amount: lines.reduce((s: number, l: any) => s + l.vendorPrice * l.quantity, 0),
   };
 }
@@ -133,7 +139,7 @@ const portal = new Elysia()
   .get("/me", async ({ vendor }) => {
     const [listings, toSend, owed] = await Promise.all([
       Product.countDocuments({ vendor: vendor._id, vendorArchived: { $ne: true } }),
-      StoreOrder.countDocuments({ paymentStatus: "Paid", status: { $in: ["Processing", "Shipped"] }, parts: { $elemMatch: { vendor: vendor._id, status: { $in: ["to_send", "shipped"] } } } }),
+      StoreOrder.countDocuments({ paymentStatus: "Paid", status: "Processing", parts: { $elemMatch: { vendor: vendor._id, status: "to_send" } } }),
       VendorPayable.aggregate([{ $match: { vendor: vendor._id, status: { $in: ["owed", "held"] } } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
     ]);
     const s: any = await StoreSettings.findOne({ key: "primary" }).lean();
@@ -221,11 +227,12 @@ const portal = new Elysia()
   .get("/orders", async ({ vendor, set }) => {
     const blocked = needApproved(vendor, set); if (blocked) return blocked;
     const orders = await StoreOrder.find({ "items.vendor": vendor._id, paymentStatus: { $in: ["Paid", "Refunded"] } }).sort({ paidAt: -1 }).limit(200);
-    return { orders: orders.map(o => orderForVendor(o, String(vendor._id))) };
+    const where = await dropoffNote();
+    return { orders: orders.map(o => orderForVendor(o, String(vendor._id), where)) };
   })
   .post("/orders/:id/:step", async ({ vendor, params: { id, step }, body, set }) => {
     const blocked = needApproved(vendor, set); if (blocked) return blocked;
-    if (!["shipped", "delivered", "problem"].includes(step)) { set.status = 404; return { message: "Not found" }; }
+    if (!["have-it", "dropped", "problem"].includes(step)) { set.status = 404; return { message: "Not found" }; }
     const order: any = await StoreOrder.findOne({ _id: id, "items.vendor": vendor._id });
     if (!order) { set.status = 404; return { message: "Order not found" }; }
     if (order.paymentStatus !== "Paid" || order.status === "Cancelled") { set.status = 400; return { message: "This order was cancelled. Don't send it." }; }
@@ -238,17 +245,23 @@ const portal = new Elysia()
       addHistory(order, "Vendor problem", vendor.businessName, note);
       await order.save();
       await mailAtpTeam(`Vendor problem on order ${order.orderNumber}`, `<p>${esc(vendor.businessName)} says: ${esc(note)}</p><p>Open the order in the admin to sort it out with the buyer.</p>`);
-      return { message: "ATP has been told and will contact you.", order: orderForVendor(order, String(vendor._id)) };
+      return { message: "ATP has been told and will contact you.", order: orderForVendor(order, String(vendor._id), await dropoffNote()) };
     }
-    const change = advanceParts(order, step as "shipped" | "delivered", { vendor: vendor._id });
-    if (!change.moved.length) return { message: "Already updated", order: orderForVendor(order, String(vendor._id)) };
-    addHistory(order, step === "shipped" ? "Vendor sent their items" : "Vendor delivered their items", vendor.businessName, note);
+    ensureParts(order);
+    const part = order.parts.find((p: any) => String(p.vendor || "") === String(vendor._id));
+    if (!part || part.status !== "to_send") return { message: "Already done", order: orderForVendor(order, String(vendor._id), await dropoffNote()) };
+    if (step === "have-it") {
+      if (part.confirmedAt) return { message: "Already confirmed", order: orderForVendor(order, String(vendor._id), await dropoffNote()) };
+      part.confirmedAt = new Date();
+      addHistory(order, "Vendor confirmed they have it", vendor.businessName);
+    } else {
+      if (!part.confirmedAt) part.confirmedAt = new Date();
+      part.droppedAt = new Date();
+      addHistory(order, "Vendor says they've brought it to ATP", vendor.businessName, note);
+      await mailAtpTeam(`Order ${order.orderNumber}: vendor items to check`, `<p>${esc(vendor.businessName)} says they've brought their items for order ${esc(order.orderNumber)} to ATP. Check them in the admin (Store → Orders) so the order can go out.</p>`);
+    }
     await order.save();
-    // The buyer hears when the whole order has left / arrived, or that part of it is on its way.
-    if (change.after !== change.before && change.after === "Shipped") await notifyBuyer(order, "shipped");
-    else if (change.after !== change.before && change.after === "Delivered") await notifyBuyer(order, "delivered");
-    else if (step === "shipped" && (order.parts || []).length > 1) await notifyBuyer(order, "part_shipped", order.items.filter((i: any) => String(i.vendor || "") === String(vendor._id)).map((i: any) => i.name).join(", "));
-    return { message: step === "shipped" ? "Marked as sent. The buyer has been told." : "Marked as delivered. You're owed for it once the buyer confirms they got it.", order: orderForVendor(order, String(vendor._id)) };
+    return { message: step === "have-it" ? "Thanks. Now bring it to ATP within 2 working days." : "Thanks. ATP will check it and tell you when you're owed.", order: orderForVendor(order, String(vendor._id), await dropoffNote()) };
   })
   // ---- Money ----
   .get("/payouts", async ({ vendor, set }) => {
