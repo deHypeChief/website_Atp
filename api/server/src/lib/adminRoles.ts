@@ -25,6 +25,7 @@ const RULES: Array<{ methods: RegExp, path: RegExp, need: AdminRole, what: strin
   { methods: /^(POST|PUT)$/, path: /^\/store\/admin\/vendors\/[^/]+\/bank-confirmed$/, need: "finance", what: "confirm vendor bank details" },
   { methods: /^PUT$/, path: /^\/store\/admin\/listings\/[^/]+\/review$/, need: "finance", what: "set prices on vendor items" },
   { methods: /^(GET|POST)$/, path: /^\/store\/admin\/payouts(\/|$)/, need: "finance", what: "see or record vendor payouts" },
+  { methods: /^PUT$/, path: /^\/coach-apply\/admin\/settings$/, need: "finance", what: "change the coach fee" },
 ];
 
 /** The rule an admin's role doesn't meet for this request, if any. */

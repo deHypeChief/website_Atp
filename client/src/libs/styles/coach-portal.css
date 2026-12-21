@@ -290,3 +290,19 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .assignedCoach>div>span svg{font-size:3rem;opacity:.8}
 .previewArea .assignedCoach>div{height:150px;min-height:0;aspect-ratio:auto;display:grid;place-items:center}
 .previewArea .assignedCoach>div>span{display:grid;place-items:center;width:100%;height:100%}
+
+/* Applying to coach with ATP */
+.coachAuthWide>section{width:min(100%,620px)}
+.coachAuth textarea{width:100%;padding:10px 12px;border:1px solid var(--atp-line);background:#fff;color:var(--atp-navy);font:500 16px/1.45 var(--atp-body);border-radius:0;resize:vertical}
+.coachAuth textarea:focus{outline:2px solid var(--atp-blue);outline-offset:0;border-color:var(--atp-blue)}
+.coachApplyRow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.coachApplyPhoto{display:flex;align-items:center;gap:14px}
+.coachApplyPhoto img,.coachApplyPhoto>span{width:72px;height:72px;object-fit:cover;flex:none;background:var(--atp-line);display:grid;place-items:center;font-size:.7rem;color:var(--atp-muted)}
+.coachApplyPhoto .coachGhost{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--atp-navy);border-radius:99px;font:900 .64rem var(--atp-body);letter-spacing:.07em;text-transform:uppercase;cursor:pointer}
+.coachAuth .coachApplyAgree{display:flex;gap:10px;align-items:flex-start;font-weight:600;line-height:1.5;color:var(--atp-muted)}
+.coachAuth .coachApplyAgree input{width:18px;height:18px;min-height:0;margin-top:2px;flex:none}
+.coachAuthForm>button[type=submit]:disabled{opacity:.5;cursor:not-allowed}
+.coachFeeBanner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:14px 16px;background:#fff8e6;border-left:3px solid #e0a100;color:var(--atp-navy);font-size:.84rem;line-height:1.5}
+.coachFeeBanner.isLapsed{background:#fff1ec;border-left-color:var(--atp-clay)}
+.coachFeeBanner p{margin:0;flex:1 1 260px}
+@media (max-width:560px){.coachApplyRow{grid-template-columns:1fr}}

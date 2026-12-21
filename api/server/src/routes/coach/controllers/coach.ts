@@ -116,6 +116,8 @@ const createCoach = new Elysia()
         const read = readCoachBody(body);
         if ("error" in read) { set.status = 400; return { message: read.error }; }
         if (await Coach.exists({ email: read.fields.email })) { set.status = 409; return { message: "Another coach already uses this email." }; }
+        // An independent coach added by hand gets 30 days to pay the fee from their portal.
+        if (read.fields.kind === "independent") read.fields["registration.paidUntil"] = new Date(Date.now() + 30 * 864e5);
         const coach = await Coach.create(read.fields);
         set.status = 201;
         return { message: `${coach.coachName} has been added.`, coach };
@@ -126,6 +128,10 @@ const createCoach = new Elysia()
         if ("error" in read) { set.status = 400; return { message: read.error }; }
         if (read.fields.email && await Coach.exists({ email: read.fields.email, _id: { $ne: id } })) {
             set.status = 409; return { message: "Another coach already uses this email." };
+        }
+        if (read.fields.kind === "independent" && await Coach.exists({ _id: id, kind: { $ne: "independent" } })) {
+            const was: any = await Coach.findById(id).select("registration").lean();
+            if (!was?.registration?.paidUntil) read.fields["registration.paidUntil"] = new Date(Date.now() + 30 * 864e5);
         }
         const coach = await Coach.findByIdAndUpdate(id, { $set: read.fields }, { new: true, runValidators: true });
         if (!coach) { set.status = 404; return { message: "Coach not found" }; }

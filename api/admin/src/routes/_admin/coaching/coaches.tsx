@@ -8,6 +8,7 @@ import { DataTable } from '@/components/table/data-table'
 import { ErrorState, LoadingState, PageHeader, StatCard } from '@/components/page/page'
 import { columns, type Coaches as CoachRow } from '@/features/coaching/coaches/columns'
 import { CoachEditor } from '@/features/coaching/coaches/coachEditor'
+import { CoachApplications, CoachFeeCard } from '@/features/coaching/coaches/applications'
 
 export const Route = createFileRoute('/_admin/coaching/coaches')({ component: Coaches })
 
@@ -34,7 +35,9 @@ function Coaches() {
             <StatCard label="Players coached" value={[...playerCount.values()].reduce((a, b) => a + b, 0)} to="/players/coach-assignments" />
             <StatCard label="Without a portal login" value={noLogin} tone={noLogin ? 'attention' : 'default'} hint="Set one in each coach's editor" />
           </div>
+          <CoachApplications />
           <DataTable data={rows} columns={columns} search={{ placeholder: 'Search coaches…' }} empty="No coaches yet. Add the first one." />
+          <CoachFeeCard />
         </div>
       )}
     </>

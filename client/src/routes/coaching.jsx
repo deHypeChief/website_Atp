@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { Link } from "react-router-dom";
 import { getCoaches } from "../libs/api/api.endpoints";
+import { getCoachApplyInfo } from "../libs/api/coach.api";
 import { coachMeta } from "../libs/trainingPrice";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
 import { AtpButton, PageHero, Reveal, SectionHeading } from "../components/system/system";
@@ -14,6 +15,7 @@ const START_PATH = "/membership/adult";
 
 export default function Coaching() {
   const { data: coaches = [], isLoading } = useQuery({ queryKey: ["coachesMem"], queryFn: getCoaches });
+  const { data: applyInfo } = useQuery({ queryKey: ["coachApplyInfo"], queryFn: getCoachApplyInfo, staleTime: 600000 });
   const copy = useCopy();
   const steps = [
     ["01", copy("coaching.method.stepOneTitle", "Assess"), copy("coaching.method.stepOneText", "Start with the player you are today.")],
@@ -63,6 +65,7 @@ export default function Coaching() {
     <div ref={heroEnd} aria-hidden="true"/>
     <section className="coachMethod pagePad"><SectionHeading eyebrow={copy("coaching.method.eyebrow", "The ATP method")} title={copy("coaching.method.title", "Feedback you can use.")} text={copy("coaching.method.text", "Every programme connects technique, movement and match decisions—so improvement carries from the training court into competition.")}/><div className="methodSteps">{steps.map((step,index)=><Reveal key={step[0]} delay={index*80}><span>{step[0]}</span><Icon icon={["solar:clipboard-check-linear","solar:tennis-2-linear","solar:cup-star-linear"][index]}/><h3>{step[1]}</h3><p>{step[2]}</p></Reveal>)}</div></section>
     <section className="coachRoster pagePad" id="coaches"><SectionHeading eyebrow={copy("coaching.roster.eyebrow", "Meet the team")} title={copy("coaching.roster.title", "Coaches behind the progress.")} text={copy("coaching.roster.text", "Choose a profile to learn more about their experience and coaching focus.")}/><div className="coachGrid">{isLoading?<p className="pageState">{copy("coaching.roster.loading", "Preparing the coaching team…")}</p>:coaches.map((coach,index)=><Reveal key={coach._id} delay={(index%3)*70}><Link className="coachCardV3" to={`/coaching/${coach._id}`}><div>{coach.imageUrl?<img src={coach.imageUrl} alt={coach.coachName}/>:<span>{coach.coachName?.charAt(0)}</span>}</div><h3>{coach.coachName?.trim()}</h3><p><Icon icon="solar:star-bold"/> {coach.avgRate || "New"} rating{coachMeta(coach) ? ` · ${coachMeta(coach)}` : ""}</p><p className="coachCardBio">{coach.bioInfo?.trim()}</p><span>View profile <Icon icon="solar:arrow-right-up-linear"/></span></Link></Reveal>)}{!isLoading&&!coaches.length&&<p className="pageState">{copy("coaching.roster.empty", "Coach profiles are being prepared.")}</p>}</div></section>
+    {applyInfo?.open && <p className="coachJoinNote pagePad">{copy("coaching.join.text", "Are you a coach looking for students?")} <Link to="/coach/apply">{copy("coaching.join.cta", "Apply to coach with ATP")}</Link></p>}
     <section className="trainFinalCta" ref={finalCta}>
       <div>
         <small>{copy("coaching.final.eyebrow", "Found your coach?")}</small>

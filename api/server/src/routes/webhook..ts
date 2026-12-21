@@ -1,4 +1,5 @@
 import { noteBadSignature } from "../lib/alerts";
+import { confirmCoachPayment, isCoachReference } from "./coachApply/service";
 import Elysia from "elysia";
 import crypto from 'crypto';
 import User from "./user/model";
@@ -121,6 +122,7 @@ const webhook = new Elysia({
                     // Store orders are confirmed here too, so a buyer who closes the tab
                     // after paying still gets their order.
                     if (isStoreReference(data?.reference)) await confirmStoreOrder(data.reference, Number(data.amount), "paystack");
+                    else if (isCoachReference(data?.reference)) await confirmCoachPayment(data.reference, Number(data.amount));
                     else await handleChargeSuccess(data, mailConfig, generateAtpEmail);
                     break;
                 case 'refund.processed':

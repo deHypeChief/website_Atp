@@ -3,9 +3,9 @@
  */
 export const PLAN_TIERS = ["kids", "regular", "standard", "premium"];
 // Fields only the admin sees: the website never receives a coach's email or phone number.
-export const PRIVATE_FIELDS = "-email -phone -comment.userID -portalAccess -tokenVersion -lastLoginAt -passwordSetAt -loginFails -lockedUntil";
+export const PRIVATE_FIELDS = "-email -phone -comment.userID -portalAccess -tokenVersion -lastLoginAt -passwordSetAt -loginFails -lockedUntil -registration";
 /** What a player sees of their own coach: as public, plus who wrote each review (by name). */
-export const PLAYER_VIEW_FIELDS = "-email -phone -portalAccess -tokenVersion -lastLoginAt -passwordSetAt -loginFails -lockedUntil";
+export const PLAYER_VIEW_FIELDS = "-email -phone -portalAccess -tokenVersion -lastLoginAt -passwordSetAt -loginFails -lockedUntil -registration";
 
 const text = (value: unknown, max: number) => String(value ?? "").trim().slice(0, max);
 const list = (value: unknown, maxItems = 20, maxLen = 80) =>
@@ -53,6 +53,7 @@ export function readCoachBody(body: any, { partial = false } = {}): { fields: Re
     }
     if (has("availability")) fields.availability = text(body.availability, 200);
     if (has("active")) fields.active = Boolean(body.active);
+    if (has("kind")) fields.kind = body.kind === "independent" ? "independent" : "atp";
     if (has("order")) fields.order = Math.round(Number(body.order) || 0);
     return { fields };
 }

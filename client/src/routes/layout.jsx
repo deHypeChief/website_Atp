@@ -35,6 +35,7 @@ import FriendlyMatches from "./user/matchesPage";
 import DrawPage from "./draw";
 import CoachLayout from "./coach/layout";
 import { CoachLogin, CoachSetup } from "./coach/login";
+import { CoachApply, CoachApplyDone } from "./coach/apply";
 import CoachOverview from "./coach/overview";
 import { CoachPlayer, CoachPlayers } from "./coach/players";
 import CoachSchedule from "./coach/schedule";
@@ -108,6 +109,8 @@ export default function App() {
                     {/* Coach portal: coaches sign in separately from players. */}
                     <Route path="/coach/login" element={<CoachLogin />} />
                     <Route path="/coach/setup" element={<CoachSetup />} />
+                    <Route path="/coach/apply" element={<CoachApply />} />
+                    <Route path="/coach/apply/done" element={<CoachApplyDone />} />
                     <Route path="/coach" element={<CoachLayout />}>
                         <Route index element={<CoachOverview />} />
                         <Route path="/coach/players" element={<CoachPlayers />} />

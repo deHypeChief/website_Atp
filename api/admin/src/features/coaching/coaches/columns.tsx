@@ -39,6 +39,7 @@ export const columns: ColumnDef<Coaches>[] = [
 			const parts = [...(c.ageGroups || []).map(a => a.replace(/\s*\(.*\)/, "")), ...(c.playerLevels || [])]
 			return <div className="flex max-w-[260px] flex-wrap gap-1">
 				<Badge variant="outline" className="capitalize">{c.level} tier</Badge>
+				{c.kind === "independent" && <Badge variant="outline" className={c.registration?.lapsedAt ? "border-destructive text-destructive" : ""}>{c.registration?.lapsedAt ? "Independent · fee overdue" : "Independent"}</Badge>}
 				{parts.map(p => <Badge key={p} variant="secondary">{p}</Badge>)}
 			</div>
 		},

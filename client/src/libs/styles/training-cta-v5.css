@@ -129,3 +129,6 @@
 @media (prefers-reduced-motion: reduce) {
   .trainStickyCta { transition: none; }
 }
+
+.coachJoinNote{margin:-8px auto 48px;text-align:center;font-size:.9rem;color:var(--atp-muted)}
+.coachJoinNote a{color:var(--atp-blue);font-weight:800}

@@ -58,3 +58,14 @@ export const sendCoachMessage = (body) => post("/coach/portal/messages", body);
 export const getCoachReviews = () => get("/coach/portal/reviews");
 export const getCoachFreeSessions = () => get("/coach/portal/free-sessions");
 export const updateCoachFreeSession = (id, body) => patch(`/coach/portal/free-sessions/${id}`, body);
+
+// Independent coaches: the yearly fee, paid from the portal.
+export const getCoachRegistration = () => get("/coach/portal/registration");
+export const payCoachRegistration = () => post("/coach/portal/registration/pay", {});
+
+// Applying to coach with ATP (no sign-in).
+const publicApi = axios.create({ baseURL: import.meta.env.VITE_SERVER_API });
+export const getCoachApplyInfo = async () => (await publicApi.get("/coach-apply/info")).data;
+export const sendCoachApplication = async (body) => (await publicApi.post("/coach-apply/", body)).data;
+export const uploadCoachApplyPhoto = async (file) => { const form = new FormData(); form.append("image", file); return (await publicApi.post("/coach-apply/photo", form)).data; };
+export const getCoachPaymentStatus = async (reference) => (await publicApi.get(`/coach-apply/status/${encodeURIComponent(reference)}`)).data;

@@ -1,3 +1,4 @@
+import { CoachApplication } from "../../coachApply/model";
 import { openAlerts, resolveAlert } from "../../../lib/alerts";
 import Elysia from "elysia";
 import mongoose from "mongoose";
@@ -33,7 +34,7 @@ const today = new Elysia()
         const weekAgo = new Date(now.getTime() - 7 * DAY);
         const weekAhead = new Date(now.getTime() + 7 * DAY);
         const [
-            waitingForCoach, freeSessionRequests, ordersToShip, problemReports, refundsFailed, vendorApplications, vendorItemsToReview, vendorsOwed, vendorItemsToCheck, vendorItemsLate, coachesWithoutLogin,
+            waitingForCoach, freeSessionRequests, ordersToShip, problemReports, refundsFailed, vendorApplications, vendorItemsToReview, vendorsOwed, vendorItemsToCheck, vendorItemsLate, coachesWithoutLogin, coachApplications,
             membershipsEnding, trainingEnding, members, training, signupsThisWeek, commentsThisWeek, upcoming,
         ] = await Promise.all([
             CoachAssignment.countDocuments({ status: "Pending" }),
@@ -47,6 +48,7 @@ const today = new Elysia()
             StoreOrder.countDocuments({ paymentStatus: "Paid", status: "Processing", parts: { $elemMatch: { status: "to_send", droppedAt: { $ne: null } } } }),
             StoreOrder.countDocuments({ paymentStatus: "Paid", status: "Processing", parts: { $elemMatch: { status: "to_send", lateAlertAt: { $ne: null } } } }),
             Coach.countDocuments({ active: { $ne: false }, portalAccess: { $ne: true } }),
+            CoachApplication.countDocuments({ status: "submitted" }),
             Subscription.countDocuments({ ...activeFilter("membership", now), "membership.endDate": { $lte: weekAhead } }),
             Subscription.countDocuments({ ...activeFilter("training", now), "training.endDate": { $lte: weekAhead } }),
             Subscription.countDocuments(activeFilter("membership", now)),
@@ -58,7 +60,7 @@ const today = new Elysia()
         const counts = await Promise.all(upcoming.map((t: any) => Match.countDocuments({ tournament: t._id })));
         return {
             alerts: (await openAlerts()).map((a: any) => ({ kind: a.kind, title: a.title, message: a.message, lastAt: a.lastAt, count: a.count })),
-            attention: { waitingForCoach, freeSessionRequests, ordersToShip, problemReports, refundsFailed, vendorApplications, vendorItemsToReview, vendorsOwed, vendorItemsToCheck, vendorItemsLate, coachesWithoutLogin, membershipsEnding, trainingEnding },
+            attention: { waitingForCoach, freeSessionRequests, ordersToShip, problemReports, refundsFailed, vendorApplications, vendorItemsToReview, vendorsOwed, vendorItemsToCheck, vendorItemsLate, coachesWithoutLogin, coachApplications, membershipsEnding, trainingEnding },
             numbers: { members, training, signupsThisWeek, commentsThisWeek },
             tournaments: upcoming.map((t: any, i: number) => ({
                 _id: t._id, name: t.name, date: t.date, category: t.category,

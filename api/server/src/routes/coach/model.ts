@@ -25,6 +25,9 @@ interface ICoach extends Document {
     passwordSetAt?: Date | null;
     loginFails: number;
     lockedUntil?: Date | null;
+    /** "atp": one of ATP's own contracted coaches (no fee). "independent": joined to find students and pays the coach fee. */
+    kind: "atp" | "independent";
+    registration: { paidUntil?: Date | null, lastPaidAt?: Date | null, lastAmount?: number, lapsedAt?: Date | null, remindedFor?: string | null };
     comparePassword(candidate: string): Promise<boolean>;
     coachName: string;
     email: string;
@@ -83,6 +86,14 @@ const coachSchema = new mongoose.Schema<ICoach>({
     passwordSetAt: { type: Date, default: null },
     loginFails: { type: Number, default: 0 },
     lockedUntil: { type: Date, default: null },
+    kind: { type: String, enum: ["atp", "independent"], default: "atp" },
+    registration: {
+        paidUntil: { type: Date, default: null },
+        lastPaidAt: { type: Date, default: null },
+        lastAmount: { type: Number, default: 0 },
+        lapsedAt: { type: Date, default: null },
+        remindedFor: { type: String, default: null },
+    },
     comment: [
         {
             userID: {
