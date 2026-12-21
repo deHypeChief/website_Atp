@@ -23,10 +23,11 @@ export default function Cart() {
   useEffect(() => { if (user) getMemberPrice().then(setMember).catch(() => setMember(null)) }, [])
   const discount = member?.discount || 0
   const itemsTotal = discount ? Math.round(cart.total * (1 - discount / 100)) : cart.total
+  const productIds = cart.items.map(item => item._id).join()
   useEffect(() => {
-    if (!cart.items.length) return
-    getDeliveryOptions(cart.total).then(list => { setOptions(list); setMethod(current => list.some(o => o.method === current) ? current : list[0]?.method || '') }).catch(() => setOptions([]))
-  }, [cart.total, cart.items.length])
+    if (!productIds) return
+    getDeliveryOptions(cart.total, productIds.split(',')).then(list => { setOptions(list); setMethod(current => list.some(o => o.method === current) ? current : list[0]?.method || '') }).catch(() => setOptions([]))
+  }, [cart.total, productIds])
   const chosen = options?.find(o => o.method === method)
   const fee = chosen?.fee || 0
   const total = itemsTotal + fee

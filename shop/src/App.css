@@ -503,3 +503,4 @@
 .RoyaleTimeline{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:.72rem;color:#5b6a72}.RoyaleTimeline li{display:flex;gap:10px}.RoyaleTimeline time{min-width:118px;opacity:.75}
 .RoyaleProblem{margin-top:12px;display:grid;gap:8px}.RoyaleProblem select,.RoyaleProblem textarea{width:100%;padding:10px;border:1px solid #cdd5da;border-radius:8px;font:inherit;font-size:.8rem}.RoyaleProblem textarea{min-height:80px}
 .RoyaleLinkButton{background:none;border:0;padding:0;margin-top:10px;color:#0b3a5c;font-weight:750;font-size:.75rem;text-decoration:underline;cursor:pointer}
+.RoyaleFooterBottom a{color:inherit}

@@ -11,6 +11,18 @@ const orderSchema = new mongoose.Schema({
   items: [{
     product: { type:mongoose.Schema.Types.ObjectId, ref:"Product", required:true },
     name: String, image: String, price: Number, quantity: Number, size: String, color: String,
+    // Who supplies this line and what ATP pays them for each. Empty for ATP's own stock.
+    vendor: { type:mongoose.Schema.Types.ObjectId, ref:"Vendor" },
+    vendorPrice: Number,
+  }],
+  // One part per supplier (vendor, or ATP itself when vendor is empty). Each supplier sends
+  // their part; the order is Shipped / Delivered once every part is.
+  parts: [{
+    vendor: { type:mongoose.Schema.Types.ObjectId, ref:"Vendor" },
+    status: { type:String, enum:["to_send","shipped","delivered","cancelled"], default:"to_send" },
+    shippedAt: Date,
+    deliveredAt: Date,
+    note: { type:String, default:"" },
   }],
   subtotal: { type:Number, required:true },
   // What the buyer pays: subtotal less the member discount, plus delivery.

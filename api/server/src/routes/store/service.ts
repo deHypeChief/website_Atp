@@ -6,6 +6,7 @@ import { holdStock, releaseStock } from "./stock";
 import { refundTransaction, verifyTransaction } from "../../lib/paystackApi";
 import { sendNotification } from "../notifications/service";
 import { atpEmail, sendAtpMail } from "../../middleware/sendMail";
+import { notifyVendorsCancelled, notifyVendorsPaid, settleRefund } from "../vendor/service";
 
 /**
  * Everything that changes a store order after checkout lives here, so the buyer's return
@@ -29,7 +30,7 @@ export function addHistory(order: any, status: string, by = "system", note = "")
 }
 
 /** Delivery choices for a basket, with the fee for each. Only options with a price set are offered. */
-export async function deliveryOptions(itemsTotal: number) {
+export async function deliveryOptions(itemsTotal: number, opts: { fromVendors?: boolean } = {}) {
   const s: any = (await StoreSettings.findOne({ key: "primary" }).lean()) || {};
   const options: Array<{ method: "abuja" | "nationwide" | "collection", label: string, fee: number, note: string }> = [];
   if (s.abujaDeliveryFee != null) {
@@ -37,14 +38,16 @@ export async function deliveryOptions(itemsTotal: number) {
     options.push({ method: "abuja", label: "Delivery in Abuja", fee: free ? 0 : s.abujaDeliveryFee, note: free ? "Free on this order" : "1–2 working days" });
   }
   if (s.nationwideDeliveryFee != null) options.push({ method: "nationwide", label: "Delivery outside Abuja", fee: s.nationwideDeliveryFee, note: "3–5 working days" });
-  if (s.collectionEnabled) options.push({ method: "collection", label: "Collect from ATP", fee: 0, note: s.collectionNote || "We'll message you when it's ready" });
+  // Vendors send straight to the buyer, so collecting from ATP isn't offered for their items.
+  if (s.collectionEnabled && !opts.fromVendors) options.push({ method: "collection", label: "Collect from ATP", fee: 0, note: s.collectionNote || "We'll message you when it's ready" });
   return options;
 }
 
-type Kind = "paid" | "shipped" | "delivered" | "cancelled" | "refund_started" | "refunded" | "out_of_stock" | "complaint_received" | "complaint_answered";
+type Kind = "paid" | "shipped" | "part_shipped" | "delivered" | "cancelled" | "refund_started" | "refunded" | "out_of_stock" | "complaint_received" | "complaint_answered";
 const MESSAGES: Record<Kind, (o: any, extra?: string) => { title: string, body: string }> = {
   paid: o => ({ title: `Order ${o.orderNumber} confirmed`, body: `We've received your payment of ${naira(o.total)}. We'll let you know when your order is on its way.` }),
   shipped: o => ({ title: `Order ${o.orderNumber} is on its way`, body: o.deliveryMethod === "collection" ? "Your order is ready to collect from ATP." : "Your order has left us and is on its way to you." }),
+  part_shipped: (o, extra) => ({ title: `Part of order ${o.orderNumber} is on its way`, body: `${extra || "Some of your items"} ${extra?.includes(",") ? "are" : "is"} on the way to you. The rest will follow separately.` }),
   delivered: o => ({ title: `Order ${o.orderNumber} delivered`, body: "Your order has been delivered. If anything is wrong with it, report a problem from your orders page within 30 days." }),
   cancelled: (o, why) => ({ title: `Order ${o.orderNumber} cancelled`, body: `Your order has been cancelled${why ? `: ${why}` : ""}.` }),
   refund_started: o => ({ title: `Refund started for ${o.orderNumber}`, body: `We've asked Paystack to refund ${naira(o.refund?.amount || o.total)} to the card or account you paid with. Banks usually take a few working days.` }),
@@ -103,6 +106,7 @@ export async function confirmStoreOrder(reference: string, amountKobo: number, b
   addHistory(claimed, "Paid", by);
   await claimed.save();
   await notifyBuyer(claimed, "paid");
+  await notifyVendorsPaid(claimed);
   return { ok: true as const, order: claimed };
 }
 
@@ -136,9 +140,13 @@ export async function refundStoreOrder(order: any, opts: { reason: string, by: s
     throw error;
   }
   if (opts.restock !== false && order.stockHeld) { await releaseStock(order.items); order.stockHeld = false; }
-  if (order.status !== "Delivered") { order.status = "Cancelled"; order.cancelReason = order.cancelReason || opts.reason; }
+  if (order.status !== "Delivered") {
+    order.status = "Cancelled"; order.cancelReason = order.cancelReason || opts.reason;
+    await notifyVendorsCancelled(order, opts.reason);
+  }
   addHistory(order, "Refund started", opts.by, opts.reason);
   await order.save();
+  await settleRefund(order, opts.reason);
   if (opts.notify !== false) await notifyBuyer(order, "refund_started");
   return order;
 }

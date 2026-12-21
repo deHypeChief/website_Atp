@@ -331,7 +331,7 @@ export const removeAdminAccount = async (id: string) => (await api.delete(`/admi
 
 /** The Today page: what needs someone now, and headline numbers. */
 export type TodaySummary = {
-	attention: { waitingForCoach: number, freeSessionRequests: number, ordersToShip: number, problemReports: number, refundsFailed: number, coachesWithoutLogin: number, membershipsEnding: number, trainingEnding: number }
+	attention: { waitingForCoach: number, freeSessionRequests: number, ordersToShip: number, problemReports: number, refundsFailed: number, vendorApplications: number, vendorItemsToReview: number, vendorsOwed: number, coachesWithoutLogin: number, membershipsEnding: number, trainingEnding: number }
 	numbers: { members: number, training: number, signupsThisWeek: number, commentsThisWeek: number }
 	tournaments: { _id: string, name: string, date: string, category: string, registered: number, membersOnlyUntil: string | null }[]
 }
@@ -395,3 +395,12 @@ export const disableTwoStep = async (code: string) => (await api.post('/admin/se
 export const setAdminRole = async ({ id, role }: { id: string, role: string }) => (await api.put(`/admin/admins/${id}/role`, { role })).data
 export const resetAdminTwoStep = async (id: string) => (await api.delete(`/admin/admins/${id}/two-step`)).data
 export const getAdminActivity = async () => (await api.get('/admin/activity')).data.activity as Array<{ _id: string, adminName: string, method: string, path: string, status: number, at: string }>
+
+// ---- Vendors (businesses that supply stock to the store) ----
+export const getVendors = async () => (await api.get('/store/admin/vendors')).data.vendors as any[]
+export const setVendorStatus = async ({ id, status, note }: { id: string, status: 'approved' | 'rejected' | 'suspended', note?: string }) => (await api.put(`/store/admin/vendors/${id}/status`, { status, note })).data
+export const confirmVendorBank = async (id: string) => (await api.post(`/store/admin/vendors/${id}/bank-confirmed`)).data
+export const getVendorListings = async (status = 'submitted') => (await api.get('/store/admin/listings', { params: { status } })).data.listings as any[]
+export const reviewVendorListing = async ({ id, ...body }: { id: string, decision: 'approve' | 'reject', price?: number, compareAtPrice?: number, note?: string, allowBelowCost?: boolean }) => (await api.put(`/store/admin/listings/${id}/review`, body)).data
+export const getVendorPayouts = async () => (await api.get('/store/admin/payouts')).data as { vendors: any[], recent: any[] }
+export const recordVendorPayout = async (body: { vendorId: string, ids: string[], transferReference: string, note?: string, confirmBank?: boolean }) => (await api.post('/store/admin/payouts/pay', body)).data
