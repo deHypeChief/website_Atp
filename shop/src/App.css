@@ -177,6 +177,7 @@ h3 { font-weight: 700; }
 .FootCredit a, .FootSmall > a { color: inherit; }
 .HelpBody ul.Bullets + p, .HelpBody p + ul.Bullets { margin-top: 12px; }
 .Legal .HelpBody section:first-child { border-top: 0; padding-top: 0; }
+.HelpNav a.LegalOther { color: var(--gold-hi); }
 .FootMark { display: flex; align-items: center; justify-content: center; gap: .24em; padding: 0 var(--gutter); margin-bottom: -.12em; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 125%; font-size: clamp(48px, 11.4vw, 210px); line-height: .9; letter-spacing: -0.02em; color: transparent; -webkit-text-stroke: 1px #2c2c2c; user-select: none; }
 .FootMark span { transition: -webkit-text-stroke-color .6s; }
 .FootMark:hover span { -webkit-text-stroke-color: var(--gold-lo); }

@@ -137,5 +137,6 @@ export function SignUp() {
     {Object.values(errors).some(Boolean) && <p className="formMessage error" role="alert">Please fix the highlighted fields above.</p>}
     {error && <p className="formMessage error" role="alert">{error}</p>}
     <button disabled={signup.isPending}>{signup.isPending ? "Creating account…" : "Create player account"}<Icon icon="solar:arrow-right-linear" /></button>
+    <p className="authAgree">By creating an account, you agree to ATP&apos;s <Link to="/terms">Terms of use</Link> and confirm you&apos;ve read the <Link to="/privacy">Privacy policy</Link>. If you&apos;re under 18, a parent or guardian must agree for you.</p>
   </form><div className="authLinks"><span>Already a member? <Link to={`/login${location.search}`}>Sign in</Link></span></div></AuthShell>;
 }

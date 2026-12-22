@@ -65,7 +65,7 @@ export function CoachApply() {
           <label className="coachGhost">{uploading ? "Uploading…" : form.imageUrl ? "Change photo" : "Add a photo"}<input type="file" accept="image/*" hidden onChange={(e) => photo(e.target.files?.[0])} /></label>
         </div>
         <label className="coachApplyAgree"><input type="checkbox" checked={form.agree} onChange={set("agree")} />
-          <span>I coach independently and I&apos;m not employed by ATP. {info.amount > 0 && <>I&apos;ll pay {naira(info.amount)} now{yearly ? ", then every year to stay listed (if I don't renew within a week of the due date, my profile is hidden until I do)" : ""}. If ATP doesn&apos;t approve my application, the fee is refunded in full.</>}</span>
+          <span>I coach independently and I&apos;m not employed by ATP. {info.amount > 0 && <>I&apos;ll pay {naira(info.amount)} now{yearly ? ", then every year to stay listed (if I don't renew within a week of the due date, my profile is hidden until I do)" : ""}. If ATP doesn&apos;t approve my application, the fee is refunded in full.</>} I agree to ATP&apos;s <a href="/terms" target="_blank" rel="noreferrer">Terms of use</a>, including the rules for coaches, and I&apos;ve read the <a href="/privacy" target="_blank" rel="noreferrer">Privacy policy</a>.</span>
         </label>
         {error && <p className="coachFormError" role="alert">{error}</p>}
         <button type="submit" disabled={busy || uploading || !form.agree}>{busy ? "Please wait…" : info.amount > 0 ? `Continue to pay ${naira(info.amount)}` : "Send application"}</button>
