@@ -44,8 +44,7 @@ export const CAMPAIGN = {
   accessories: P.pendant,
   all: P.blueJerseys,
   story: P.courtSit,
-  looks: [P.sprinter, P.hoopCoat, P.blueBend, P.tennisBalls, P.lagosGreen, P.gym, P.onTheRim, P.chainNet],
-  join: P.serve,
+  looks: [P.sprinter, P.hoopCoat, P.blueBend, P.tennisBalls, P.lagosGreen, P.gym, P.serve, P.onTheRim],
   shop: P.chainNet,
   court: P.sprinter,
 }

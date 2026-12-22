@@ -309,9 +309,7 @@ h3 { font-weight: 700; }
 /* ---------- Home: join, with the crest as a window ---------- */
 .Join { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 80px); padding: clamp(80px, 9vw, 140px) var(--gutter); overflow: hidden; background: radial-gradient(ellipse at 28% 50%, rgba(201, 162, 83, .12), transparent 58%), #040404; }
 .JoinWindow { position: relative; justify-self: center; width: min(100%, 460px); aspect-ratio: 2356 / 2688; will-change: transform; filter: drop-shadow(0 40px 60px rgba(0, 0, 0, .7)); }
-.JoinPic { position: absolute; inset: 0; overflow: hidden; -webkit-mask: var(--crest) center / 100% 100% no-repeat; mask: var(--crest) center / 100% 100% no-repeat; }
-.JoinPic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .15), rgba(0, 0, 0, .55)); }
-.JoinPic .Photo { width: 100%; height: 100%; object-fit: cover; }
+.JoinPic { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 38%, #262626 0%, #121212 45%, #050505 100%); -webkit-mask: var(--crest) center / 100% 100% no-repeat; mask: var(--crest) center / 100% 100% no-repeat; }
 .JoinWindow > .JoinCrest { position: absolute; left: 0; top: 0; width: 91.17%; height: 100%; }
 .JoinText .Label { margin-bottom: 26px; }
 .JoinText .Lines { font-size: clamp(44px, 5vw, 84px); }
