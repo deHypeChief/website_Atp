@@ -50,7 +50,7 @@ const P = {
   lkCarHood: photo('photo-1712876610596-60817d54ddd9', 'a-girl-sitting-on-the-hood-of-a-car-talking-on-a-cell-phone-c8IAWcL81Bk', 'A girl in a yellow football jersey on the bonnet of a car', 'center 35%'),
   lkHoodie: photo('photo-1637185766875-b64f2c6fff57', 'a-man-standing-in-front-of-a-wooden-wall-wearing-a-black-hoodie-m0UERdYO7_M', 'A man in a black graphic hoodie against a wooden wall', 'center 30%'),
   lkRacketSky: photo('photo-1569597970236-f8049275c661', 'woman-holding-tennis-racket-pce7-zAVPvM', 'A woman holding a tennis racket against the sky', 'center 30%'),
-  lkHeader: photo('photo-1793779531077-170120a10c27', 'person-balancing-soccer-ball-on-head-JUGLJ0jcCYk', 'A man balancing a football on his head', 'center 30%'),
+  lkDunk: photo('photo-1620743698514-c66c9a6c767f', 'man-in-white-shirt-and-blue-shorts-playing-basketball-S0ODKdIPnvY', 'A basketball player with locs leaping with the ball, in white kit and blue shorts', 'center 30%'),
   lkLagos: photo('photo-1783379592851-33780509548e', 'young-people-in-patterned-tracksuits-in-lagos-nigeria-bCkybtGkSe0', 'Friends in patterned tracksuits in Lagos', 'center 30%'),
   lkStudio: photo('photo-1791337159093-b804c7838775', 'man-in-tracksuit-inside-studio-enclosure-CFA_baUUg2w', 'A man in a colourful tracksuit under a bright light', 'center 40%'),
   lkQuad: photo('photo-1764012248540-7f208bad897f', 'group-of-friends-on-an-atv-at-sunset-6vUAmVksBdQ', 'Friends in jerseys on a quad bike at sunset', 'center 40%'),
@@ -70,7 +70,7 @@ export const CAMPAIGN = {
   filmPoster: P.kitPair,
   looks: [P.lkJersey, P.lkCourtStripe, P.lkCamo, P.lkRedShades, P.lkOcean97, P.lkNet, P.lkPitchTee, P.lkDuo],
   // The lookbook page: the home page's eight first, then the rest.
-  lookbook: [P.lkJersey, P.lkCourtStripe, P.lkCamo, P.lkRedShades, P.lkOcean97, P.lkNet, P.lkPitchTee, P.lkDuo, P.lkUniform, P.lkCarHood, P.lkHoodie, P.lkRacketSky, P.lkHeader, P.lkLagos, P.lkStudio, P.lkQuad, P.lkDirtBike, P.lkHoops, P.lkYellow, P.lkMaroon],
+  lookbook: [P.lkJersey, P.lkCourtStripe, P.lkCamo, P.lkRedShades, P.lkOcean97, P.lkNet, P.lkPitchTee, P.lkDuo, P.lkUniform, P.lkCarHood, P.lkHoodie, P.lkRacketSky, P.lkDunk, P.lkLagos, P.lkStudio, P.lkQuad, P.lkDirtBike, P.lkHoops, P.lkYellow, P.lkMaroon],
   shop: P.racketBall,
   court: P.sprinter,
 }
