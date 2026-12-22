@@ -1,3 +1,5 @@
+import { assertLocalDatabase } from "./localOnly";
+assertLocalDatabase();
 import mongoose from "mongoose";
 import User from "../src/routes/user/model";
 import Coach from "../src/routes/coach/model";

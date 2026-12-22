@@ -101,7 +101,8 @@ export async function grantPlan(pay: any, extra: { cardAuth?: any } = {}) {
         const before = { status: billing.membership.status, endDate: billing.membership.endDate };
         billing.membership.status = "Paid";
         billing.membership.plan = ["monthly", "quarterly", "yearly"].includes(pay.plan) ? pay.plan : "monthly";
-        const end = startOfNextPeriod(before);
+        // An automatic renewal carries on from the old end date, so the member keeps their renewal day.
+        const end = pay.kind === "renewal" && before.endDate ? new Date(before.endDate) : startOfNextPeriod(before);
         end.setMonth(end.getMonth() + months);
         billing.membership.endDate = end;
         billing.membership.gracePeriod = addGracePeriod(end);

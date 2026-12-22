@@ -1,3 +1,4 @@
+import { clientIp, hit } from "../../lib/rateLimit";
 import Elysia from "elysia";
 import mongoose from "mongoose";
 import Coach from "../coach/model";
@@ -14,15 +15,10 @@ import { addYear, confirmCoachPayment, esc, mailCoach, naira, newCoachReference,
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const adminName = (admin: any) => admin?.adminName || admin?.adminEmail || "admin";
 
-// A simple per-address limit for the public form and photo upload (the server sits behind one proxy).
-const hits = new Map<string, number[]>();
-function tooMany(request: Request, bucket: string, max: number) {
-  const ip = (request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip") || "local").split(",")[0].trim();
-  const key = `${bucket}:${ip}`, now = Date.now();
-  const recent = (hits.get(key) || []).filter(t => now - t < 3600_000);
-  recent.push(now); hits.set(key, recent);
-  if (hits.size > 5000) hits.clear();
-  return recent.length > max;
+// A per-address limit for the public form and photo upload. The address comes from the proxy's
+// own entry in X-Forwarded-For (lib/rateLimit.ts), which a visitor can't fake.
+function tooMany(request: Request, bucket: string, max: number, server?: any) {
+  return !hit(`${bucket}:${clientIp(request, server)}`, max, 3600_000).ok;
 }
 
 async function startPayment(email: string, amount: number, kind: "A" | "R", link: Record<string, unknown>) {
@@ -38,11 +34,11 @@ const publicView = (a: any) => ({ _id: a._id, coachName: a.coachName, status: a.
 /** Independent coaches: apply and pay online, ATP approves, yearly renewal from the portal. */
 const coachApply = new Elysia({ prefix: "/coach-apply" })
   .get("/info", async () => { const s = await feeSettings(); return { open: Boolean(s.open), amount: s.amount, period: s.period, note: s.note || "" }; })
-  .post("/photo", async ({ body, set, request }) => {
-    if (tooMany(request, "photo", 10)) { set.status = 429; return { message: "Too many uploads. Try again in an hour." }; }
+  .post("/photo", async ({ body, set, request, server }: any) => {
+    if (tooMany(request, "coach-photo", 10, server)) { set.status = 429; return { message: "Too many uploads. Try again in an hour." }; }
     return handleImageUpload(body, set);
   })
-  .post("/", async ({ body, set, request }) => {
+  .post("/", async ({ body, set, request, server }: any) => {
     const s = await feeSettings();
     if (!s.open) { set.status = 403; return { message: "ATP isn't taking coach applications at the moment." }; }
     const b: any = body || {};
@@ -52,7 +48,7 @@ const coachApply = new Elysia({ prefix: "/coach-apply" })
     if (!b.agree) { set.status = 400; return { message: "Please accept the coach terms." }; }
     if (String(b.phone || "").replace(/\D/g, "").length < 10) { set.status = 400; return { message: "Add a phone number ATP can reach you on." }; }
     // Counted only once the form is complete, so fixing mistakes doesn't use up tries.
-    if (tooMany(request, "apply", 10)) { set.status = 429; return { message: "Too many applications from here. Try again in an hour." }; }
+    if (tooMany(request, "coach-apply", 10, server)) { set.status = 429; return { message: "Too many applications from here. Try again in an hour." }; }
     if (await Coach.exists({ email: f.email })) { set.status = 409; return { message: "There's already an ATP coach with this email. Sign in to the coach portal instead." }; }
     if (await CoachApplication.exists({ email: f.email, status: "submitted" })) { set.status = 409; return { message: "You've already applied and paid. We'll reply by email." }; }
     await CoachApplication.updateMany({ email: f.email, status: "awaiting_payment" }, { $set: { status: "expired" } });

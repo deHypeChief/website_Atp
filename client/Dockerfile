@@ -4,8 +4,8 @@
     WORKDIR /app
     
     # Copy dependency files
-    COPY package.json ./
-    RUN bun install
+    COPY package.json bun.lock* ./
+    RUN bun install --frozen-lockfile
     
     # Copy source files and build
     
@@ -23,6 +23,8 @@
     # The site server (link previews for draw links, gzip, caching): see server.prod.js
     COPY --from=builder /app/server.prod.js ./server.js
     
+    USER bun
+
     EXPOSE 3000
     CMD ["bun", "server.js"]
     

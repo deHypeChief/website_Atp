@@ -6,11 +6,13 @@ import dayjs from "dayjs";
 import Notify from "../notifications/model";
 import { Subscription } from "../subscriptions/model";
 import { duesFor } from "../../lib/membershipPrices";
+import PlanPayment from "../subscriptions/planPayment.model";
+import { claimPlanPayment, grantPlan } from "../subscriptions/planGrant";
 import CoachAssignment from "../coachAssigments/model";
 import Transaction from "../transactions/model";
 
 type Mailer = (to: string, subject: string, html: string) => unknown;
-type Charger = (args: { amount: string, email: string, authorization_code: string }) => Promise<any>;
+type Charger = (args: { amount: string, email: string, authorization_code: string, reference?: string }) => Promise<any>;
 type Deps = { mail?: Mailer, atpEmail?: (o: { title: string, content: string }) => string, charge?: Charger };
 
 // A plan that ended a while ago (the job wasn't running then) is ended quietly: a dashboard
@@ -106,21 +108,25 @@ export async function runSubscriptionExpiry({ mail, atpEmail, charge }: Deps = {
                     const plan = (["monthly", "quarterly", "yearly"] as const).includes(m.plan as any) ? m.plan as "monthly" | "quarterly" | "yearly" : "monthly";
                     const dues = await duesFor(plan);
                     const price = dues.price;
+                    // Recorded first, like every plan payment, so the webhook for this charge and
+                    // this job can't both extend the membership (subscriptions/planGrant.ts).
+                    const reference = `renew-${String(user._id)}-${Date.now()}`;
+                    const amountKobo = Math.round(price * 100);
+                    await PlanPayment.create({ reference, user: user._id, kind: "renewal", plan, months: dues.duration, amountKobo });
                     try {
-                        const r = await charge({ amount: String(price * 100), email: user.email, authorization_code: sub.cardAuthToken });
+                        const r = await charge({ amount: String(amountKobo), email: user.email, authorization_code: sub.cardAuthToken, reference });
                         if (r?.status && r.data?.status === "success") {
-                            renewed = true;
-                            sub.paymentHistory.push({ type: "membership", date: now, amount: price, status: "paid", transactionRef: r.data.reference });
-                            await Transaction.create({ amount: price, type: "Membership Renewal", date: now, status: "Complete", user: user._id });
-                            m.endDate = dayjs(m.endDate).add(dues.duration, "month").toDate();
-                            await Notify.create({ userID: user._id, type: "success", category: "billing", title: "Membership renewed", message: `Your ${plan} membership has been renewed. It now runs until ${dayjs(m.endDate).format("D MMM YYYY")}.` });
-                            email(user, "Membership renewed", `Your membership has been renewed. It now runs until ${dayjs(m.endDate).format("D MMM YYYY")}.`);
-                            result.renewed++;
+                            const claim = await claimPlanPayment(reference, Number(r.data.amount), r.data.currency);
+                            if (claim.ok) await grantPlan(claim.pay);
+                            renewed = claim.ok || claim.reason === "already";
+                            if (renewed) result.renewed++;
+                            else result.failed++;
                         } else {
-                            sub.paymentHistory.push({ type: "membership", date: now, amount: price, status: "failed", transactionRef: r?.data?.reference || `AUTOFAIL-${Date.now()}` });
+                            await PlanPayment.updateOne({ reference }, { $set: { status: "failed" } });
+                            sub.paymentHistory.push({ type: "membership", date: now, amount: price, status: "failed", transactionRef: reference });
                             result.failed++;
                         }
-                    } catch (err) { console.error("Auto-renewal charge failed:", err); result.failed++; }
+                    } catch (err) { console.error("Auto-renewal charge failed:", err); await PlanPayment.updateOne({ reference, status: "pending" }, { $set: { status: "failed" } }); result.failed++; }
                 }
                 if (!renewed) {
                     m.status = "Expired";

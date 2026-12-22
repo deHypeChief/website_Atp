@@ -36,3 +36,11 @@
 .clubhouseGuestHint svg{color:var(--atp-blue);font-size:.95rem}
 .clubhouseGuestHint a{color:var(--atp-blue);font-weight:900;text-decoration:underline}
 @media(max-width:600px){.clubhousePublicShell{padding-inline:20px}.clubhouseGuestActions{width:100%}.clubhouseGuestActions a{flex:1;justify-content:center}}
+.clubhouseCommentActions{display:flex;align-items:center;gap:14px}
+.clubhouseCommentActions>button:first-child{border:0;background:transparent;color:var(--atp-blue);font-size:.62rem;font-weight:900;display:inline-flex;align-items:center;gap:5px;padding:0}
+.clubhouseReport{border:0;background:transparent;color:var(--atp-muted);font-size:.58rem;font-weight:700;display:inline-flex;align-items:center;gap:4px;padding:0;cursor:pointer}
+.clubhouseReport:hover:not(:disabled){color:#a32920}
+.clubhouseReport:disabled{cursor:default;opacity:.8}
+.clubhouseReport:focus-visible{outline:2px solid var(--atp-blue);outline-offset:2px;border-radius:4px}
+.clubhouseThreadLead footer .clubhouseReport{margin-left:auto}
+.clubhouseComment aside .clubhouseReport{margin-top:2px}

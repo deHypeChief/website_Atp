@@ -11,6 +11,7 @@ import {
   getEngagementItems,
   likeCommunityTopic,
   postCommunityComment,
+  reportCommunityContent,
   respondToEngagement,
 } from "../../libs/api/api.endpoints";
 import { useAuth } from "../../libs/hooks/use-auth";
@@ -52,13 +53,15 @@ export default function Clubhouse({ variant = "member" }) {
   const [query, setQuery] = useState("");
   // Notifications link here as /u/community?topic=<id> so a reply opens its thread directly.
   const [topicId, setTopicId] = useState(() => new URLSearchParams(window.location.search).get("topic"));
-  const voterId = participantId();
-  const qc = useQueryClient();
-  const topics = useQuery({ queryKey: ["community-topics", voterId], queryFn: () => getCommunityTopics(voterId) });
-  const polls = useQuery({ queryKey: ["engagement", voterId], queryFn: () => getEngagementItems(voterId) });
   const { user } = useAuth();
   const player = user();
   const signedIn = Boolean(player);
+  // Likes and votes belong to the account (the server counts one per player), so a signed-in
+  // player is identified by their account id; a guest only reads.
+  const voterId = player?._id || participantId();
+  const qc = useQueryClient();
+  const topics = useQuery({ queryKey: ["community-topics", voterId], queryFn: () => getCommunityTopics(voterId) });
+  const polls = useQuery({ queryKey: ["engagement", voterId], queryFn: () => getEngagementItems(voterId) });
 
   const feed = useMemo(() => {
     const posts = (topics.data || []).map(item => ({ ...item, feedType: "post" }));
@@ -243,14 +246,23 @@ function CommunityThread({ id, viewerId, back, signedIn }) {
   const reply = commentId => { if (!signedIn) { navigate("/login"); return; } setParentId(commentId); };
   return <main className="clubhouseThread">
     <button className="clubhouseBack" onClick={back}><Icon icon="solar:arrow-left-linear" />Back to club feed</button>
-    <article className="clubhouseThreadLead"><header><Avatar member={data?.topic?.author} /><div><strong>{memberName(data?.topic?.author)}{data?.topic?.author?.isPremium && <PremiumBadge compact />}</strong><span>{timeAgo(data?.topic?.createdAt)} · {data?.topic?.tag}</span></div></header><h1>{data?.topic?.title}</h1><p>{data?.topic?.prompt}</p><footer><span><Icon icon="solar:eye-linear" />{data?.topic?.viewCount || 0} views</span><span><Icon icon="solar:heart-linear" />{data?.topic?.likeCount || 0} likes</span><span><Icon icon="solar:chat-round-dots-linear" />{data?.topic?.replyCount || 0} replies</span></footer></article>
+    <article className="clubhouseThreadLead"><header><Avatar member={data?.topic?.author} /><div><strong>{memberName(data?.topic?.author)}{data?.topic?.author?.isPremium && <PremiumBadge compact />}</strong><span>{timeAgo(data?.topic?.createdAt)} · {data?.topic?.tag}</span></div></header><h1>{data?.topic?.title}</h1><p>{data?.topic?.prompt}</p><footer><span><Icon icon="solar:eye-linear" />{data?.topic?.viewCount || 0} views</span><span><Icon icon="solar:heart-linear" />{data?.topic?.likeCount || 0} likes</span><span><Icon icon="solar:chat-round-dots-linear" />{data?.topic?.replyCount || 0} replies</span>{signedIn && <ReportButton kind="topics" id={id} />}</footer></article>
     {signedIn
       ? <form className="clubhouseReply" onSubmit={event => { event.preventDefault(); post.mutate({ topicId: id, body, parentId }); }}><label>{parentId ? "Reply to this member" : "Add to the discussion"}<textarea required value={body} onChange={event => setBody(event.target.value)} placeholder={parentId ? "Write your reply..." : "Share a useful response with the club..."} /></label><div>{parentId && <button type="button" onClick={() => setParentId(null)}>Cancel reply</button>}<button disabled={!body.trim() || post.isPending}>{post.isPending ? "Posting..." : "Post response"}</button></div>{post.isError && <p className="clubhouseError">{errorMessage(post.error)}</p>}</form>
       : <section className="clubhouseGuestGate"><Icon icon="solar:pen-new-square-linear" /><div><strong>Sign in to reply.</strong><p>You can read every response here. Adding your own needs a free ATP player account.</p></div><div className="clubhouseGuestActions"><Link to="/login">Sign in</Link><Link to="/signup">Create account</Link></div></section>}
-    <section className="clubhouseComments"><header><h2>Club replies</h2><span>{roots.length} conversations</span></header>{roots.map(comment => <Comment key={comment._id} comment={comment} replies={data.comments.filter(item => String(item.parent) === String(comment._id))} reply={() => reply(comment._id)} />)}{!roots.length && <div className="clubhouseEmpty"><Icon icon="solar:chat-round-line-linear" /><h2>Be first on court.</h2><p>{signedIn ? "Start the conversation with a useful reply." : "Sign in to start the conversation."}</p></div>}</section>
+    <section className="clubhouseComments"><header><h2>Club replies</h2><span>{roots.length} conversations</span></header>{roots.map(comment => <Comment key={comment._id} comment={comment} replies={data.comments.filter(item => String(item.parent) === String(comment._id))} reply={() => reply(comment._id)} signedIn={signedIn} />)}{!roots.length && <div className="clubhouseEmpty"><Icon icon="solar:chat-round-line-linear" /><h2>Be first on court.</h2><p>{signedIn ? "Start the conversation with a useful reply." : "Sign in to start the conversation."}</p></div>}</section>
   </main>;
 }
 
-function Comment({ comment, replies, reply }) {
-  return <article className="clubhouseComment"><Avatar member={comment.author} /><div><header><strong>{memberName(comment.author)}{comment.author?.isPremium && <PremiumBadge compact />}</strong><time>{timeAgo(comment.createdAt)}</time></header><p>{comment.status === "removed" ? "Response removed by moderator." : comment.body}</p>{comment.status !== "removed" && <button onClick={reply}><Icon icon="solar:reply-linear" />Reply</button>}{replies.map(item => <aside key={item._id}><Avatar member={item.author} /><div><strong>{memberName(item.author)}{item.author?.isPremium && <PremiumBadge compact />}</strong><time>{timeAgo(item.createdAt)}</time><p>{item.status === "removed" ? "Reply removed by moderator." : item.body}</p></div></aside>)}</div></article>;
+function Comment({ comment, replies, reply, signedIn }) {
+  return <article className="clubhouseComment"><Avatar member={comment.author} /><div><header><strong>{memberName(comment.author)}{comment.author?.isPremium && <PremiumBadge compact />}</strong><time>{timeAgo(comment.createdAt)}</time></header><p>{comment.status === "removed" ? "Response removed by moderator." : comment.body}</p>{comment.status !== "removed" && <div className="clubhouseCommentActions"><button onClick={reply}><Icon icon="solar:reply-linear" />Reply</button>{signedIn && <ReportButton kind="comments" id={comment._id} />}</div>}{replies.map(item => <aside key={item._id}><Avatar member={item.author} /><div><strong>{memberName(item.author)}{item.author?.isPremium && <PremiumBadge compact />}</strong><time>{timeAgo(item.createdAt)}</time><p>{item.status === "removed" ? "Reply removed by moderator." : item.body}</p>{signedIn && item.status !== "removed" && <ReportButton kind="comments" id={item._id} />}</div></aside>)}</div></article>;
+}
+
+/** Flags a post or comment for ATP to check. Three reports hide it until an admin has looked. */
+function ReportButton({ kind, id }) {
+  const report = useMutation({ mutationFn: () => reportCommunityContent(kind, id) });
+  const done = report.isSuccess;
+  return <button type="button" className="clubhouseReport" disabled={done || report.isPending} onClick={() => report.mutate()} title="Report this to ATP">
+    <Icon icon={done ? "solar:check-circle-linear" : "solar:flag-linear"} />{done ? "Reported" : report.isPending ? "Reporting…" : "Report"}
+  </button>;
 }

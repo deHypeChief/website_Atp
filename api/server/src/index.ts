@@ -35,9 +35,53 @@ import perksPlugin from "./routes/perks/plugin";
 import coachPortalPlugin from "./routes/coachPortal/plugin";
 
 
+import { checkRequest } from "./lib/rateLimit";
+import { checkEnvironment } from "./lib/env";
+
+// Refuse to start without the settings the API can't run safely without.
+checkEnvironment();
 // Connect to the database
 connectDb();
 export const app = new Elysia();
+
+// Every response: security headers, no caching of personal data, and request limits.
+app.onRequest(({ request, set, server }: any) => {
+  set.headers["x-content-type-options"] = "nosniff";
+  set.headers["x-frame-options"] = "DENY";
+  set.headers["referrer-policy"] = "no-referrer";
+  set.headers["strict-transport-security"] = "max-age=31536000; includeSubDomains";
+  set.headers["cache-control"] = "no-store";
+  const limited = checkRequest(request, server);
+  if (limited) {
+    set.status = 429;
+    set.headers["retry-after"] = String(limited.retryAfter);
+    return { message: limited.rule.message || "Too many requests. Try again later." };
+  }
+});
+
+// One answer for unexpected errors: the detail goes to the server log, never to the browser.
+app.onError({ as: "global" }, ({ code, error, set }: any) => {
+  if (code === "NOT_FOUND") { set.status = 404; return { message: "Not found" }; }
+  if (code === "VALIDATION") { set.status = 400; return { message: validationMessage(error) }; }
+  if (code === "PARSE") { set.status = 400; return { message: "The request couldn't be read." }; }
+  const status = Number(set.status);
+  // Errors thrown on purpose by the sign-in checks carry their own status and a plain message.
+  if (status >= 400 && status < 500) return { message: String(error?.message || "Request refused") };
+  console.error("Unhandled error:", error);
+  set.status = 500;
+  return { message: "Something went wrong on our side. Please try again." };
+});
+
+/** The first readable message from a validation error, without echoing what was sent. */
+function validationMessage(error: any): string {
+  try {
+    const first = error?.all?.[0] || error?.validator?.Errors?.(error?.value)?.First?.();
+    const custom = first?.schema?.error;
+    if (typeof custom === "string") return custom;
+    if (custom?.message) return custom.message;
+  } catch { /* fall through */ }
+  return "Some details are missing or not valid. Check the form and try again.";
+}
 
 // Apply middlewares 
 // The API reference is for development only: in production it would hand anyone a map of every route.

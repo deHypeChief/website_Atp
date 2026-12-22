@@ -60,8 +60,8 @@ test("membership prices", async () => {
   const end = new Date("2027-01-01T09:00:00Z");
   await db.collection("subscriptions").updateOne({ user: uid }, { $set: { cardAuthToken: "AUTH_x", membership: { plan: "quarterly", status: "Paid", autoRenew: true, endDate: end } } });
   const charged: any[] = [];
-  await runSubscriptionExpiry({ charge: async (a) => { charged.push(a); return { status: true, data: { status: "success", reference: "R-renew" } }; } }, new Date("2027-01-01T12:00:00Z"));
-  expect(charged).toEqual([{ amount: "1800000", email: "amaka@p.test", authorization_code: "AUTH_x" }]);
+  await runSubscriptionExpiry({ charge: async (a) => { charged.push(a); return { status: true, data: { status: "success", reference: a.reference, amount: Number(a.amount), currency: "NGN" } }; } }, new Date("2027-01-01T12:00:00Z"));
+  expect(charged).toEqual([{ amount: "1800000", email: "amaka@p.test", authorization_code: "AUTH_x", reference: expect.stringMatching(/^renew-/) }]);
   const sub: any = await db.collection("subscriptions").findOne({ user: uid });
   expect(new Date(sub.membership.endDate).toISOString()).toBe("2027-04-01T09:00:00.000Z");
   expect(sub.paymentHistory.at(-1)).toMatchObject({ amount: 18000, status: "paid" });

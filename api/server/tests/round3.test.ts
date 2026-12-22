@@ -12,6 +12,7 @@ mock.module("../src/config/paystack.config", () => ({ default: {
 const mails: any[] = [];
 mock.module("../src/config/nodemail.config", () => ({ default: { sendMail: async (m: any) => { mails.push(m); return {}; } }, transporter: { sendMail: async (m: any) => { mails.push(m); return {}; }, verify: async () => true } }));
 process.env.PAYSTACK_SECRET_KEY = "sk_test_x";
+process.env.CLOUDFLARE_R2_PUBLIC_URL = "https://img.test"; // photos must be ATP's own uploads
 
 test("round 3: owner decisions and security fixes", async () => {
   await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_round3`); await mongoose.connection.db!.dropDatabase();

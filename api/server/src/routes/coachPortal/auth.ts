@@ -1,4 +1,5 @@
 import { esc } from "../../middleware/sendMail";
+import { hit } from "../../lib/rateLimit";
 import Elysia, { t } from "elysia";
 import { jwt } from "@elysiajs/jwt";
 import { createHash, randomInt } from "crypto";
@@ -93,7 +94,7 @@ const coachAuth = new Elysia({ prefix: "/coach/portal" })
         const coach: any = await findCoach(body.email);
         if (!coach || !coach.portalAccess) return sent;
         const recent = await CoachCode.findOne({ coach: coach._id, createdAt: { $gt: new Date(Date.now() - 60_000) } }).lean();
-        if (recent) return sent;
+        if (recent || !hit(`coach-reset-codes:${coach._id}`, 10, 24 * 60 * 60_000).ok) return sent;
         if (!(await sendCoachCode(coach, "reset"))) { set.status = 503; return { message: "We couldn't send the email just now. Please try again in a few minutes." }; }
         return sent;
     }, { body: t.Object({ email: t.String({ minLength: 3 }) }) })

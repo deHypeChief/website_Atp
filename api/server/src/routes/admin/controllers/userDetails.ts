@@ -3,7 +3,7 @@ import { effectiveStatus } from "../../../lib/planStatus";
 import Elysia from "elysia";
 import mongoose from "mongoose";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
-import User from "../../user/model";
+import User, { PRIVATE_USER_FIELDS } from "../../user/model";
 import { Subscription } from "../../subscriptions/model";
 import TrainingPackage from "../../subscriptions/trainingPackage.model";
 import Coach from "../../coach/model";
@@ -83,7 +83,7 @@ const userDetails = new Elysia()
             set.status = 400;
             return { message: "Invalid user id" };
         }
-        const user: any = await User.findById(params.id).select("-password -socialToken").lean();
+        const user: any = await User.findById(params.id).select(PRIVATE_USER_FIELDS).lean();
         if (!user) {
             set.status = 404;
             return { message: "User not found" };

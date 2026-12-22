@@ -1,3 +1,5 @@
+import { assertLocalDatabase } from "./localOnly";
+assertLocalDatabase();
 import mongoose from "mongoose";
 import Product from "../src/routes/store/product.model";
 import StoreSettings from "../src/routes/store/settings.model";

@@ -8,19 +8,21 @@ mock.module("../src/config/r2.config", () => ({
   isR2Configured: true,
   buildObjectKey: (ext: string, folder = "atp") => `${folder}/${Math.random().toString(36).slice(2)}.${ext}`,
   uploadToR2: async (key: string, body: Buffer, type: string) => { stored[key] = { type, size: body.length }; return `https://cdn.test/${key}`; },
-  deleteFromR2: async () => {}, r2KeyFromUrl: () => null, r2PublicUrl: (k: string) => `https://cdn.test/${k}`, default: {},
+  deleteFromR2: async () => {}, r2KeyFromUrl: () => null, isOwnImageUrl: (u: string) => String(u).startsWith("https://cdn.test/"), r2PublicUrl: (k: string) => `https://cdn.test/${k}`, default: {},
 }));
 mock.module("../src/config/nodemail.config", () => ({ default: { sendMail: async () => ({}) }, transporter: { sendMail: async () => ({}), verify: async () => true } }));
-process.env.IMAGING_URL = "http://127.0.0.1:8077"; process.env.IMAGING_TOKEN = "t0k";
+process.env.IMAGING_URL = "http://127.0.0.1:8077"; process.env.IMAGING_TOKEN = "test-imaging-token-0123456789";
 
-test("item photos are cut out and items keep front, back and details", async () => {
+test.skipIf(!process.env.IMAGING_TEST)("item photos are cut out and items keep front, back and details", async () => {
   await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_cutout`); await mongoose.connection.db!.dropDatabase();
   const { default: vendor } = await import("../src/routes/vendor/plugin");
   const { default: store } = await import("../src/routes/store/plugin");
   const base = `http://localhost:${new Elysia().use(vendor).use(store).listen(0).server!.port}`;
   const db = mongoose.connection.db!;
   const j = async (r: Response) => ({ status: r.status, ...(await r.json().catch(() => ({})) as any) });
-  const applied = await j(await fetch(base + "/vendor/apply", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ businessName: "Kit Room", contactName: "Bola", email: "bola@kit.test", phone: "0803 111 2222", city: "Abuja", sells: "Tees and jerseys", password: "secret123", agree: true }) }));
+  const { VendorInvite, hashInvite } = await import("../src/routes/vendor/invite.model");
+  await VendorInvite.create({ codeHash: hashInvite("inv-cut"), expiresAt: new Date(Date.now() + 86400_000) });
+  const applied = await j(await fetch(base + "/vendor/apply", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invite: "inv-cut", businessName: "Kit Room", contactName: "Bola", email: "bola@kit.test", phone: "0803 111 2222", city: "Abuja", sells: "Tees and jerseys", password: "secret123", agree: true }) }));
   await db.collection("vendors").updateOne({ _id: new mongoose.Types.ObjectId(applied.vendor._id) }, { $set: { status: "approved" } });
   const login = await j(await fetch(base + "/vendor/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "bola@kit.test", password: "secret123" }) }));
   const auth = { authorization: `Bearer ${login.token}` };

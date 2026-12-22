@@ -15,7 +15,7 @@ import { Privacy, Terms } from "./legal";
 import Resources from "./resources";
 import ContactUs from "./contact";
 import DashboardLayout from "./user/layout";
-import { Login, SignUp } from "./signUser";
+import { Login, SignUp, VerifyEmail } from "./signUser";
 import { AdultMembership, ChildrenMembership, ComboMembership } from "./membership";
 import Billing from "./user/billingValid";
 import Tournaments from "./user/tournamentPage";
@@ -67,6 +67,7 @@ export default function App() {
                     <Route index element={<Home />} />
                     <Route path="/signup" element={<SignUp />} />
                     <Route path="/login" element={<Login />} />
+                    <Route path="/verify-email" element={<VerifyEmail />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/terms" element={<Terms />} />

@@ -1,116 +1,82 @@
-import { esc } from "../../../middleware/sendMail";
 import Elysia from "elysia";
 import User from "../model";
 import { userSchemas } from "../setup";
 import Notify from "../../notifications/model";
-import { sendMail } from "../../../middleware/sendMail";
-import Billing from "../../billings/model";
 import { Subscription } from "../../subscriptions/model";
+import { findUserByEmail } from "../findByEmail";
+import { isUnconfirmed, sendConfirmCode } from "../emailConfirm";
+import { atpEmail, sendAtpMail } from "../../../middleware/sendMail";
+import { hit } from "../../../lib/rateLimit";
+
+/** An unconfirmed account older than this can be taken over by whoever confirms the address. */
+const UNCONFIRMED_HOLD_MS = 60 * 60_000;
+
+const sentCode = (email: string) => ({
+    message: `We've sent a 6-digit code to ${email}. Enter it to finish creating your account.`,
+    verify: true,
+    email,
+});
 
 const createUser = new Elysia()
     .use(userSchemas)
-    .use(sendMail)
-    .post("/createUser", async ({ set, body, mailConfig, generateAtpEmail }) => {
-        const {
-            fullName,
-            username,
-            email,
-            password,
-            phoneNumber,
-            dob,
-            level,
-        } = body
+    .post("/createUser", async ({ set, body }) => {
+        const { fullName, username, password, phoneNumber, dob, level } = body;
+        const email = String(body.email || "").trim().toLowerCase();
+        const cleanUsername = String(username || "").trim().toLowerCase();
 
         try {
-
-            const usernameExists = await User.findOne({ username })
-            const userEmailExists = await User.findOne({ email })
-
-            if (usernameExists) {
-                set.status = 400
-                return { message: "the username is already taken" }
-            }
-            if (userEmailExists) {
-                set.status = 400
-                return { message: "the email is already taken" }
+            if (!/^[a-z0-9._]{3,40}$/.test(cleanUsername)) {
+                set.status = 400;
+                return { message: "Use 3 to 40 letters, numbers, dots or underscores for your username." };
             }
 
-            const user = new User({
-                fullName,
-                username,
-                email,
-                password,
-                phoneNumber,
-                dob,
-                level,
-            });
-            await user.save();
+            const existing: any = await findUserByEmail(email);
+            if (existing) {
+                const stale = isUnconfirmed(existing) && Date.now() - new Date(existing.createdAt || 0).getTime() > UNCONFIRMED_HOLD_MS;
+                if (stale) {
+                    // Never confirmed: whoever really owns the address can start again.
+                    await Promise.all([User.deleteOne({ _id: existing._id }), Subscription.deleteMany({ user: existing._id }), Notify.deleteMany({ userID: existing._id })]);
+                } else {
+                    // Same answer as a new sign-up, so the form can't be used to find out who has an
+                    // account. The owner hears about it instead (at most once an hour).
+                    if (!isUnconfirmed(existing) && hit(`signup-notice:${existing._id}`, 1, 60 * 60_000).ok) {
+                        const site = process.env.ACTIVE_ORIGIN || "https://atpinternational.org";
+                        sendAtpMail(existing.email, "You already have an ATP account", atpEmail({
+                            title: "You already have an account",
+                            content: `<p>Someone tried to create an ATP account with this email address. You already have one.</p><p><a href="${site}/login">Sign in</a>, or <a href="${site}/forgot-password">reset your password</a> if you've forgotten it.</p><p>If this wasn't you, you can ignore this email.</p>`,
+                        }));
+                    } else if (isUnconfirmed(existing)) {
+                        await sendConfirmCode(existing);
+                    }
+                    set.status = 201;
+                    return sentCode(email);
+                }
+            }
+
+            if (await User.exists({ username: cleanUsername })) {
+                set.status = 400;
+                return { message: "That username is taken" };
+            }
+
+            const user = await User.create({ fullName: String(fullName).trim(), username: cleanUsername, email, password, phoneNumber, dob, level, emailVerified: false });
             await Subscription.create({
                 user: user._id,
-                membership: {
-                    status: "Not Paid",
-                    plan: "none",
-                    autoRenew: false,
-                },
-                training: {
-                    status: "Not Paid",
-                    plan: "none",
-                },
+                membership: { status: "Not Paid", plan: "none", autoRenew: false },
+                training: { status: "Not Paid", plan: "none" },
                 paymentHistory: [],
-            })
-            await Notify.create({
-                userID: user._id,
-                title: "New account created",
-                message: `Welcome to ATP, ${fullName}`,
-                type: "info"
             });
-
-            mailConfig(
-                email,
-                `Hello welcome to ATP`,
-                generateAtpEmail({
-                    title: 'Welcome to ATP',
-                    content: `
-                        <div class="content">
-                            <h2>Stay Updated on All Things Tennis</h2>
-                            <p>Hi ${esc(fullName)},</p>
-                            <p>We're thrilled to have you on board. Get ready to stay updated with the latest in tennis, exclusive content, match updates, and more!</p>
-                            <br/>
-                            <p>Dive into your account to setup your profile</p>
-
-                            <!-- Blue Button -->
-                            <p>Thank you for joining the ATP family. We're excited to serve you with the best tennis content out there.</p>
-                        </div>
-                    `
-                })
-            )
+            await Notify.create({ userID: user._id, title: "New account created", message: `Welcome to ATP, ${user.fullName}`, type: "info" });
+            await sendConfirmCode(user);
 
             set.status = 201;
-            return {
-                message: 'User created successfully',
-                data: {
-                    user: {
-                        name: user.fullName,
-                        username: user.username,
-                        email: user.email,
-                        phoneNumber: user.phoneNumber,
-                        dob: user.dob,
-                        level: user.level,
-                        socialAuth: user.socialAuth
-                    },
-                    auth: {
-                        message: 'Sign in to access dashboard',
-                    },
-                },
-            };
+            return sentCode(email);
         } catch (err) {
-            console.log(err);
-            set.status = 500
-            return { message: "Error while creating user" }
+            console.error("Sign-up failed:", err);
+            set.status = 500;
+            return { message: "Your account could not be created. Please try again." };
         }
-
     }, {
         body: "signUpSchema"
-    })
+    });
 
-export default createUser
+export default createUser;

@@ -1,6 +1,5 @@
 # Ignore node modules and bun dependencies (handled in the Docker image)
 node_modules
-bun.lockb
 
 # Ignore local environment files
 .env
@@ -36,7 +35,6 @@ coverage
 *.test.ts
 
 .vscode
-config
 README.md
 .github
 .git

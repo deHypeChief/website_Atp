@@ -11,7 +11,9 @@ import StoreOrder from "../store/order.model";
 import StoreSettings from "../store/settings.model";
 import { readStock } from "../store/stock";
 import { VENDOR_BRING_DAYS, addHistory } from "../store/service";
-import { handleImageUpload } from "../uploads/plugin";
+import { handleImageUpload, sniffImageType } from "../uploads/plugin";
+import { VendorInvite, hashInvite, inviteOpen } from "./invite.model";
+import { hit } from "../../lib/rateLimit";
 import { dropoffNote, ensureParts, esc, mailAtpTeam, mailVendor } from "./service";
 
 /**
@@ -33,16 +35,6 @@ const digits = (s: string) => String(s || "").replace(/\D/g, "");
 const clean = (v: unknown, max = 200) => String(v ?? "").trim().slice(0, max);
 const hashCode = (code: string, id: unknown) => crypto.createHash("sha256").update(`${id}:${code}`).digest("hex");
 const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-
-// Sign-in attempts per email, kept in memory: 8 wrong passwords lock that email for 15 minutes.
-const failures = new Map<string, { count: number, until: number }>();
-const locked = (email: string) => (failures.get(email)?.until || 0) > Date.now();
-const failed = (email: string) => {
-  const f = failures.get(email) || { count: 0, until: 0 };
-  f.count += 1;
-  if (f.count >= 8) { f.until = Date.now() + 15 * 60_000; f.count = 0; }
-  failures.set(email, f);
-};
 
 const vendorView = (v: any) => {
   const o = typeof v.toObject === "function" ? v.toObject() : { ...v };
@@ -209,12 +201,15 @@ const portal = new Elysia()
     const blocked = needApproved(vendor, set); if (blocked) return blocked;
     const file = (body as any)?.image;
     if (!(file instanceof File)) { set.status = 400; return { message: "Choose a photo" }; }
-    if (!["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"].includes(file.type)) { set.status = 415; return { message: "Upload a JPG, PNG or WebP photo" }; }
     if (file.size > 12 * 1024 * 1024) { set.status = 413; return { message: "Photos must be 12 MB or smaller" }; }
     if (!isR2Configured) { set.status = 503; return { message: "Photo storage isn't set up. Contact ATP." }; }
-    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type.startsWith("image/hei") ? "heic" : "jpg";
+    // The file's own bytes decide its type, not the label the browser sends.
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const realType = sniffImageType(bytes);
+    if (!realType || realType === "image/gif") { set.status = 415; return { message: "Upload a JPG, PNG or WebP photo" }; }
+    const ext = realType === "image/png" ? "png" : realType === "image/webp" ? "webp" : "jpg";
     try {
-      const originalUrl = await uploadToR2(buildObjectKey(ext, "vendor-photos"), Buffer.from(await file.arrayBuffer()), file.type);
+      const originalUrl = await uploadToR2(buildObjectKey(ext, "vendor-photos"), bytes, realType);
       const cut = await cutOut(file);
       if (!cut.ok) return { imageUrl: originalUrl, originalUrl, cutout: false, message: cut.message };
       const imageUrl = await uploadToR2(buildObjectKey("webp", "cutouts"), cut.image, "image/webp");
@@ -323,6 +318,12 @@ const portal = new Elysia()
 export default new Elysia({ prefix: "/vendor" })
   .use(vendorJwt)
   // Anyone can apply; nothing can be listed until ATP approves the application.
+  // The apply page checks its invite link before showing the form.
+  .get("/invite/:code", async ({ params: { code }, set }) => {
+    const invite: any = await VendorInvite.findOne({ codeHash: hashInvite(String(code || "")) }).lean();
+    if (!inviteOpen(invite)) { set.status = 404; return { ok: false, message: "This invite link has expired or was already used. Ask ATP for a new one." }; }
+    return { ok: true, label: invite.label || "", expiresAt: invite.expiresAt };
+  })
   .post("/apply", async ({ body, set, vendorJwt }) => {
     const d = (body || {}) as any;
     const email = clean(d.email, 120).toLowerCase();
@@ -336,8 +337,15 @@ export default new Elysia({ prefix: "/vendor" })
     if (application.sells.length < 10) { set.status = 400; return { message: "Tell us what you sell" }; }
     if (String(d.password || "").length < 8) { set.status = 400; return { message: "Choose a password of at least 8 characters" }; }
     if (d.agree !== true) { set.status = 400; return { message: "Please accept the vendor terms" }; }
+    // By invitation only: the link an Owner made in the admin, used once.
+    const code = String(d.invite || "").trim();
+    const invite: any = code ? await VendorInvite.findOne({ codeHash: hashInvite(code) }) : null;
+    if (!inviteOpen(invite)) { set.status = 403; return { message: "Vendor accounts are by invitation. This link has expired or was already used. Ask ATP for a new one." }; }
     if (await Vendor.exists({ email })) { set.status = 409; return { message: "There's already a vendor account with this email. Sign in instead." }; }
+    const claimed = await VendorInvite.findOneAndUpdate({ _id: invite._id, usedAt: null, revokedAt: null }, { $set: { usedAt: new Date() } }, { new: true });
+    if (!claimed) { set.status = 403; return { message: "This invite link was just used. Ask ATP for a new one." }; }
     const vendor: any = await Vendor.create({ ...application, password: await Bun.password.hash(String(d.password)), agreementAcceptedAt: new Date() });
+    await VendorInvite.updateOne({ _id: invite._id }, { $set: { usedBy: vendor._id } });
     await mailVendor(vendor, "We've received your ATP vendor application", `<p>Thanks for applying to sell through ATP. We'll review your application and email you when it's approved.</p>`);
     await mailAtpTeam(`New vendor application: ${application.businessName}`, `<p>${esc(application.businessName)} (${esc(application.contactName)}, ${esc(application.phone)}) wants to sell: ${esc(application.sells)}</p><p>Review it in Store → Vendors.</p>`);
     set.status = 201;
@@ -346,10 +354,16 @@ export default new Elysia({ prefix: "/vendor" })
   .post("/login", async ({ body, set, vendorJwt }) => {
     const email = clean((body as any)?.email, 120).toLowerCase();
     const password = String((body as any)?.password || "");
-    if (locked(email)) { set.status = 429; return { message: "Too many wrong tries. Wait 15 minutes or reset your password." }; }
     const vendor: any = await Vendor.findOne({ email }).select("+password");
-    if (!vendor || !(await Bun.password.verify(password, vendor.password))) { failed(email); set.status = 401; return { message: "That email and password don't match" }; }
-    failures.delete(email);
+    if (vendor?.lockedUntil && new Date(vendor.lockedUntil) > new Date()) { set.status = 429; return { message: "Too many wrong tries. Wait 15 minutes or reset your password." }; }
+    if (!vendor || !(await Bun.password.verify(password, vendor.password))) {
+      if (vendor) {
+        const fails = (vendor.loginFails || 0) + 1;
+        await Vendor.updateOne({ _id: vendor._id }, fails >= 8 ? { $set: { loginFails: 0, lockedUntil: new Date(Date.now() + 15 * 60_000) } } : { $set: { loginFails: fails } });
+      }
+      set.status = 401; return { message: "That email and password don't match" };
+    }
+    vendor.loginFails = 0; vendor.lockedUntil = null;
     vendor.lastLoginAt = new Date();
     vendor.inactivityWarnedAt = undefined;
     await vendor.save();
@@ -363,6 +377,7 @@ export default new Elysia({ prefix: "/vendor" })
     const vendor: any = await Vendor.findOne({ email }).lean();
     if (!vendor) return sent;
     if (await VendorResetCode.exists({ vendor: vendor._id, createdAt: { $gt: new Date(Date.now() - 60_000) } })) return sent;
+    if (!hit(`vendor-reset-codes:${vendor._id}`, 10, 24 * 60 * 60_000).ok) return sent;
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     await VendorResetCode.deleteMany({ vendor: vendor._id });
     await VendorResetCode.create({ vendor: vendor._id, token: hashCode(code, vendor._id) });
@@ -383,9 +398,9 @@ export default new Elysia({ prefix: "/vendor" })
     if (String(newPassword || "").length < 8) { set.status = 400; return { message: "Use at least 8 characters" }; }
     vendor.password = await Bun.password.hash(String(newPassword));
     vendor.tokenVersion = (vendor.tokenVersion || 0) + 1;
+    vendor.loginFails = 0; vendor.lockedUntil = null;
     await vendor.save();
     await VendorResetCode.deleteMany({ vendor: vendor._id });
-    failures.delete(vendor.email);
     await mailVendor(vendor, "Your ATP vendor password was changed", `<p>Your vendor portal password was just changed. If this wasn't you, contact ATP straight away.</p>`);
     return { message: "Password changed. Sign in with your new password." };
   })

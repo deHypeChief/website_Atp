@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { confirmVendorBank, getVendorListings, getVendorPayouts, getVendors, recordVendorPayout, reviewVendorListing, setVendorStatus } from '@/apis/endpoints'
+import { cancelVendorInvite, confirmVendorBank, createVendorInvite, getVendorInvites, getVendorListings, getVendorPayouts, getVendors, recordVendorPayout, reviewVendorListing, setVendorStatus } from '@/apis/endpoints'
 import { useMySecurity } from '@/features/settings/security'
 
 type Tab = 'vendors' | 'review' | 'payouts'
@@ -36,11 +36,44 @@ function VendorsPage() {
     <div className="flex gap-1 overflow-x-auto border-b" role="tablist">
       {tabs.map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === value ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`} onClick={() => setTab(value)}>{label}</button>)}
     </div>
+    {tab === 'vendors' && role === 'owner' && <InvitesPanel />}
     {tab === 'vendors' && <VendorsTab role={role} />}
     {tab === 'review' && <ReviewTab finance={finance} />}
     {tab === 'payouts' && finance && <PayoutsTab />}
-    <p className="text-sm text-muted-foreground">Vendors sign up at the shop's <span className="font-medium">/vendor</span> page. New applications, items to review and payouts due also show on Today.</p>
+    <p className="text-sm text-muted-foreground">Vendor accounts are by invitation: an Owner makes a single-use link above and sends it to the business. New applications, items to review and payouts due also show on Today.</p>
   </div>
+}
+
+/** Owner only: single-use links that let one business apply. The link is shown once, when it's made. */
+function InvitesPanel() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['vendor-invites'], queryFn: getVendorInvites })
+  const [label, setLabel] = useState('')
+  const [made, setMade] = useState<{ link: string, label: string } | null>(null)
+  const [copied, setCopied] = useState(false)
+  const create = useMutation({ mutationFn: createVendorInvite, onSuccess: data => { setMade({ link: data.link, label }); setLabel(''); setCopied(false); qc.invalidateQueries({ queryKey: ['vendor-invites'] }) } })
+  const cancel = useMutation({ mutationFn: cancelVendorInvite, onSuccess: () => qc.invalidateQueries({ queryKey: ['vendor-invites'] }) })
+  const open = (q.data || []).filter((i: any) => i.open)
+  return <section className="space-y-3 rounded-lg border bg-card p-4">
+    <div>
+      <h2 className="font-medium">Invite a vendor</h2>
+      <p className="text-sm text-muted-foreground">Makes a link that works once, for 7 days. Send it to the business by WhatsApp or email.</p>
+    </div>
+    <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); create.mutate({ label: label.trim(), days: 7 }) }}>
+      <Input className="max-w-xs" value={label} onChange={e => setLabel(e.target.value)} placeholder="Who it's for, e.g. Debit Clothing" aria-label="Who the invite is for" />
+      <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Making…' : 'Make invite link'}</Button>
+    </form>
+    {create.isError && <p className="text-sm text-red-600">{(create.error as any)?.response?.data?.message || 'The link could not be made.'}</p>}
+    {made && <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+      <p className="font-medium">Copy this link now{made.label ? ` for ${made.label}` : ''}. It won't be shown again.</p>
+      <div className="flex flex-wrap items-center gap-2"><code className="break-all rounded bg-background px-2 py-1 text-xs text-foreground">{made.link}</code>
+        <Button type="button" size="sm" variant="outline" onClick={() => { navigator.clipboard?.writeText(made.link).then(() => setCopied(true)).catch(() => setCopied(false)) }}>{copied ? 'Copied' : 'Copy'}</Button></div>
+    </div>}
+    {!!open.length && <ul className="divide-y rounded-md border text-sm">{open.map((i: any) => <li key={i._id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <span>{i.label || 'Unnamed invite'} <span className="text-muted-foreground">· made by {i.createdBy || 'an admin'} · works until {new Date(i.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span></span>
+      <Button type="button" size="sm" variant="ghost" disabled={cancel.isPending} onClick={() => cancel.mutate(i._id)}>Cancel</Button>
+    </li>)}</ul>}
+  </section>
 }
 
 function VendorsTab({ role }: { role?: string }) {
@@ -52,7 +85,7 @@ function VendorsTab({ role }: { role?: string }) {
   const list = q.data || []
   const open = list.find(v => v._id === openId)
   return <div className="space-y-2">
-    {!list.length ? <EmptyState title="No vendors yet." text="When a business applies through the shop's /vendor page, it appears here for you to approve." />
+    {!list.length ? <EmptyState title="No vendors yet." text="When a business applies with an invite link, it appears here for you to approve." />
       : list.map(v => <button key={v._id} onClick={() => setOpenId(v._id)} className="grid w-full gap-1 rounded-lg border bg-card p-4 text-left hover:bg-muted/40 md:grid-cols-[1fr_auto] md:items-center">
         <span>
           <span className="flex flex-wrap items-center gap-2"><strong>{v.businessName}</strong><span className={`${chip} ${v.status === 'pending' ? 'bg-amber-100 text-amber-900' : v.status === 'approved' ? 'bg-[#e3f5d0] text-[#2f5a07]' : 'bg-muted'}`}>{STATUS[v.status]}</span>{v.bankNeedsCheck && <span className={`${chip} bg-amber-100 text-amber-900`}>Bank details to confirm</span>}</span>

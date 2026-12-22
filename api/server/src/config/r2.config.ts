@@ -39,6 +39,9 @@ export const r2KeyFromUrl = (url: string) => {
     return key ? decodeURIComponent(key) : null;
 };
 
+/** True for an address of a file stored in ATP's own bucket. */
+export const isOwnImageUrl = (url: string) => Boolean(r2KeyFromUrl(String(url || "")));
+
 /** Object keys are date-partitioned and random, so uploads never overwrite each other. */
 export const buildObjectKey = (extension: string, folder = 'atp') =>
     `${folder}/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${extension}`;

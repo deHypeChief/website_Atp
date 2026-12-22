@@ -1,6 +1,8 @@
+import { shopOriginSetting } from "../../lib/env";
 import Elysia from "elysia";
 import mongoose from "mongoose";
 import { isUser_Authenticated } from "../../middleware/isUserAuth";
+import { isOwnImageUrl } from "../../config/r2.config";
 import { isAdmin_Authenticated } from "../../middleware/isAdminAuth";
 import { paystack } from "../../middleware/paystack";
 import Product from "./product.model";
@@ -112,7 +114,7 @@ const customerStore = new Elysia()
     }
     if(!order){await releaseStock(items);set.status=500;return {message:"Your order could not be created. Please try again."}}
     try{
-      const shopOrigin=(Bun.env.SHOP_ORIGIN||"http://localhost:3003").replace(/\/$/,"");
+      const shopOrigin=shopOriginSetting();
       const payment=await paystack_Transaction({amount:String(Math.round(total*100)),email:user.email,reference,callback_url:`${shopOrigin}/payment/callback?orderId=${order._id}`});
       return {order:publicOrder(order),paymentUrl:payment.data.authorization_url};
     }catch(error){await releaseStock(items);await StoreOrder.findByIdAndDelete(order._id);set.status=502;return {message:"Payment could not be started"}}
@@ -151,12 +153,14 @@ const customerStore = new Elysia()
     const {type,message}=(body||{}) as any;
     if(!COMPLAINT_TYPES.includes(type)){set.status=400;return {message:"Choose what the problem is"}}
     // Proof: photos of the item, which ATP checks against its own record of what was sent.
-    const photos=(Array.isArray((body as any)?.photos)?(body as any).photos:[]).map((u:any)=>String(u)).filter((u:string)=>/^https:\/\//.test(u)).slice(0,4);
+    // Only photos uploaded to ATP's own storage, never an outside address.
+    const photos=(Array.isArray((body as any)?.photos)?(body as any).photos:[]).map((u:any)=>String(u)).filter((u:string)=>isOwnImageUrl(u)).slice(0,4);
     if(["faulty","not_as_described","wrong_item"].includes(type)&&!photos.length){set.status=400;return {message:"Add at least one photo of the item showing the problem"}}
     // The buyer chooses: FCCPA s.122 lets them return faulty goods for a full refund.
     const wants=["refund","replacement"].includes((body as any)?.wants)?(body as any).wants:"";
     if(["faulty","not_as_described","wrong_item"].includes(type)&&!wants){set.status=400;return {message:"Choose a replacement or a refund"}}
     if(String(message||"").trim().length<10){set.status=400;return {message:"Tell us a little more about the problem"}}
+    if(String(message||"").trim().length>2000){set.status=400;return {message:"Keep the description under 2,000 characters"}}
     const days=await problemReportDays();
     if(order.deliveredAt&&type!=="not_received"&&Date.now()-new Date(order.deliveredAt).getTime()>days*86400_000){set.status=400;return {message:`Problems with an item need to be reported within ${days} days of delivery. Contact ATP if you need help.`}}
     if(await StoreComplaint.exists({order:order._id,status:"open"})){set.status=409;return {message:"You already have an open report on this order. We'll be in touch."}}
@@ -168,7 +172,11 @@ const customerStore = new Elysia()
     set.status=201;return {message:"Thanks. We've received your report and will reply within 15 working days.",complaint};
   })
   // A photo for a problem report.
-  .post("/uploads/proof", async ({ body, set }) => handleImageUpload(body,set))
+  // Only buyers with a paid order can upload, since only they can report a problem.
+  .post("/uploads/proof", async ({ body, set, user }) => {
+    if(!(await StoreOrder.exists({user:user._id,paymentStatus:"Paid"}))){set.status=403;return {message:"You can add photos once you have a paid order."}}
+    return handleImageUpload(body,set);
+  })
   // The buyer says they have the order and it's right.
   .post("/orders/:id/received", async ({ params:{id}, user, set }) => {
     if(!mongoose.isValidObjectId(id)){set.status=404;return {message:"We couldn't find that order. Check your orders page."}}

@@ -32,7 +32,7 @@ export default function ResetPassword() {
     setMessage(""); setError("");
     if (!form.email.trim()) return setError("Enter the email you use for ATP.");
     if (form.resetCode.length !== 6) return setError("Enter the 6-digit code from the email.");
-    if (form.newPassword.length < 6) return setError("Use at least 6 characters for your new password.");
+    if (form.newPassword.length < 8) return setError("Use at least 8 characters for your new password.");
     if (form.newPassword !== form.confirmPassword) return setError("The two passwords don't match.");
     setBusy(true);
     try {
@@ -62,7 +62,7 @@ export default function ResetPassword() {
       <form onSubmit={submit} noValidate>
         <label>Email address<input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={form.email} onChange={set("email")} placeholder="you@example.com" /></label>
         <label>6-digit code<input className="recoveryCode" inputMode="numeric" autoComplete="one-time-code" value={form.resetCode} onChange={set("resetCode")} placeholder="••••••" /></label>
-        <PasswordField label="New password" value={form.newPassword} onChange={set("newPassword")} autoComplete="new-password" placeholder="At least 6 characters" />
+        <PasswordField label="New password" value={form.newPassword} onChange={set("newPassword")} autoComplete="new-password" placeholder="At least 8 characters" />
         <PasswordField label="Confirm new password" value={form.confirmPassword} onChange={set("confirmPassword")} autoComplete="new-password" placeholder="Type it again" />
         <button disabled={busy}>{busy ? "Updating…" : "Update password"} <Icon icon="solar:arrow-right-linear" /></button>
         {message && <p className="formMessage success" role="status">{message}</p>}

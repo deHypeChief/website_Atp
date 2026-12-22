@@ -4,7 +4,8 @@ import { hasRole } from "../../lib/adminRoles";
 import Vendor from "./vendor.model";
 import VendorPayable from "./payable.model";
 import Product from "../store/product.model";
-import { esc, mailVendor } from "./service";
+import { esc, mailVendor, shopOrigin } from "./service";
+import { VendorInvite, hashInvite, inviteOpen, newInviteCode } from "./invite.model";
 
 /**
  * Admin side of vendors (/store/admin/...): approving applications, reviewing items and
@@ -24,6 +25,24 @@ async function setVendorItemsLive(vendorId: any, live: boolean) {
 
 export default new Elysia({ prefix: "/store/admin" })
   .use(isAdmin_Authenticated)
+  // ---- Vendor invites (Owner only; see lib/adminRoles.ts) ----
+  .get("/vendor-invites", async () => {
+    const invites: any[] = await VendorInvite.find().populate("usedBy", "businessName").sort({ createdAt: -1 }).limit(100).lean();
+    return { invites: invites.map(({ codeHash, ...i }) => ({ ...i, open: inviteOpen(i) })) };
+  })
+  .post("/vendor-invites", async ({ body, admin }: any) => {
+    const label = String(body?.label || "").trim().slice(0, 120);
+    const days = Math.min(30, Math.max(1, Math.round(Number(body?.days) || 7)));
+    const code = newInviteCode();
+    const invite = await VendorInvite.create({ codeHash: hashInvite(code), label, createdBy: adminName(admin), expiresAt: new Date(Date.now() + days * 86400_000) });
+    // The link is shown once, now. Only its hash is kept.
+    return { message: "Invite link made. Copy it now: it won't be shown again.", link: `${shopOrigin()}/vendor/apply?invite=${code}`, invite: { _id: invite._id, label, expiresAt: invite.expiresAt } };
+  })
+  .delete("/vendor-invites/:id", async ({ params: { id }, set }) => {
+    const invite = await VendorInvite.findOneAndUpdate({ _id: id, usedAt: null, revokedAt: null }, { $set: { revokedAt: new Date() } }, { new: true }).catch(() => null);
+    if (!invite) { set.status = 404; return { message: "That invite was already used or cancelled." }; }
+    return { message: "Invite cancelled." };
+  })
   .get("/vendors", async ({ adminRole }: any) => {
     const [vendors, live, review, owed] = await Promise.all([
       Vendor.find().sort({ status: 1, createdAt: -1 }).lean(),

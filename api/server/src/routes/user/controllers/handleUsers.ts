@@ -1,5 +1,7 @@
 import Elysia from "elysia";
-import User from "../model";
+import mongoose from "mongoose";
+import { deleteAccount } from "../deleteAccount";
+import User, { PRIVATE_USER_FIELDS } from "../model";
 import { Subscription } from "../../subscriptions/model";
 import Match from "../../match/model";
 import { planState } from "../../../lib/planState";
@@ -13,7 +15,7 @@ const handleUser = new Elysia({
         // Membership and training live on each user's Subscription, and tournament entries are
         // Match documents, so join them in here (read-only) for the table's columns.
         const [rawUsers, subs, entries] = await Promise.all([
-            User.find().select("-password -socialToken").lean(),
+            User.find().select(PRIVATE_USER_FIELDS).lean(),
             Subscription.find({}, { user: 1, membership: 1, training: 1 }).lean(),
             Match.aggregate([{ $group: { _id: "$user", count: { $sum: 1 } } }]),
         ]);
@@ -40,23 +42,12 @@ const handleUser = new Elysia({
             users
         };
     })
+    // Same routine as a player deleting their own account: personal data goes, money records stay.
     .post("/delUser/:id", async ({ set, params: { id } }) => {
-            const user = await User.findByIdAndDelete(id).select("-password");
-
-            if (!user) {
-                set.status = 404;
-                return { message: 'User not found' };
-            }
-
-            // Delete all associated records across collections
-            // await CoinDeposit.deleteMany({ user: id });
-
-            set.status = 200;
-            return {
-                message: 'User and all associated records deleted successfully',
-                user
-            };
-
+        if (!mongoose.isValidObjectId(id)) { set.status = 404; return { message: 'User not found' }; }
+        const result = await deleteAccount(id);
+        if (!result.ok) { set.status = 404; return { message: 'User not found' }; }
+        return { message: 'The account was deleted. Payment records were kept without personal details.' };
     })
 
 export default handleUser

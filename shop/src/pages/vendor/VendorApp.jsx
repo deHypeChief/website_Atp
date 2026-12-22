@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
-import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
 import { VENDOR_TERMS, clearVendorSession, saveVendorSession, vendorApi, vendorSession } from '../../lib/vendorApi'
 import { CLIENT_URL, money } from '../../lib/config'
 import VendorItems from './VendorItems'
@@ -93,18 +93,38 @@ function SignIn() {
 }
 
 function Apply() {
+  // Applications are by invitation: the link ATP sends carries a single-use code.
+  const [params] = useSearchParams()
+  const invite = params.get('invite') || ''
+  const [check, setCheck] = useState({ state: invite ? 'checking' : 'missing', label: '', message: '' })
+  useEffect(() => {
+    if (!invite) return
+    let live = true
+    vendorApi.checkInvite(invite)
+      .then(r => live && setCheck({ state: 'ok', label: r.label || '', message: '' }))
+      .catch(error => live && setCheck({ state: 'bad', label: '', message: error.message }))
+    return () => { live = false }
+  }, [invite])
   const [form, setForm] = useState({ businessName: '', contactName: '', email: '', phone: '', city: '', address: '', cacNumber: '', sells: '', password: '', agree: false })
   const [state, setState] = useState({ busy: false, error: '' })
   const set = key => e => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const submit = async event => {
     event.preventDefault(); setState({ busy: true, error: '' })
-    try { saveVendorSession(await vendorApi.apply(form)) } catch (error) { setState({ busy: false, error: error.message }) }
+    try { saveVendorSession(await vendorApi.apply({ ...form, invite })) } catch (error) { setState({ busy: false, error: error.message }) }
   }
+  if (check.state !== 'ok') return <main className="VdAuth">
+    <Brand />
+    <section className="VdCard">
+      <h1>{check.state === 'checking' ? 'Checking your invite…' : 'Vendor accounts are by invitation'}</h1>
+      <p className="VdMuted">{check.state === 'checking' ? 'One moment.' : check.message || 'To sell through ATP, ask us for an invite link. It works once, for your business.'}</p>
+      <p className="VdSmall">Already have a vendor account? <Link to="/vendor">Sign in</Link></p>
+    </section>
+  </main>
   return <main className="VdAuth VdAuthWide">
     <Brand />
     <section className="VdCard">
       <h1>Create a vendor account</h1>
-      <p className="VdMuted">Tell us about your business. ATP reviews it and emails you once you&apos;re approved.</p>
+      <p className="VdMuted">{check.label ? <>Invite for <b>{check.label}</b>. </> : null}Tell us about your business. ATP reviews it and emails you once you&apos;re approved.</p>
       <form onSubmit={submit} className="VdForm">
         <div className="VdGrid2">
           <Field label="Business name"><input required value={form.businessName} onChange={set('businessName')} /></Field>

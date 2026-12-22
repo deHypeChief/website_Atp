@@ -30,6 +30,9 @@ const vendorSchema = new mongoose.Schema({
   bankConfirmedAt: Date,   // when ATP last confirmed the bank details with the vendor
   // Raised on password change or suspension, so older sign-ins stop working.
   tokenVersion: { type: Number, default: 0 },
+  // Wrong passwords in a row, and when sign-in reopens after too many (kept in the database, so a restart doesn't reset it).
+  loginFails: { type: Number, default: 0 },
+  lockedUntil: { type: Date, default: null },
   lastLoginAt: Date,
   // When we warned them that their account will be paused for inactivity.
   inactivityWarnedAt: Date,
