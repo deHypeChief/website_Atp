@@ -2,12 +2,25 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import "./libs/styles/global.css"
 import App from './routes/layout'
+import { startIdleSignOut } from './libs/idle'
 import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query'
 
 const queryClient = new QueryClient()
+
+// Players and coaches are signed out after an hour without using the site, or when their sign-in expires.
+startIdleSignOut({
+  keys: ['user-payload', 'coach-payload'],
+  onSignOut: () => {
+    const path = window.location.pathname
+    const coachPage = path.startsWith('/coach') && !/^\/coach\/(login|apply)/.test(path)
+    if (path.startsWith('/u')) window.location.assign('/login?expired=1')
+    else if (coachPage) window.location.assign('/coach/login?ended=1')
+    else window.location.reload()
+  },
+})
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
