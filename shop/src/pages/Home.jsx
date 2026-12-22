@@ -116,8 +116,8 @@ export default function Home() {
     <section className="Hero" aria-roledescription="carousel" aria-label="ATP ROYALE">
       <div className="HeroMedia" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
         {slides.map((pair, i) => <div key={i} className={`HeroSlide${i === slide ? ' on' : ''}${i === prev ? ' was' : ''}`} aria-hidden={i !== slide}>
-          {i < ready && <><div className="HeroHalf L"><Photo photo={pair[0]} src={i === 0 && own ? own : undefined} priority={i === 0} sizes="(max-width: 720px) 62vw, 60vw" widths={[480, 700, 1100, 1600]} /></div>
-          <div className="HeroHalf R"><Photo photo={pair[1]} priority={i === 0} sizes="(max-width: 720px) 56vw, 51vw" widths={[480, 700, 1100, 1600]} /></div></>}
+          {i < ready && <><div className="HeroHalf L"><Photo photo={pair[0]} src={i === 0 && own ? own : undefined} priority={i === 0} sizes="(max-width: 720px) 100vw, 60vw" widths={[480, 700, 1100, 1600]} /></div>
+          <div className="HeroHalf R"><Photo photo={pair[1]} priority={i === 0} sizes="51vw" widths={[480, 700, 1100, 1600]} /></div></>}
         </div>)}
       </div>
       <div className="HeroShade" />

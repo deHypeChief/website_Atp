@@ -1,6 +1,5 @@
 import kit1 from '../assets/campaign/kit-1.jpg'
 import kit5 from '../assets/campaign/kit-5.jpg'
-import kit6 from '../assets/campaign/kit-6.jpg'
 
 // Stand-in campaign photos until ATP's own shoot is ready. All are free to use under the
 // Unsplash licence (https://unsplash.com/license); `page` is each photo's Unsplash page.
@@ -22,7 +21,7 @@ const own = (src, alt, position = 'center') => ({ page: '', alt, position, src: 
 export const ATP_FILM = 'https://pub-461b8fda01464aa68816f519aa0a1fbd.r2.dev/ATP%20outfits%20%281%29.mp4'
 
 const P = {
-  kitTee: own(kit6, 'An ATP player smiling on court in the white ATP tee and cap', 'center 22%'),
+  tracksuitCourt: photo('photo-1797034959286-53938f419aae', 'person-in-brown-and-orange-tracksuit-r-AYiNu7F24', 'A player in an orange tracksuit holding a basketball on a blue court', 'center 20%'),
   kitForehand: own(kit5, 'An ATP player in the black ATP kit and visor shaping a forehand', '48% 30%'),
   kitPair: own(kit1, 'Two ATP players in the black ATP tennis kit on court', 'center 30%'),
   truck: photo('photo-1783379794529-361c9225b3d5', 'models-in-patterned-tracksuits-posing-on-a-flatbed-truck-tD0vMTw0tTg', 'Two models in patterned tracksuits on a flatbed truck', 'center 30%'),
@@ -62,7 +61,7 @@ const P = {
 
 export const CAMPAIGN = {
   // Each hero slide is two photos side by side.
-  hero: [[P.kitTee, P.truck], [P.jerseyBall, P.jerseyLine], [P.benchPlayer, P.courtRest], [P.kitForehand, P.hoops]],
+  hero: [[P.tracksuitCourt, P.truck], [P.jerseyBall, P.jerseyLine], [P.benchPlayer, P.courtRest], [P.kitForehand, P.hoops]],
   apparel: P.greenJacket,
   equipment: P.racket,
   accessories: P.sportShades,
