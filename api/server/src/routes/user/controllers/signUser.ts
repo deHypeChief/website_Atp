@@ -1,3 +1,4 @@
+import { esc } from "../../../middleware/sendMail";
 import Elysia from "elysia";
 import { jwtUser } from "../../../middleware/jwt";
 import { userSchemas } from "../setup";
@@ -67,7 +68,7 @@ const signUser = new Elysia()
                 generateAtpEmail({
                     title: "Account Login Notification",
                     content: `
-                        <p>Hi ${user?.fullName},</p>
+                        <p>Hi ${esc(user?.fullName)},</p>
                         <p>We wanted to inform you that your account was just accessed on <strong>${new Date().toLocaleString()}</strong>.</p>
                         <p>If this was you, great! There's no need to worry.</p>
                         <br/>
@@ -162,7 +163,7 @@ const signUser = new Elysia()
             const ok = await sendAtpMail(user.email, "Your ATP password reset code", atpEmail({
                 title: "Reset your password",
                 content: `
-                    <p>Hi ${user.fullName || "there"},</p>
+                    <p>Hi ${esc(user.fullName || "there")},</p>
                     <p>Use this code to choose a new password for your ATP account:</p>
                     <h2 style="letter-spacing:6px;font-size:32px">${code}</h2>
                     <p>It works for ${RESET_CODE_MINUTES} minutes, once. Enter it on the <a href="${link}">reset page</a>.</p>
@@ -211,7 +212,7 @@ const signUser = new Elysia()
             // Tell the owner, in case it wasn't them.
             sendAtpMail(user.email, "Your ATP password was changed", atpEmail({
                 title: "Password changed",
-                content: `<p>Hi ${user.fullName || "there"},</p><p>The password for your ATP account was changed on ${new Date().toLocaleString("en-GB", { timeZone: "Africa/Lagos" })}.</p><p>If this wasn't you, reset your password straight away and contact the ATP team.</p>`,
+                content: `<p>Hi ${esc(user.fullName || "there")},</p><p>The password for your ATP account was changed on ${new Date().toLocaleString("en-GB", { timeZone: "Africa/Lagos" })}.</p><p>If this wasn't you, reset your password straight away and contact the ATP team.</p>`,
             }));
             return { success: true, message: "Your password has been changed. Sign in with your new password." };
         } catch (error) {

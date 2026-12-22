@@ -1,3 +1,4 @@
+import { esc } from "../../../middleware/sendMail";
 import Elysia from "elysia";
 import User from "../model";
 import { userSchemas } from "../setup";
@@ -72,7 +73,7 @@ const createUser = new Elysia()
                     content: `
                         <div class="content">
                             <h2>Stay Updated on All Things Tennis</h2>
-                            <p>Hi ${fullName},</p>
+                            <p>Hi ${esc(fullName)},</p>
                             <p>We're thrilled to have you on board. Get ready to stay updated with the latest in tennis, exclusive content, match updates, and more!</p>
                             <br/>
                             <p>Dive into your account to setup your profile</p>

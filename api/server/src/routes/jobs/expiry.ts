@@ -1,3 +1,4 @@
+import { esc } from "../../middleware/sendMail";
 // Reminds players before their membership or training plan ends (a week, 3 days and a day
 // before), and ends plans whose time is up. Runs every hour (see middleware/cronJob.ts),
 // and an admin can run it on demand (POST /jobs/handleSubscribtions).
@@ -85,7 +86,7 @@ export async function runSubscriptionExpiry({ mail, atpEmail, charge }: Deps = {
 
     const email = (user: any, title: string, body: string) => {
         if (!mail || !atpEmail || !user?.email) return;
-        try { mail(user.email, title, atpEmail({ title, content: `<p>Hello ${user.fullName || "there"},</p><p>${body}</p>` })); } catch (err) { console.error("Expiry email failed:", err); }
+        try { mail(user.email, title, atpEmail({ title, content: `<p>Hello ${esc(user.fullName || "there")},</p><p>${body}</p>` })); } catch (err) { console.error("Expiry email failed:", err); }
     };
 
     for (const sub of due) {

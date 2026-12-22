@@ -4,6 +4,7 @@ import Tournament from "../model";
 import { paystack } from "../../../middleware/paystack";
 import { referenceUser, parseNaira, toKobo, paystackError, PAYMENT_MESSAGES } from "../../../lib/paystackHelpers";
 import { getPerks, memberPrice, membershipOf } from "../../../lib/memberPerks";
+import PlanPayment from "../../subscriptions/planPayment.model";
 
 const registerTour = new Elysia()
     .use(isUser_Authenticated)
@@ -48,8 +49,11 @@ const registerTour = new Elysia()
                 return { message: PAYMENT_MESSAGES.config };
             }
 
+            const reference = `${referenceUser(user.username)}-ticket-${Date.now()}`;
+            // Recorded before checkout: a ticket is issued only for this player, tournament and amount.
+            await PlanPayment.create({ reference, user: user._id, kind: "ticket", plan: String(tour._id), months: 1, amountKobo: Number(toKobo(price)) });
             const paystackResponse = await paystack_Transaction({
-                reference: `${referenceUser(user.username)}-ticket-${Date.now()}`,
+                reference,
                 amount: toKobo(price),
                 currency: "NGN",
                 callback_url: `${process.env.ACTIVE_ORIGIN}/u/ticket/${tourId}`,

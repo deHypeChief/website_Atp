@@ -1,6 +1,12 @@
 import Elysia from "elysia";
 import { transporter } from "../config/nodemail.config";
 
+/** Escapes text for HTML. Every value a person typed (a name, a message) goes through this before it goes into an email. */
+export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
+/** The sender line: a display name and the address in angle brackets, as mail servers expect. */
+export const mailFrom = () => ({ name: "ATP Team", address: String(process.env.MAIL || "") });
+
 export function atpEmail(payload: { title: string; content: string; }): string {
       return `
           <!DOCTYPE html>
@@ -76,7 +82,7 @@ export function atpEmail(payload: { title: string; content: string; }): string {
             <div class="email-container">
               <!-- Header -->
               <div class="header">
-                <h1>${payload.title}</h1>
+                <h1>${esc(payload.title)}</h1>
               </div>
       
               <!-- Main Content -->
@@ -103,7 +109,7 @@ export function atpEmail(payload: { title: string; content: string; }): string {
 export async function sendAtpMail(to: string, subject: string, html: string) {
     if (!to) return false;
     try {
-        await transporter.sendMail({ from: `"ATP Team" ${process.env.MAIL}`, to, subject, html });
+        await transporter.sendMail({ from: mailFrom(), to, subject, html });
         return true;
     } catch (error) {
         console.error("Error sending email:", error);
@@ -113,25 +119,11 @@ export async function sendAtpMail(to: string, subject: string, html: string) {
 
 export const sendMail = (app: Elysia) =>
   app
-    .derive(async function handler({ set }) {
+    .derive(async function handler() {
+      // Fire and forget: a mail problem is logged, never turned into the request's answer.
       function mailConfig(to: string, subject: string, html: string) {
-        const mailOptions = {
-          from: `"ATP Team" ${process.env.MAIL}`,
-          to,
-          subject,
-          html,
-        };
-
-        
-        transporter.sendMail(mailOptions, (error, info) => {
-          if (error) {
-            console.error('Error sending email:', error);
-            set.status = 400
-          } else {
-            console.log('Email sent successfully:', info.response);
-            set.status = 200
-          }
-        });
+        if (!to) return;
+        transporter.sendMail({ from: mailFrom(), to, subject, html }).catch((error: unknown) => console.error("Error sending email:", error));
       }
 
       return {

@@ -1,3 +1,4 @@
+import { esc } from "../../../middleware/sendMail";
 import { effectiveStatus } from "../../../lib/planStatus";
 import Elysia from "elysia";
 import mongoose from "mongoose";
@@ -73,8 +74,8 @@ const userDetails = new Elysia()
         await ResetToken.deleteMany({ userId: user._id });
         await Notify.create({ userID: user._id, type: "info", category: "general", title: "Your email was updated", message: `The ATP team changed your account email to ${email}. Sign in with this email from now on.` });
         const name = user.fullName || "there";
-        sendAtpMail(email, "Your ATP account email was updated", atpEmail({ title: "Email updated", content: `<p>Hi ${name},</p><p>The ATP team has set this address, <b>${email}</b>, as the email for your ATP account. Use it to sign in from now on; your password hasn't changed.</p>` }));
-        if (before) sendAtpMail(before, "Your ATP account email was changed", atpEmail({ title: "Email changed", content: `<p>Hi ${name},</p><p>The ATP team changed the email on your ATP account from this address to <b>${email}</b>. If you didn't ask for this, contact the ATP team.</p>` }));
+        sendAtpMail(email, "Your ATP account email was updated", atpEmail({ title: "Email updated", content: `<p>Hi ${esc(name)},</p><p>The ATP team has set this address, <b>${email}</b>, as the email for your ATP account. Use it to sign in from now on; your password hasn't changed.</p>` }));
+        if (before) sendAtpMail(before, "Your ATP account email was changed", atpEmail({ title: "Email changed", content: `<p>Hi ${esc(name)},</p><p>The ATP team changed the email on your ATP account from this address to <b>${email}</b>. If you didn't ask for this, contact the ATP team.</p>` }));
         return { message: "Email updated. The player has been told at both addresses.", email };
     })
     .get("/users/:id/overview", async ({ params, set }) => {

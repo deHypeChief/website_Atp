@@ -1,7 +1,7 @@
 import Elysia, { t } from "elysia";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
 import { transporter } from "../../../config/nodemail.config";
-import { atpEmail } from "../../../middleware/sendMail";
+import { atpEmail, mailFrom } from "../../../middleware/sendMail";
 
 /** Turns a mail error into a plain explanation. Never includes the password. */
 function explain(err: any): string {
@@ -32,7 +32,7 @@ const mailHealth = new Elysia({ prefix: "/mail" })   // mounted inside the admin
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { set.status = 400; return { message: "Enter a valid email address." }; }
         try {
             const info: any = await transporter.sendMail({
-                from: `"ATP Team" ${process.env.MAIL}`, to, subject: "ATP test email",
+                from: mailFrom(), to, subject: "ATP test email",
                 html: atpEmail({ title: "Email is working", content: `<p>This is a test from the ATP admin. If you're reading it, password reset codes and notifications can reach players.</p><p>Sent ${new Date().toLocaleString("en-GB", { timeZone: "Africa/Lagos" })}.</p>` }),
             });
             const rejected = (info?.rejected || []).length;

@@ -40,10 +40,12 @@ connectDb();
 export const app = new Elysia();
 
 // Apply middlewares 
+// The API reference is for development only: in production it would hand anyone a map of every route.
+if (process.env.NODE_ENV !== "production" || process.env.ENABLE_API_DOCS === "true") {
+  app.use(swagger({ path: "/docs" }));
+}
+
 app
-  .use(swagger({
-    path: "/docs",
-  }))
   .use(cors({ origin: allowedOrigins }))
   .use(membershipJob)
   .use(classReminderJob)

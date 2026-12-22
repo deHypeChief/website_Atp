@@ -1,3 +1,4 @@
+import { esc } from "../../middleware/sendMail";
 import Elysia, { t } from "elysia";
 import { jwt } from "@elysiajs/jwt";
 import { createHash, randomInt } from "crypto";
@@ -44,8 +45,8 @@ export async function sendCoachCode(coach: any, purpose: "invite" | "reset") {
     const ok = await sendAtpMail(coach.email, purpose === "invite" ? "Your ATP coach portal is ready" : "Your ATP coach portal code", atpEmail({
         title: purpose === "invite" ? "Welcome to the coach portal" : "Reset your coach password",
         content: purpose === "invite"
-            ? `<p>Hi ${name},</p><p>ATP has set up your coach portal. In it you can see your players and their training plans, set your class times, send reminders, record progress and read your reviews.</p><p>Use this code to choose your password:</p><h2 style="letter-spacing:6px;font-size:32px">${code}</h2><p>It works for ${INVITE_DAYS} days. <a href="${link}">Set your password</a>, then sign in at ${SITE()}/coach.</p>`
-            : `<p>Hi ${name},</p><p>Use this code to choose a new password for the coach portal:</p><h2 style="letter-spacing:6px;font-size:32px">${code}</h2><p>It works for ${RESET_MINUTES} minutes. <a href="${link}">Enter it here</a>.</p><p>If you didn't ask for this, ignore this email.</p>`,
+            ? `<p>Hi ${esc(name)},</p><p>ATP has set up your coach portal. In it you can see your players and their training plans, set your class times, send reminders, record progress and read your reviews.</p><p>Use this code to choose your password:</p><h2 style="letter-spacing:6px;font-size:32px">${code}</h2><p>It works for ${INVITE_DAYS} days. <a href="${link}">Set your password</a>, then sign in at ${SITE()}/coach.</p>`
+            : `<p>Hi ${esc(name)},</p><p>Use this code to choose a new password for the coach portal:</p><h2 style="letter-spacing:6px;font-size:32px">${code}</h2><p>It works for ${RESET_MINUTES} minutes. <a href="${link}">Enter it here</a>.</p><p>If you didn't ask for this, ignore this email.</p>`,
     }));
     if (!ok) await CoachCode.deleteMany({ coach: coach._id });
     return ok;

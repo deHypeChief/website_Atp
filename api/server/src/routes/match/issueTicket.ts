@@ -1,9 +1,11 @@
+import { esc } from "../../middleware/sendMail";
 import Match from "./model";
 import Tournament from "../tournament/model";
 import Transaction from "../transactions/model";
 import Notify from "../notifications/model";
 import TournamentDraw, { drawPostedNotice } from "../draw/model";
 import { ticketPaymentProblem } from "../../lib/paystackHelpers";
+import PlanPayment from "../subscriptions/planPayment.model";
 
 /*
  * Turns a confirmed Paystack ticket payment into a tournament registration.
@@ -40,7 +42,11 @@ export async function issueTicket(opts: {
     const used = await Match.findOne({ flutterPaymentId: reference }).lean();
     if (used) return { status: "exists", match: used };
 
-    const tournamentId = String(opts.tournamentId || payment?.metadata?.tournamentId || "");
+    // The record ATP wrote when the payment started says whose ticket it is, for which tournament and how much.
+    const recorded: any = await PlanPayment.findOne({ reference, kind: "ticket" }).lean();
+    if (recorded && String(recorded.user) !== String(user._id)) return { status: "problem", problem: "payment was started by another player" };
+    if (recorded && opts.tournamentId && String(opts.tournamentId) !== String(recorded.plan)) return { status: "problem", problem: "payment was for another tournament" };
+    const tournamentId = String(recorded?.plan || opts.tournamentId || payment?.metadata?.tournamentId || "");
     if (!tournamentId) return { status: "problem", problem: "the payment doesn't say which tournament it was for" };
     const tour: any = await Tournament.findById(tournamentId).catch(() => null);
     if (!tour) return { status: "problem", problem: "tournament not found" };
@@ -54,6 +60,7 @@ export async function issueTicket(opts: {
         userId: String(user._id),
         email: user.email,
         price: tour.price,
+        recordedKobo: recorded?.amountKobo,
     });
     if (problem) return { status: "problem", problem };
 
@@ -68,6 +75,7 @@ export async function issueTicket(opts: {
         }
         throw err;
     }
+    if (recorded) await PlanPayment.updateOne({ _id: recorded._id }, { $set: { status: "paid", paidAt: new Date() } });
 
     await announceTicket(match, tour, user, mail, "Tournament Registration", Number(payment?.amount) > 0 ? Number(payment.amount) / 100 : undefined);
     return { status: "created", match, tournament: tour };
@@ -93,8 +101,8 @@ async function announceTicket(match: any, tour: any, user: Player, mail: Mailer 
             mail.generateAtpEmail({
                 title: "You're Officially Registered for the ATP Tournament! 🏅",
                 content: `
-                    <p>Hi ${user.fullName},</p>
-                    <p>We're excited to confirm that you've successfully registered for the <strong>${tour.name}</strong> tournament! 🎉</p>
+                    <p>Hi ${esc(user.fullName)},</p>
+                    <p>We're excited to confirm that you've successfully registered for the <strong>${esc(tour.name)}</strong> tournament! 🎉</p>
                     <p>Your unique tournament code is:</p>
                     <br/>
                     <h1 style="color: #FFD60A; font-size: 4rem">${match.token}</h1>

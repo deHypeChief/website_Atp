@@ -1,3 +1,4 @@
+import { esc } from "../../../middleware/sendMail";
 import Elysia from "elysia";
 import { isUser_Authenticated } from "../../../middleware/isUserAuth";
 import { sendMail } from "../../../middleware/sendMail";
@@ -96,7 +97,7 @@ const getUser = new Elysia()
                 generateAtpEmail({
                     title: "Account Successfully Deleted",
                     content: `
-                        <p>Dear ${userData.fullName},</p>
+                        <p>Dear ${esc(userData.fullName)},</p>
                         <p>Your ATP account has been <strong>permanently deleted</strong> as requested on ${deletionDate}.</p>
                         
                         <div style="background-color: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
@@ -229,7 +230,7 @@ const getUser = new Elysia()
                         generateAtpEmail({
                             title: "Account Deletion Failed",
                             content: `
-                                <p>Dear ${userData.fullName},</p>
+                                <p>Dear ${esc(userData.fullName)},</p>
                                 <p>We encountered an error while trying to delete your ATP account.</p>
                                 <p>Your account and data remain intact. Please try again later or contact our support team at <a href="mailto:support@atp.com">support@atp.com</a> for assistance.</p>
                                 <p>We apologize for any inconvenience.</p>

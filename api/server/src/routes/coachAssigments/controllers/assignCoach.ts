@@ -4,7 +4,7 @@ import User from "../../user/model";
 import Coach from "../../coach/model";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
 import Notify from "../../notifications/model";
-import { atpEmail, sendAtpMail } from "../../../middleware/sendMail";
+import { atpEmail, esc, sendAtpMail } from "../../../middleware/sendMail";
 
 /** Tells a player who their coach is, in the app and by email. */
 async function tellPlayerTheirCoach(player: any, coach: any, changed: boolean) {
@@ -16,7 +16,7 @@ async function tellPlayerTheirCoach(player: any, coach: any, changed: boolean) {
     if (player.email) {
         sendAtpMail(player.email, changed ? "Your ATP coach has changed" : "Your ATP coach is assigned", atpEmail({
             title: changed ? "Meet your new coach" : "Meet your coach",
-            content: `<p>Hi ${String(player.fullName || player.username || "there").split(" ")[0]},</p><p>${message}</p><p><a href="${process.env.ACTIVE_ORIGIN || "https://atpinternational.org"}/u/coach">Open My coach</a></p>`,
+            content: `<p>Hi ${esc(String(player.fullName || player.username || "there").split(" ")[0])},</p><p>${esc(message)}</p><p><a href="${process.env.ACTIVE_ORIGIN || "https://atpinternational.org"}/u/coach">Open My coach</a></p>`,
         })).catch(() => {});
     }
 }
