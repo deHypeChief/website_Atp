@@ -7,7 +7,7 @@ import Lines from '../components/Lines'
 import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
 import { Problem } from '../components/States'
-import { CAMPAIGN } from '../lib/campaign'
+import { ATP_FILM, CAMPAIGN } from '../lib/campaign'
 import { INSTAGRAM_URL } from '../lib/config'
 import { ScrollTrigger, bigScreen, gsap, reducedMotion, revealIn } from '../lib/motion'
 import { hasPhoto } from '../lib/productImages'
@@ -16,6 +16,21 @@ import { useStoreData } from '../store/data'
 const COLLECTIONS = [['Apparel', CAMPAIGN.apparel, '/catalog?category=Apparel'], ['Equipment', CAMPAIGN.equipment, '/catalog?category=Equipment'], ['Accessories', CAMPAIGN.accessories, '/catalog?category=Accessories'], ['Shop all', CAMPAIGN.all, '/catalog']]
 const TICKER = ['ATP ROYALE', 'Court to street', 'Tennis', 'Basketball', 'Football', 'Training', 'Made in Nigeria']
 const Arrow = () => <Icon icon="solar:arrow-right-linear" aria-hidden="true" />
+
+/** ATP's outfits film: plays only while it is on screen, and shows a still for reduced motion. */
+function StoryFilm() {
+  const ref = useRef(null)
+  const still = reducedMotion()
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return undefined
+    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) video.play().catch(() => {}); else video.pause() }, { rootMargin: '200px' })
+    watch.observe(video)
+    return () => watch.disconnect()
+  }, [])
+  if (still) return <Photo photo={CAMPAIGN.filmPoster} sizes="(max-width: 960px) 100vw, 50vw" />
+  return <video ref={ref} className="Photo" src={ATP_FILM} poster={CAMPAIGN.filmPoster.src()} muted loop playsInline preload="none" aria-label="ATP players wearing the ATP tennis kit" />
+}
 
 export default function Home() {
   const { products, settings, loading, error, reload } = useStoreData()
@@ -139,7 +154,7 @@ export default function Home() {
     </section>
 
     <section className="Story" id="story">
-      <div className="StoryPic"><div className="StoryFrame"><Photo photo={CAMPAIGN.story} sizes="(max-width: 960px) 100vw, 50vw" widths={[800, 1200, 1600]} /></div></div>
+      <div className="StoryPic"><div className="StoryFrame"><StoryFilm /></div></div>
       <div className="StoryText">
         <CrestMark tone="line" className="StoryMark" />
         <p className="Label">Our story</p>
@@ -155,7 +170,7 @@ export default function Home() {
         <p data-rise="">Real players, real fits, on and off the court. Tag @amateurtennispro to be featured.</p>
         <a className="Btn Line" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">View the lookbook<Arrow /></a>
       </div>
-      <div className="LookRail"><div className="LookTrack" data-deal="">{CAMPAIGN.looks.map((photo, i) => <a key={photo.page} className={`Shot S${i % 4}`} href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label={`${photo.alt}. ATP on Instagram`}><Photo photo={photo} sizes="(max-width: 720px) 70vw, 24vw" widths={[500, 800, 1100]} /></a>)}</div></div>
+      <div className="LookRail"><div className="LookTrack" data-deal="">{CAMPAIGN.looks.map((photo, i) => <a key={photo.alt} className={`Shot S${i % 4}`} href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label={`${photo.alt}. ATP on Instagram`}><Photo photo={photo} sizes="(max-width: 720px) 70vw, 24vw" widths={[500, 800, 1100]} /></a>)}</div></div>
     </section>
 
     <section className="Promise" aria-label="Why buy from ATP ROYALE">
