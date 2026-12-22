@@ -103,3 +103,21 @@
 .roleSwitch a:hover{color:var(--atp-navy);background:var(--atp-chalk)}
 .roleSwitch a[aria-current]{background:var(--atp-navy);color:#fff}
 .authV3 .roleSwitch{margin-top:22px}
+
+/* Privacy policy and terms of use: a contents list beside readable text. */
+.legalBody{display:grid;grid-template-columns:260px minmax(0,720px);gap:72px;justify-content:center;align-items:start}
+.legalNav{position:sticky;top:110px}
+.legalNav>p{font:900 .65rem var(--atp-body);letter-spacing:.17em;text-transform:uppercase;color:var(--atp-blue);margin-bottom:16px}
+.legalNav ol{list-style:none;padding:0;margin:0;border-left:1px solid var(--atp-line)}
+.legalNav li a{display:block;padding:7px 0 7px 16px;color:var(--atp-muted);font-size:.92rem;text-decoration:none}
+.legalNav li a:hover{color:var(--atp-navy)}
+.legalSwitch{display:inline-block;margin-top:28px;font-weight:800;color:var(--atp-blue);text-decoration:none}
+.legalText section{padding:0 0 36px;margin-bottom:36px;border-bottom:1px solid var(--atp-line);scroll-margin-top:100px}
+.legalText section:last-child{border-bottom:0}
+.legalText h2{font:900 clamp(1.5rem,2.4vw,2rem)/1.05 var(--atp-display);text-transform:uppercase;letter-spacing:-.01em;margin-bottom:16px}
+.legalText p,.legalText li{font-size:1rem;line-height:1.75;color:#3b4654}
+.legalText p+p,.legalText ul+p,.legalText p+ul{margin-top:14px}
+.legalText ul{padding-left:20px;margin:0}
+.legalText li+li{margin-top:8px}
+.legalText a{color:var(--atp-blue);font-weight:700}
+@media (max-width:900px){.legalBody{grid-template-columns:1fr;gap:28px;padding-top:56px;padding-bottom:72px}.legalNav{position:static}.legalNav ol,.legalNav>p{display:none}.legalSwitch{margin-top:0}}

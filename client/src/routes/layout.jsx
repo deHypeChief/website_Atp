@@ -11,6 +11,7 @@ import YourTicket from "./user/ticket"
 import Videos from "./videos";
 import CoachInfo from "./coachId";
 import About from "./about";
+import { Privacy, Terms } from "./legal";
 import Resources from "./resources";
 import ContactUs from "./contact";
 import DashboardLayout from "./user/layout";
@@ -67,6 +68,8 @@ export default function App() {
                     <Route path="/signup" element={<SignUp />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/about" element={<About />} />
+                    <Route path="/privacy" element={<Privacy />} />
+                    <Route path="/terms" element={<Terms />} />
                     <Route path="/tournaments" element={<Tournament />} />
                     <Route path="/resources" element={<Resources />} />
                     <Route path="/news" element={<Resources />} />
