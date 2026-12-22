@@ -29,9 +29,9 @@ const P = {
   gym: photo('photo-1722925541321-f52d45b29c17', 'a-black-and-white-photo-of-a-row-of-gym-equipment-gnJqUTCPzzg', 'A rack of dumbbells, black and white', 'center 50%'),
   serve: photo('photo-1761156896762-2ef13f932004', 'hand-holding-tennis-racket-hitting-yellow-ball-a1RmtGY9GCg', 'A hand raising a racket to a tennis ball against blue sky', 'center 50%'),
   sportShades: photo('photo-1797679613362-7a44f211815c', 'white-sports-sunglasses-and-fedora-Pg-cRxN9yrY', 'Sports sunglasses with gold lenses on a black surface', '74% 50%'),
-  courtSitWoman: photo('photo-1597726364265-02f57397c03c', 'woman-in-white-and-black-long-sleeve-shirt-holding-tennis-racket-qdghsJAE09A', 'A player in a track jacket sitting on court with her racket', 'center 35%'),
-  serveUp: photo('photo-1637071692126-d0ee7df18271', 'a-man-holding-a-tennis-racquet-on-top-of-a-tennis-court-IaRe1EGaMRc', 'A player reaching up to serve', 'center 25%'),
-  footballer: photo('photo-1623451377838-bdecc55ee07d', 'a-man-standing-on-top-of-a-soccer-field-j1xCTLNCL1c', 'A footballer in a green and white kit on the ball', 'center 50%'),
+  benchPlayer: photo('photo-1790725567940-b5c0018cdfd7', 'woman-in-tennis-attire-on-bench-dfPe_-6AQ9E', 'A player in white tennis kit on a green bench with her racket', 'center 35%'),
+  courtRest: photo('photo-1667437428331-41d647833bd2', 'a-man-playing-tennis-A0qneIKiQ4c', 'A young player resting on a green court with his racket', 'center 30%'),
+  naijaJersey: photo('photo-1601634134078-19284da781f7', 'boy-in-green-and-white-adidas-soccer-jersey-cF6quSnBnQ4', 'A woman in a green and white Nigeria football jersey', 'center 25%'),
   racketBall: photo('photo-1736178476845-7996039f0850', 'a-tennis-racket-and-a-tennis-ball-on-a-court-eDJhXu7lZ6Y', 'A tennis racket and ball on a court', 'center 45%'),
   greenJacket: photo('photo-1783379799768-316c3d02af09', 'woman-with-afro-hair-wearing-green-patterned-jacket-OIiHQ6ZKdWk', 'A woman in a green patterned track jacket', '18% 30%'),
   onTheRim: photo('photo-1536081250400-c64be4c97659', 'woman-sitting-on-basketball-hoop-holding-basketball-at-daytime-to5c0vh5FSQ', 'A woman sitting on a basketball hoop with a ball', 'center 40%'),
@@ -39,13 +39,13 @@ const P = {
 
 export const CAMPAIGN = {
   // Each hero slide is two photos side by side.
-  hero: [[P.tracksuitCourt, P.truck], [P.jerseyBall, P.jerseyLine], [P.courtSitWoman, P.serveUp], [P.pole, P.hoops]],
+  hero: [[P.tracksuitCourt, P.truck], [P.jerseyBall, P.jerseyLine], [P.benchPlayer, P.courtRest], [P.pole, P.hoops]],
   apparel: P.greenJacket,
   equipment: P.racket,
   accessories: P.sportShades,
   all: P.blueJerseys,
   story: P.courtSit,
-  looks: [P.sprinter, P.hoopCoat, P.footballer, P.tennisBalls, P.lagosGreen, P.gym, P.serve, P.onTheRim],
+  looks: [P.sprinter, P.hoopCoat, P.naijaJersey, P.tennisBalls, P.lagosGreen, P.gym, P.serve, P.onTheRim],
   shop: P.racketBall,
   court: P.sprinter,
 }
