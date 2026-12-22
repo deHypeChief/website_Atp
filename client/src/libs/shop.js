@@ -14,9 +14,19 @@ const encodeSession = raw => btoa(unescape(encodeURIComponent(raw)))
  * Built at click time rather than render time so the token never sits in the DOM. Returns
  * false when there is no session, letting the plain link take over.
  */
+const sessionUsable = raw => {
+  try {
+    const token = JSON.parse(raw)?.auth?.token
+    if (!token) return false
+    const { exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+    return typeof exp !== 'number' || exp * 1000 > Date.now()
+  } catch { return true }
+}
+
 export function openShopWithSession(path = '/') {
   const session = localStorage.getItem('user-payload')
-  if (!session) return false
+  // No session, or one that has run out: open the shop as it is, signed out.
+  if (!session || !sessionUsable(session)) return false
   try {
     const safePath = path.startsWith('/') && !path.startsWith('//') ? path : '/'
     const target = new URL(`${SHOP_URL}/auth/callback`)
