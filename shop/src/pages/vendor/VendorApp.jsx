@@ -121,10 +121,10 @@ function Apply() {
         <div className="VdTerms">
           <h3>How selling through ATP works</h3>
           <ul>{VENDOR_TERMS.map(t => <li key={t}>{t}</li>)}</ul>
-          <p className="VdSmall">This is a summary. ATP will also ask you to sign its vendor agreement.</p>
+          <p className="VdSmall">This is a summary. The full <Link to="/vendor-terms" target="_blank">Vendor terms</Link> apply.</p>
         </div>
-        <label className="VdCheck"><input type="checkbox" checked={form.agree} onChange={set('agree')} required /> I agree to these terms</label>
-        <div className="VdNext"><h3>What happens next</h3><ol><li>ATP reviews your application and checks your business details.</li><li>We call you and ask you to sign the vendor agreement.</li><li>Once you're approved, you list your items here and ATP puts them on sale.</li></ol></div>
+        <label className="VdCheck"><input type="checkbox" checked={form.agree} onChange={set('agree')} required /> <span>I agree to ATP&apos;s <Link to="/vendor-terms" target="_blank">Vendor terms</Link> and <Link to="/terms" target="_blank">Terms of use</Link>, and I&apos;ve read the <Link to="/privacy" target="_blank">Privacy policy</Link>.</span></label>
+        <div className="VdNext"><h3>What happens next</h3><ol><li>ATP reviews your application and checks your business details.</li><li>We call you to confirm your details and answer any questions.</li><li>Once you're approved, you list your items here and ATP puts them on sale.</li></ol></div>
         {state.error && <p className="VdError">{state.error}</p>}
         <button className="VdButton" disabled={state.busy}>{state.busy ? 'Creating your account…' : 'Create account'}</button>
       </form>
