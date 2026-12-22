@@ -1,25 +1,36 @@
-@import '@fontsource-variable/archivo/wght.css';
-@import '@fontsource-variable/archivo/wght-italic.css';
+@import '@fontsource-variable/archivo/standard.css';
+@import '@fontsource-variable/archivo/standard-italic.css';
+@import '@fontsource-variable/dm-sans/wght.css';
+@import '@fontsource/italiana/400.css';
 
-/* ATP ROYALE: black, white and a touch of crest gold. */
+/* ATP ROYALE: mostly black, then white, and gold kept for the crest and fine lines. */
 :root {
-  --bg: #060606;
+  --bg: #050505;
+  --ink: #0b0b0b;
   --surface: #111111;
-  --surface-2: #181818;
-  --raise: #1f1f1f;
+  --surface-2: #171717;
+  --raise: #1e1e1e;
   --text: #ffffff;
-  --soft: #c9c9c9;
-  --muted: #8d8d8d;
-  --line: #262626;
-  --gold: #d5af54;
-  --gold-hi: #f0cf7a;
+  --soft: #c4c4c4;
+  --muted: #858585;
+  --line: #222222;
+  --line-2: #2f2f2f;
+  --gold: #c9a253;
+  --gold-hi: #f1d991;
+  --gold-lo: #7d5c23;
+  --metal: linear-gradient(100deg, #7d5c23 0%, #e6c97f 18%, #b0863a 36%, #f8e3a6 52%, #a57b31 70%, #dcbc6c 86%, #8a6628 100%);
   --on-gold: #0a0a0a;
   --warn: #ff8a75;
-  --ok: #d5af54;
-  --font: 'Archivo Variable', 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --ok: #c9a253;
+  --display: 'Archivo Variable', 'Archivo', 'Arial Black', sans-serif;
+  --font: 'DM Sans Variable', 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Italiana', 'Didot', 'Bodoni 72', serif;
+  --ease: cubic-bezier(.77, 0, .18, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
   --gutter: clamp(16px, 4.4vw, 64px);
   --max: 1400px;
   --r: 14px;
+  --cut: 18px;
   color-scheme: dark;
   color: var(--text);
   background: var(--bg);
@@ -33,6 +44,9 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { overflow-x: clip; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
 body { min-width: 320px; min-height: 100vh; background: var(--bg); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; }

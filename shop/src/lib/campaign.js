@@ -1,6 +1,6 @@
 // Stand-in campaign photos until ATP's own shoot is ready. All are free to use under the
-// Unsplash licence (https://unsplash.com/license); each entry links to its Unsplash page.
-// To replace one, change `id` to another Unsplash photo id, or set `src` to your own image.
+// Unsplash licence (https://unsplash.com/license); `page` is each photo's Unsplash page.
+// To replace one, change the id to another Unsplash photo id, or set `src` to your own image.
 const unsplash = (id, w) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=78`
 
 const photo = (id, page, alt, position = 'center') => ({
@@ -11,18 +11,42 @@ const photo = (id, page, alt, position = 'center') => ({
   srcSet: sizes => sizes.map(w => `${unsplash(id, w)} ${w}w`).join(', '),
 })
 
+const P = {
+  tracksuitCourt: photo('photo-1797034959286-53938f419aae', 'person-in-brown-and-orange-tracksuit-r-AYiNu7F24', 'A player in an orange tracksuit holding a basketball on a blue court', 'center 30%'),
+  truck: photo('photo-1783379794529-361c9225b3d5', 'models-in-patterned-tracksuits-posing-on-a-flatbed-truck-tD0vMTw0tTg', 'Two models in patterned tracksuits on a flatbed truck', 'center 30%'),
+  jerseyBall: photo('photo-1792667467483-9fb13b64fc1a', 'woman-in-soccer-jersey-with-ball-SR0NdeZN-Hc', 'A woman in a green football jersey crouching over a ball', 'center 25%'),
+  jerseyLine: photo('photo-1791396293864-06ccd87215c6', 'person-in-jersey-sitting-on-bench-n6ITizly4bU', 'A player on a bench under a line of green and white jerseys', 'center 40%'),
+  blueSit: photo('photo-1765152333316-317375dc220b', 'a-man-sits-looking-down-against-a-blue-background-fm5BFF3Owvo', 'A man in a black vest sitting against a blue wall', 'center 30%'),
+  blueStand: photo('photo-1765152333955-cdb6d82ebfe6', 'man-in-black-tank-top-and-shorts-on-blue-background-bXwaYUDF1z8', 'A man in a black vest and cap against a blue wall', 'center 25%'),
+  pole: photo('photo-1784040951221-7d5db1c277e3', 'stylish-woman-with-basketball-leans-on-pole-on-court-Fig9WJZsGec', 'A woman with a basketball leaning on a pole beside a court', 'center 30%'),
+  hoops: photo('photo-1646832929116-796b9a8a7757', 'a-man-holding-a-basketball-on-a-basketball-court-EA2f0Safrq4', 'A man with a basketball on an outdoor court', 'center 30%'),
+  lagosGreen: photo('photo-1783378991755-32a345d437e6', 'woman-in-green-tracksuit-tutu-child-in-lagos-ix-R7ZdVsqM', 'A woman in a green tracksuit and tutu with a child in Lagos', 'center 40%'),
+  racket: photo('photo-1665010614655-df361f8bdc21', 'a-tennis-ball-on-a-racket-qo1sY0o6DNM', 'A tennis ball resting on a racket on a dark court', 'center 50%'),
+  pendant: photo('photo-1797405852794-3ecc6ad55129', 'person-wearing-gold-tooth-pendant-necklace-cSb-YnFLByM', 'A gold chain and tooth pendant over a green football jersey', 'center 35%'),
+  blueJerseys: photo('photo-1768492263368-46acc6804f14', 'three-men-in-blue-jerseys-on-a-soccer-field-qgtcsVWTokQ', 'Three friends in blue football jerseys on a pitch at night', 'center 30%'),
+  runner: photo('photo-1794126589713-1a37382e654d', 'shirtless-man-running-in-golden-light-qgji2YzQdhk', 'A young man running down a street in golden light', 'center 35%'),
+  sprinter: photo('photo-1726195221775-e1d394a19f02', 'a-black-and-white-photo-of-a-woman-holding-a-frisbee-oZN4mUoME14', 'An athlete in the set position, black and white', 'center 35%'),
+  hoopCoat: photo('photo-1549400452-4c81d4652ac0', 'woman-in-black-coat-taking-pose-in-front-of-basketball-hoop-during-daytime-_-E10Wdk7PQ', 'A woman in a long black coat under a basketball hoop', 'center 30%'),
+  blueBend: photo('photo-1765152332677-e7a6886c4f7b', 'man-in-black-tank-top-and-shorts-bends-over-V_GCacVGYFA', 'A man in a black vest bending forward against a blue wall', 'center 30%'),
+  tennisBalls: photo('photo-1569597795164-572e58711351', 'woman-closing-both-eyes-p06H1MV4zMY', 'A woman lying on a court between two tennis balls', 'center 40%'),
+  gym: photo('photo-1722925541321-f52d45b29c17', 'a-black-and-white-photo-of-a-row-of-gym-equipment-gnJqUTCPzzg', 'A rack of dumbbells, black and white', 'center 50%'),
+  serve: photo('photo-1761156896762-2ef13f932004', 'hand-holding-tennis-racket-hitting-yellow-ball-a1RmtGY9GCg', 'A hand raising a racket to a tennis ball against blue sky', 'center 50%'),
+  chainNet: photo('photo-1763663809960-876caa86256c', 'an-old-basketball-hoop-with-a-chain-net-ULaQcVAh_wQ', 'An old basketball hoop with a chain net', 'center 40%'),
+  floodlit: photo('photo-1795256456731-9cb9dbd654e8', 'basketball-hoop-under-bright-stadium-lights--yOoAJQiQh8', 'A basketball hoop under bright floodlights', 'center 40%'),
+  greenJacket: photo('photo-1783379799768-316c3d02af09', 'woman-with-afro-hair-wearing-green-patterned-jacket-OIiHQ6ZKdWk', 'A woman in a green patterned track jacket', '18% 30%'),
+  onTheRim: photo('photo-1536081250400-c64be4c97659', 'woman-sitting-on-basketball-hoop-holding-basketball-at-daytime-to5c0vh5FSQ', 'A woman sitting on a basketball hoop with a ball', 'center 40%'),
+}
+
 export const CAMPAIGN = {
-  heroLeft: photo('photo-1783379592851-33780509548e', 'young-people-in-patterned-tracksuits-in-lagos-nigeria-bCkybtGkSe0', 'Two young people in patterned tracksuits in Lagos', 'center 25%'),
-  heroRight: photo('photo-1569597970236-f8049275c661', 'woman-holding-tennis-racket-pce7-zAVPvM', 'A woman holding a tennis racket against a blue sky', 'center 30%'),
-  apparel: photo('photo-1783378991689-af835c4d991f', 'young-man-and-woman-posing-in-matching-uniforms-opqtsWkjVTw', 'A young man and woman in matching navy outfits', 'center 12%'),
-  equipment: photo('photo-1545809074-59472b3f5ecc', 'woman-holding-tennis-ball-and-racket-MLU_X1d3ofQ', 'A player holding a tennis ball and racket on court', 'center 40%'),
-  accessories: photo('photo-1765146487752-cd00fe1aaf50', 'woman-with-braids-and-sunglasses-adjusting-eyewear-qGENio9dbhk', 'A woman with braids adjusting her sunglasses', 'center 30%'),
-  editorial: photo('photo-1783378991707-6acdd9851274', 'people-posing-on-building-and-rooftop-in-lagos-nigeria-ElG4btBpOTI', 'Friends posing on a rooftop and doorway in Lagos', 'center 40%'),
-  court: photo('photo-1720751297094-fd69385d5bda', 'a-man-sitting-on-a-tennis-court-holding-a-tennis-racquet-NGZ0fS3UJG8', 'A man in a cream knit sitting on a tennis court with his racket', 'center 45%'),
-  wall: [
-    photo('photo-1623193904313-4372c49db04c', 'man-in-black-hoodie-wearing-sunglasses-_2GLsXzyhek', 'Two friends in navy hoodies and sunglasses', 'center 30%'),
-    photo('photo-1775249297180-d9b637fe7a14', 'young-man-with-dreadlocks-and-jewelry-poses-K4L-tHqCYnA', 'A young man with dreadlocks against a red wall', 'center 30%'),
-    photo('photo-1722625769074-aa0e2b9dcc82', 'a-woman-in-sunglasses-is-kneeling-down-ssq_48Nd2fE', 'A woman in sunglasses crouching in a studio', 'center 40%'),
-    photo('photo-1631902112544-2271267abb73', 'a-woman-in-a-yellow-jacket-and-sunglasses-WcwCGMETMaM', 'A woman in a yellow puffer jacket and sunglasses', 'center 30%'),
-  ],
+  // Each hero slide is two photos side by side.
+  hero: [[P.tracksuitCourt, P.truck], [P.jerseyBall, P.jerseyLine], [P.blueSit, P.blueStand], [P.pole, P.hoops]],
+  apparel: P.greenJacket,
+  equipment: P.racket,
+  accessories: P.pendant,
+  all: P.blueJerseys,
+  story: P.runner,
+  looks: [P.sprinter, P.hoopCoat, P.blueBend, P.tennisBalls, P.lagosGreen, P.gym, P.serve, P.onTheRim],
+  join: P.floodlit,
+  shop: P.chainNet,
+  court: P.sprinter,
 }

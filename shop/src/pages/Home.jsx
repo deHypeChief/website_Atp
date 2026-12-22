@@ -1,103 +1,178 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { Link } from 'react-router-dom'
+import crestSolid from '../assets/brand/crest-solid.svg'
+import CrestMark from '../components/CrestMark'
+import Lines from '../components/Lines'
 import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
 import { Problem } from '../components/States'
-import crest from '../assets/brand/crest.png'
 import { CAMPAIGN } from '../lib/campaign'
 import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
+import { ScrollTrigger, bigScreen, gsap, reducedMotion, revealIn } from '../lib/motion'
 import { hasPhoto } from '../lib/productImages'
 import { useStoreData } from '../store/data'
 
-const COLLECTIONS = [['Apparel', CAMPAIGN.apparel, '/catalog?category=Apparel'], ['Equipment', CAMPAIGN.equipment, '/catalog?category=Equipment'], ['Accessories', CAMPAIGN.accessories, '/catalog?category=Accessories'], ['Shop all', CAMPAIGN.heroRight, '/catalog']]
-const LOOKS = [CAMPAIGN.wall[0], CAMPAIGN.wall[1], CAMPAIGN.wall[2], CAMPAIGN.wall[3]]
+const COLLECTIONS = [['Apparel', CAMPAIGN.apparel, '/catalog?category=Apparel'], ['Equipment', CAMPAIGN.equipment, '/catalog?category=Equipment'], ['Accessories', CAMPAIGN.accessories, '/catalog?category=Accessories'], ['Shop all', CAMPAIGN.all, '/catalog']]
+const TICKER = ['ATP ROYALE', 'Court to street', 'Tennis', 'Basketball', 'Football', 'Training', 'Made in Nigeria']
 const Arrow = () => <Icon icon="solar:arrow-right-linear" aria-hidden="true" />
-
-/** Section label: a short rule, then the words. */
-const Label = ({ children }) => <p className="Label">{children}</p>
 
 export default function Home() {
   const { products, settings, loading, error, reload } = useStoreData()
   const featured = products.filter(product => product.featured)
   const sellers = (featured.length >= 8 ? featured : [...featured, ...products.filter(p => !p.featured)]).slice(0, 8)
   const own = hasPhoto(settings.heroImage) ? settings.heroImage : ''
-  const slides = [own ? { src: own } : { photo: CAMPAIGN.heroLeft }, { photo: CAMPAIGN.heroRight }, { photo: CAMPAIGN.editorial }, { photo: CAMPAIGN.apparel }]
-  const [slide, setSlide] = useState(0)
+  const slides = CAMPAIGN.hero
+  const [{ slide, prev }, setSlides] = useState({ slide: 0, prev: -1 })
+  const go = next => setSlides(state => state.slide === next ? state : { slide: next, prev: state.slide })
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
-    const t = setTimeout(() => setSlide(s => (s + 1) % slides.length), 6000)
+    if (reducedMotion()) return undefined
+    const t = setTimeout(() => go((slide + 1) % slides.length), 6500)
     return () => clearTimeout(t)
   }, [slide, slides.length])
+
   const words = String(settings.heroTitle || '').replace(/\.$/, '').split(/\s+/)
   const half = Math.ceil(words.length / 2)
+  const root = useRef(null)
+  const grid = useRef(null)
 
-  return <div className="Home">
+  // Hero entrance, scroll camera moves, story pin, lookbook drift and the crest window.
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!el || reducedMotion()) return undefined
+    const offReveal = revealIn(el)
+    let play = null
+    const ctx = gsap.context(() => {
+      const intro = gsap.timeline({ paused: true, defaults: { ease: 'power4.out' } })
+        .from('.HeroMedia', { scale: 1.12, opacity: 0, duration: 1.6, ease: 'power2.out' })
+        .from('.HeroTitle .LnIn', { yPercent: 118, rotateX: -55, opacity: 0, duration: 1.15, stagger: .1 }, .25)
+        .from('.HeroText .Label, .HeroSub, .HeroCtas', { y: 26, opacity: 0, duration: .9, stagger: .08, ease: 'power3.out' }, .55)
+        .from('.Badge', { scale: .4, rotate: -120, opacity: 0, duration: 1.2, ease: 'back.out(1.4)' }, .6)
+        .from('.HeroDots li, .HeroScroll', { x: 16, opacity: 0, duration: .6, stagger: .05, ease: 'power3.out' }, .8)
+      play = () => intro.play()
+      if (document.querySelector('.Intro')) window.addEventListener('atp:intro-done', play, { once: true })
+      else play()
+
+      // The ticker leans with the speed of the scroll.
+      const lean = gsap.quickTo('.TickerLean', 'skewX', { duration: .5, ease: 'power3.out' })
+      ScrollTrigger.create({ trigger: '.Ticker', start: 'top bottom', end: 'bottom top', onUpdate: self => lean(gsap.utils.clamp(-12, 12, self.getVelocity() / -260)), onLeave: () => lean(0), onLeaveBack: () => lean(0) })
+
+      if (!bigScreen()) return
+      // Hero: the camera pulls back and tips away as you leave the first screen.
+      gsap.to('.HeroMedia', { scale: .86, rotateX: 7, yPercent: -3, transformPerspective: 1600, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: '.Hero', start: 'top top', end: 'bottom top', scrub: .6 } })
+      gsap.to('.HeroText', { yPercent: -22, opacity: .15, ease: 'none', scrollTrigger: { trigger: '.Hero', start: '30% top', end: 'bottom top', scrub: .6 } })
+
+      // Story: pins, then the photo swings out of depth from a small tilted card to the full frame.
+      gsap.timeline({ scrollTrigger: { trigger: '.Story', start: 'top top', end: '+=90%', pin: true, scrub: .8, anticipatePin: 1 } })
+        .fromTo('.StoryFrame', { scale: .72, rotateX: 12, rotate: -4, transformPerspective: 1400, clipPath: 'inset(8% 10% 8% 10%)' }, { scale: 1, rotateX: 0, rotate: 0, clipPath: 'inset(0% 0% 0% 0%)', ease: 'none' }, 0)
+        .fromTo('.StoryFrame .Photo', { scale: 1.3 }, { scale: 1.02, ease: 'none' }, 0)
+        .fromTo('.StoryMark', { rotate: -16, yPercent: -40, opacity: .18 }, { rotate: 12, yPercent: -60, opacity: .4, ease: 'none' }, 0)
+
+      // Lookbook: the rail drifts sideways as the page moves.
+      const track = el.querySelector('.LookTrack')
+      if (track) gsap.to(track, { x: () => -Math.max(0, track.scrollWidth - window.innerWidth + 64), ease: 'none', scrollTrigger: { trigger: '.Looks', start: 'top 80%', end: 'bottom top', scrub: 1, invalidateOnRefresh: true } })
+      el.querySelectorAll('.Shot').forEach((shot, i) => gsap.fromTo(shot, { yPercent: 0 }, { yPercent: i % 2 ? 7 : -7, ease: 'none', scrollTrigger: { trigger: '.Looks', start: 'top bottom', end: 'bottom top', scrub: true } }))
+
+      // The crest window opens up as it comes into view.
+      gsap.timeline({ scrollTrigger: { trigger: '.Join', start: 'top 85%', end: 'center 45%', scrub: .7 } })
+        .fromTo('.JoinWindow', { scale: .55, rotate: -8 }, { scale: 1, rotate: 0, ease: 'none' }, 0)
+        .fromTo('.JoinWindow .Photo', { scale: 1.5 }, { scale: 1.05, ease: 'none' }, 0)
+    }, el)
+    return () => { if (play) window.removeEventListener('atp:intro-done', play); ctx.revert(); offReveal() }
+  }, [])
+
+  // The product grid arrives after the data, so it deals in on its own.
+  useLayoutEffect(() => {
+    if (loading || !grid.current) return undefined
+    const off = revealIn(grid.current.parentElement)
+    ScrollTrigger.refresh()
+    return off
+  }, [loading, sellers.length])
+
+  return <div className="Home" ref={root}>
     <section className="Hero" aria-roledescription="carousel" aria-label="ATP ROYALE">
-      {slides.map((s, i) => <div key={i} className={`HeroSlide ${i === slide ? 'on' : ''}`} aria-hidden={i !== slide}><Photo photo={s.photo || CAMPAIGN.heroLeft} src={s.src} eager={i === 0} sizes="100vw" widths={[900, 1500, 2200]} /></div>)}
-      <div className="Wrap HeroText">
-        <Label>ATP ROYALE</Label>
-        <h1><span>{words.slice(0, half).join(' ')}</span><span className="Gold">{words.slice(half).join(' ')}</span></h1>
-        <p>{settings.heroSubtitle}</p>
-        <Link className="Btn Gold" to="/catalog">{settings.primaryCta || 'Shop the collection'}<Arrow /></Link>
+      <div className="HeroMedia">
+        {slides.map((pair, i) => <div key={i} className={`HeroSlide${i === slide ? ' on' : ''}${i === prev ? ' was' : ''}`} aria-hidden={i !== slide}>
+          <div className="HeroHalf L"><Photo photo={pair[0]} src={i === 0 && own ? own : undefined} eager={i === 0} sizes="(max-width: 720px) 100vw, 60vw" widths={[700, 1100, 1600]} /></div>
+          <div className="HeroHalf R"><Photo photo={pair[1]} eager={i === 0} sizes="60vw" widths={[700, 1100, 1600]} /></div>
+        </div>)}
       </div>
-      <ol className="HeroDots" aria-label="Choose a photo">{slides.map((_, i) => <li key={i}><button type="button" aria-current={i === slide ? 'true' : undefined} onClick={() => setSlide(i)}>{String(i + 1).padStart(2, '0')}</button></li>)}</ol>
+      <div className="HeroShade" />
+      <div className="Wrap HeroText">
+        <p className="Label">ATP ROYALE</p>
+        <h1 className="HeroTitle"><span className="Ln"><span className="LnIn">{words.slice(0, half).join(' ')}</span></span><span className="Ln"><span className="LnIn Metal">{words.slice(half).join(' ')}</span></span></h1>
+        <p className="HeroSub">{settings.heroSubtitle}</p>
+        <div className="HeroCtas"><Link className="Btn" to="/catalog">{settings.primaryCta || 'Shop the collection'}<Arrow /></Link><a className="Btn Line" href="#lookbook">The lookbook</a></div>
+      </div>
+      <ol className="HeroDots" aria-label="Choose a photo">{slides.map((_, i) => <li key={i}><button type="button" aria-current={i === slide ? 'true' : undefined} onClick={() => go(i)}>{String(i + 1).padStart(2, '0')}</button></li>)}</ol>
       <a className="HeroScroll" href="#collections"><span><Icon icon="solar:arrow-down-linear" aria-hidden="true" /></span>Scroll to explore</a>
+      <div className="Badge" aria-hidden="true">
+        <svg viewBox="0 0 200 200"><defs><path id="badge-ring" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" /></defs><text><textPath href="#badge-ring" textLength="500">ATP ROYALE • COURT TO STREET • ABUJA • NG •</textPath></text></svg>
+        <CrestMark />
+      </div>
+    </section>
+
+    <section className="Ticker" aria-label="ATP ROYALE, court to street">
+      <div className="TickerLean"><div className="TickerTrack">{[0, 1].map(copy => <div className="TickerRow" key={copy} aria-hidden={copy === 1 ? 'true' : undefined}>{TICKER.map((word, i) => <Fragment key={word}><span className={i % 2 ? 'Outline' : ''}>{word}</span><CrestMark /></Fragment>)}</div>)}</div></div>
     </section>
 
     <section className="Split Collections" id="collections">
       <div className="SplitIntro">
-        <Label>Our collections</Label>
-        <h2>Explore<br />our collections</h2>
-        <p>Court clothing, equipment and everyday pieces from Amateur Tennis Pro.</p>
+        <p className="Label">Our collections</p>
+        <Lines lines={['Explore', <em key="e">our collections</em>]} />
+        <p data-rise="">Court clothing, equipment and everyday pieces from Amateur Tennis Pro.</p>
         <Link className="Btn Line" to="/catalog">Browse all<Arrow /></Link>
       </div>
-      <div className="Panels">{COLLECTIONS.map(([name, photo, to], i) => <Link key={name} className="Panel" to={to} style={{ '--i': i }}><Photo photo={photo} sizes="(max-width: 900px) 50vw, 20vw" widths={[480, 800]} /><span><strong>{name}</strong><em>Shop now <Arrow /></em></span></Link>)}</div>
+      <div className="Panels" data-deal="">{COLLECTIONS.map(([name, photo, to]) => <Link key={name} className="Panel" to={to}>
+        <span className="PanelPic"><Photo photo={photo} parallax sizes="(max-width: 960px) 50vw, 22vw" widths={[480, 800, 1100]} /></span>
+        <span className="PanelText"><strong>{name}</strong><em>Shop now <Arrow /></em></span>
+      </Link>)}</div>
     </section>
 
     <section className="Split Sellers">
       <div className="SplitIntro Sticky">
-        <Label>Featured products</Label>
-        <h2>New<br /><span className="Gold">in</span></h2>
-        <p>The latest pieces in the club shop.</p>
-        <Link className="Btn Gold" to="/catalog">Shop new in<Arrow /></Link>
+        <p className="Label">Featured products</p>
+        <Lines lines={['New', <em key="e">in</em>]} />
+        <p data-rise="">The latest pieces in the club shop.</p>
+        <Link className="Btn" to="/catalog">Shop new in<Arrow /></Link>
       </div>
-      <div>{loading ? <div className="Grid">{Array.from({ length: 8 }, (_, i) => <div className="Card Skeleton" key={i}><i /><b /><b /></div>)}</div> : error ? <Problem message={error} retry={reload} /> : sellers.length ? <div className="Grid">{sellers.map(product => <ProductCard key={product._id} product={product} />)}</div> : <p className="Quiet">The first pieces are on their way. Follow <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@amateurtennispro</a> to hear when they land.</p>}</div>
+      <div>{loading ? <div className="Grid">{Array.from({ length: 8 }, (_, i) => <div className="Card Skeleton" key={i}><i /><b /><b /></div>)}</div> : error ? <Problem message={error} retry={reload} /> : sellers.length ? <div className="Grid" ref={grid} data-deal="">{sellers.map(product => <ProductCard key={product._id} product={product} />)}</div> : <p className="Quiet">The first pieces are on their way. Follow <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@amateurtennispro</a> to hear when they land.</p>}</div>
     </section>
 
     <section className="Story">
-      <div className="StoryPic"><Photo photo={CAMPAIGN.court} sizes="(max-width: 900px) 100vw, 50vw" /></div>
+      <div className="StoryPic"><div className="StoryFrame"><Photo photo={CAMPAIGN.story} sizes="(max-width: 960px) 100vw, 50vw" widths={[800, 1200, 1600]} /></div></div>
       <div className="StoryText">
-        <img className="StoryMark" src={crest} alt="" />
-        <Label>Our story</Label>
-        <h2>Born on<br />the court,<br />made for<br /><span className="Gold">the street.</span></h2>
-        <p>ATP ROYALE is the club shop of Amateur Tennis Pro in Abuja. We make the kit our players train and compete in, and the pieces they wear everywhere after.</p>
+        <CrestMark tone="line" className="StoryMark" />
+        <p className="Label">Our story</p>
+        <Lines lines={['Born on', 'the court,', <em key="e">made for the street.</em>]} />
+        <p data-rise="">ATP ROYALE is the club shop of Amateur Tennis Pro in Abuja. We make the kit our players train and compete in, and the pieces they wear everywhere after.</p>
         <a className="Btn Line" href={`${CLIENT_URL}/about`}>Learn more<Arrow /></a>
       </div>
     </section>
 
-    <section className="Split Looks" id="lookbook">
-      <div className="SplitIntro">
-        <Label>Lookbook</Label>
-        <h2>The Royale<br />lifestyle</h2>
-        <p>Real players. Real fits. Tag @amateurtennispro to be featured.</p>
+    <section className="Looks" id="lookbook">
+      <div className="LooksHead">
+        <div><p className="Label">Lookbook</p><Lines lines={['The Royale', <em key="e">lifestyle</em>]} /></div>
+        <p data-rise="">Real players, real fits, on and off the court. Tag @amateurtennispro to be featured.</p>
         <a className="Btn Line" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">View the lookbook<Arrow /></a>
       </div>
-      <div className="LookRow">{LOOKS.map(photo => <a key={photo.page} href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="ATP on Instagram"><Photo photo={photo} sizes="(max-width: 900px) 50vw, 18vw" widths={[400, 700]} /></a>)}</div>
+      <div className="LookRail"><div className="LookTrack" data-deal="">{CAMPAIGN.looks.map((photo, i) => <a key={photo.page} className={`Shot S${i % 4}`} href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label={`${photo.alt}. ATP on Instagram`}><Photo photo={photo} sizes="(max-width: 720px) 70vw, 24vw" widths={[500, 800, 1100]} /></a>)}</div></div>
     </section>
 
     <section className="Promise" aria-label="Why buy from ATP ROYALE">
       <div><Icon icon="solar:delivery-linear" aria-hidden="true" /><p><strong>Delivery across Nigeria</strong><span>Fee shown before you pay</span></p></div>
       <div><Icon icon="solar:shield-check-linear" aria-hidden="true" /><p><strong>Faults put right</strong><span>Replacement or full refund</span></p></div>
-      <div><Icon icon="solar:refresh-circle-linear" aria-hidden="true" /><p><strong>Secure payments</strong><span>Card, transfer or USSD</span></p></div>
+      <div><Icon icon="solar:lock-keyhole-minimalistic-linear" aria-hidden="true" /><p><strong>Secure payments</strong><span>Card, transfer or USSD</span></p></div>
       <div><Icon icon="solar:box-linear" aria-hidden="true" /><p><strong>Track every order</strong><span>From payment to your door</span></p></div>
     </section>
 
     <section className="Join">
-      <div className="Wrap JoinInner">
-        <span className="JoinIcon"><Icon icon="solar:camera-linear" aria-hidden="true" /></span>
-        <div><h2>Join the club</h2><p>New drops and restocks land on Instagram first.</p></div>
-        <a className="Btn Gold" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Follow @amateurtennispro<Arrow /></a>
+      <div className="JoinWindow"><div className="JoinPic" style={{ '--crest': `url(${crestSolid})` }}><Photo photo={CAMPAIGN.join} sizes="(max-width: 960px) 90vw, 45vw" widths={[700, 1100, 1500]} /></div><CrestMark className="JoinCrest" /></div>
+      <div className="JoinText">
+        <p className="Label">The club</p>
+        <Lines lines={['Join', <em key="e">the club</em>]} />
+        <p data-rise="">New drops and restocks land on Instagram first. Follow along and be first on court.</p>
+        <a className="Btn" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Follow @amateurtennispro<Arrow /></a>
       </div>
     </section>
   </div>

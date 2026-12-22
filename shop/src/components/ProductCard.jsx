@@ -16,6 +16,7 @@ export default function ProductCard({ product }) {
   return <article className="Card">
     <div className="CardBox">
       <Link to={to} tabIndex={-1} aria-hidden="true"><ProductImage src={product.images?.[0]} alt="" loading="lazy" /></Link>
+      <i className="CardSheen" aria-hidden="true" />
       {(soldOut || product.badge) && <span className={`CardTag ${soldOut ? 'out' : ''}`}>{soldOut ? 'Sold out' : product.badge}</span>}
       {!soldOut && (hasOptions
         ? <Link className="CardQuick" to={to} aria-label={`Choose options for ${product.name}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" /></Link>

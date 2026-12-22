@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Icon } from '@iconify/react'
 import { useSearchParams } from 'react-router-dom'
+import Lines from '../components/Lines'
+import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
 import { GridSkeleton, Problem } from '../components/States'
+import { CAMPAIGN } from '../lib/campaign'
+import { revealIn } from '../lib/motion'
 import { useStoreData } from '../store/data'
 
 const section = product => product.category === 'Bags' ? 'Accessories' : product.category
@@ -28,9 +32,21 @@ export default function Catalog() {
   }, [products, query, category, sort, inStock])
   const filtered = query || category !== 'All' || inStock
 
-  const title = category === 'All' ? ['All', 'products'] : [category, '']
-  return <><header className="ShopHead"><div className="Wrap"><p className="Label">{category === 'All' ? 'The full collection' : 'ATP ROYALE'}</p><h1>{title[0]} {title[1] && <span className="Gold">{title[1]}</span>}</h1><p>{category === 'All' ? 'Every ATP ROYALE piece in the shop: clothing, court equipment and accessories.' : `Every ${category.toLowerCase()} piece in the ATP ROYALE shop.`}</p></div></header>
-  <div className="Wrap Catalog">
+  const head = useRef(null)
+  const body = useRef(null)
+  useLayoutEffect(() => revealIn(head.current), [category])
+  useLayoutEffect(() => (loading ? undefined : revealIn(body.current)), [loading, category])
+
+  const pictures = { Apparel: CAMPAIGN.apparel, Equipment: CAMPAIGN.equipment, Accessories: CAMPAIGN.accessories }
+  return <><header className="ShopHead" ref={head} key={category}><div className="Wrap ShopHeadIn">
+    <div>
+      <p className="Label">{category === 'All' ? 'The full collection' : 'ATP ROYALE'}</p>
+      <Lines as="h1" lines={category === 'All' ? ['All', <em key="e">products</em>] : [category, <em key="e">the edit</em>]} />
+      <p data-rise="">{category === 'All' ? 'Every ATP ROYALE piece in the shop: clothing, court equipment and accessories.' : `Every ${category.toLowerCase()} piece in the ATP ROYALE shop.`}</p>
+    </div>
+    <div className="ShopHeadPic"><Photo photo={pictures[category] || CAMPAIGN.shop} eager sizes="(max-width: 960px) 100vw, 45vw" widths={[700, 1100, 1500]} parallax /></div>
+  </div></header>
+  <div className="Wrap Catalog" ref={body}>
     <div className="Filters">
       <p className="Count">{loading || error ? '' : `${visible.length} ${visible.length === 1 ? 'piece' : 'pieces'}${query ? ` matching “${query}”` : ''}`}</p>
       <nav className="Tabs" aria-label="Sections">{categories.map(value => <button key={value} type="button" aria-pressed={category === value} onClick={() => update('category', value)}>{value}</button>)}</nav>
@@ -41,7 +57,7 @@ export default function Catalog() {
       </div>
     </div>
     {loading ? <GridSkeleton count={8} /> : error ? <Problem message={error} retry={reload} /> : visible.length
-      ? <div className="Grid">{visible.map(product => <ProductCard key={product._id} product={product} />)}</div>
+      ? <div className="Grid" data-deal="">{visible.map(product => <ProductCard key={product._id} product={product} />)}</div>
       : <div className="Empty"><h2>{filtered ? 'Nothing matches that search.' : 'No items yet.'}</h2><p>{filtered ? 'Try a shorter word, another section, or include sold-out items.' : 'New pieces are added often. Check back soon.'}</p>{filtered && <button className="Btn Ghost" onClick={() => setParams({})}>Clear search and filters</button>}</div>}
   </div></>
 }

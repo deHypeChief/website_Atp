@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import { getProduct } from '../lib/api'
 import { money } from '../lib/config'
+import { revealIn } from '../lib/motion'
 import ProductImage from '../components/ProductImage'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
@@ -29,6 +30,9 @@ export default function ProductDetail() {
   const product = products.find(item => item.slug === slug) || (fetched.slug === slug ? fetched.product : null)
   const loading = !product && (fetched.slug !== slug || fetched.loading)
   const error = fetched.slug === slug ? fetched.error : ''
+  const root = useRef(null)
+  const ready = Boolean(product)
+  useLayoutEffect(() => (ready ? revealIn(root.current) : undefined), [ready, slug])
 
   if (loading) return <div className="Wrap PageState" aria-busy="true"><p>Loading…</p></div>
   if (error || !product) return <div className="Wrap PageState"><h1>This item isn&apos;t in the shop.</h1><p>It may have sold out or been taken down.</p><Link className="Btn" to="/catalog">Shop all items</Link></div>
@@ -66,14 +70,14 @@ export default function ProductDetail() {
   const stockLine = allSoldOut ? 'Sold out' : available ? `${available} in stock${chosenColor ? ` in ${chosenColor.name}` : ''}. Leaves ATP within ${leaves} of payment.` : chosenColor ? `${chosenColor.name} is sold out.` : 'Sold out'
   const soldOut = allSoldOut || (!available && !colors.length && !product.sizes?.length)
 
-  return <div className="Wrap Product">
+  return <div className="Wrap Product" ref={root}>
     <nav aria-label="Breadcrumb"><ol className="Crumbs"><li><Link to="/catalog">Shop all</Link></li>{product.category && <li><Link to={`/catalog?category=${encodeURIComponent(product.category === 'Bags' ? 'Accessories' : product.category)}`}>{product.category}</Link></li>}</ol></nav>
     <section className="ProductMain">
-      <div className="Gallery">
+      <div className="Gallery" data-rise="">
         <ProductImage src={images[image]} alt={product.name} className="GalleryMain" />
         {images.length > 1 && <div className="Thumbs">{images.map((item, index) => <button type="button" aria-pressed={image === index} onClick={() => setImage(index)} key={`${item}-${index}`} aria-label={`Photo ${index + 1}`}><ProductImage src={item} /></button>)}</div>}
       </div>
-      <div className="Buy">
+      <div className="Buy" data-deal="">
         <p className="Label Plain">{[product.category, product.badge].filter(Boolean).join(' / ')}</p>
         <h1>{product.name}</h1>
         <p className="Price"><span>{money(product.price)}</span>{product.compareAtPrice > product.price && <del aria-label={`Was ${money(product.compareAtPrice)}`}>{money(product.compareAtPrice)}</del>}</p>
@@ -91,6 +95,6 @@ export default function ProductDetail() {
         </dl>
       </div>
     </section>
-    {related.length > 0 && <section className="Block" aria-labelledby="related-title"><header className="BlockHead"><h2 id="related-title">More {product.category ? product.category.toLowerCase() : 'from the shop'}</h2><Link className="TextLink" to={`/catalog?category=${encodeURIComponent(product.category)}`}>Shop all {product.category ? product.category.toLowerCase() : 'items'}</Link></header><div className="Grid">{related.map(item => <ProductCard key={item._id} product={item} />)}</div></section>}
+    {related.length > 0 && <section className="Block" aria-labelledby="related-title"><header className="BlockHead"><h2 id="related-title">More {product.category ? product.category.toLowerCase() : 'from the shop'}</h2><Link className="TextLink" to={`/catalog?category=${encodeURIComponent(product.category)}`}>Shop all {product.category ? product.category.toLowerCase() : 'items'}</Link></header><div className="Grid" data-deal="">{related.map(item => <ProductCard key={item._id} product={item} />)}</div></section>}
   </div>
 }
