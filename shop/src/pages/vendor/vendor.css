@@ -38,7 +38,8 @@
 .VdNote { margin: 0 0 12px; padding: 10px 14px; border-left: 2px solid var(--lime); background: var(--chalk); font-size: 14px; }
 .VdNote.warn { border-left-color: var(--warn); background: #f7ebe3; color: #5e2a0e; }
 .VdCheck { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
-.VdCheck input { width: 20px; height: 20px; margin-top: 2px; }
+.VdCheck input { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+.VdCheck a { text-decoration: underline; text-underline-offset: 3px; }
 .VdTerms, .VdNext { padding: 16px 18px; background: var(--chalk); border: 1px solid var(--line); }
 .VdTerms ul, .VdNext ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 .VdTerms ul { list-style: disc; }
