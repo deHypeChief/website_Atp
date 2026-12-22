@@ -31,13 +31,13 @@ export default function Navbar() {
   return <header className={`navV2 ${scrolled || location.pathname !== "/" ? "solid" : ""} ${open ? "menuOpen" : ""}`}>
     <nav>
       <Link className="navBrand" to="/"><img className="navLogoColor" src={logo} alt="ATP International" /><img className="navLogoLight" src={logoLight} alt="" aria-hidden="true" /></Link>
-      <div className="navLinks">{links.map(link => <NavLink key={link.to} to={link.to}>{link.name}</NavLink>)}<a {...shopLinkProps('/catalog')}>Shop</a></div>
+      <div className="navLinks">{links.map(link => <NavLink key={link.to} to={link.to}>{link.name}</NavLink>)}<a {...shopLinkProps('/')}>Shop</a></div>
       <div className="navTools">
         <a className="navCart" {...shopLinkProps('/cart')} aria-label="Open ATP ROYALE bag"><Icon icon="solar:bag-3-linear" /></a>
         {currentUser ? <Link className="navAccount" to="/u"><span>{currentUser.picture ? <img src={currentUser.picture} alt="" /> : name.charAt(0)}</span>{name}</Link> : <Link className="navJoin" to="/signup">Join ATP <Icon icon="solar:arrow-right-up-linear" /></Link>}
         <button className="navMenuButton" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Toggle navigation"><Icon icon={open ? "solar:close-circle-linear" : "solar:hamburger-menu-linear"} /></button>
       </div>
     </nav>
-    {open && <div className="navMobile">{links.map((link, index) => <NavLink key={link.to} to={link.to}><span>{String(index + 1).padStart(2, "0")}</span>{link.name}<Icon icon="solar:arrow-right-linear" /></NavLink>)}<a {...shopLinkProps('/catalog')}><span>{String(links.length + 1).padStart(2, "0")}</span>ATP ROYALE<Icon icon="solar:arrow-right-up-linear" /></a><div>{currentUser ? <Link to="/u">Open player dashboard</Link> : <><Link to="/login">Sign in</Link><Link to="/signup">Create account</Link></>}</div></div>}
+    {open && <div className="navMobile">{links.map((link, index) => <NavLink key={link.to} to={link.to}><span>{String(index + 1).padStart(2, "0")}</span>{link.name}<Icon icon="solar:arrow-right-linear" /></NavLink>)}<a {...shopLinkProps('/')}><span>{String(links.length + 1).padStart(2, "0")}</span>ATP ROYALE<Icon icon="solar:arrow-right-up-linear" /></a><div>{currentUser ? <Link to="/u">Open player dashboard</Link> : <><Link to="/login">Sign in</Link><Link to="/signup">Create account</Link></>}</div></div>}
   </header>;
 }

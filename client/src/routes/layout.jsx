@@ -53,7 +53,7 @@ import { openShopWithSession, shopHref } from "../libs/shop";
 
 // Hands the signed-in session to the shop when there is one, so a redirected player
 // is not asked to sign in again on the storefront.
-function ShopRedirect({ path = "/catalog" }) { useEffect(() => { if (!openShopWithSession(path)) window.location.replace(shopHref(path)); }, [path]); return null; }
+function ShopRedirect({ path = "/" }) { useEffect(() => { if (!openShopWithSession(path)) window.location.replace(shopHref(path)); }, [path]); return null; }
 function ProductRedirect() { const { slug } = useParams(); return <ShopRedirect path={`/product/${slug}`} />; }
 
 export default function App() {

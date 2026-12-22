@@ -32,7 +32,7 @@ export default function StorePromo({ placement = 'landing' }) {
     <aside className={`atpRoyaleBanner ${placement}`} aria-label="ATP ROYALE store">
       <div className="atpRoyaleMark"><img src={crest} alt="ATP ROYALE" /></div>
       <div><small>THE OFFICIAL ATP CLUB STORE</small><h2>Meet the new club standard.</h2><p>Court apparel, match equipment and daily ATP essentials—now in one dedicated store.</p></div>
-      <a {...shopLinkProps('/catalog')}>Visit ATP ROYALE <Icon icon="solar:arrow-right-up-linear" /></a>
+      <a {...shopLinkProps('/')}>Visit ATP ROYALE <Icon icon="solar:arrow-right-up-linear" /></a>
       <span className="atpRoyaleCourtLine" />
     </aside>
     {dialogOpen && <div className="royalePopScrim" onMouseDown={event => { if (event.target === event.currentTarget) dismiss() }}>
