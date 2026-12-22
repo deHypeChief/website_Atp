@@ -125,7 +125,7 @@ export default function Home() {
         <p className="Label">ATP ROYALE</p>
         <h1 className="HeroTitle"><span className="Ln"><span className="LnIn">{words.slice(0, half).join(' ')}</span></span><span className="Ln"><span className="LnIn Metal">{words.slice(half).join(' ')}</span></span></h1>
         <p className="HeroSub">{settings.heroSubtitle}</p>
-        <div className="HeroCtas"><Link className="Btn" to="/catalog">{settings.primaryCta || 'Shop the collection'}<Arrow /></Link><Link className="Btn Line" to="/#lookbook">The lookbook</Link></div>
+        <div className="HeroCtas"><Link className="Btn" to="/catalog">{settings.primaryCta || 'Shop the collection'}<Arrow /></Link><Link className="Btn Line" to="/lookbook">The lookbook</Link></div>
       </div>
       <ol className="HeroDots" aria-label="Choose a photo">{slides.map((_, i) => <li key={i}><button type="button" aria-current={i === slide ? 'true' : undefined} onClick={() => go(i)}>{String(i + 1).padStart(2, '0')}</button></li>)}</ol>
       <a className="HeroScroll" href="#collections"><span><Icon icon="solar:arrow-down-linear" aria-hidden="true" /></span>Scroll to explore</a>
@@ -177,11 +177,11 @@ export default function Home() {
     <section className="Looks" id="lookbook">
       <div className="LooksHead">
         <div><p className="Label">Lookbook</p><Lines lines={['The Royale', <em key="e">lifestyle</em>]} /></div>
-        <p data-rise="">Real players, real fits, on and off the court. Tag @amateurtennispro to be featured.</p>
-        <a className="Btn Line" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">View the lookbook<Arrow /></a>
+        <p data-rise="">Real players, real fits, on and off the court.</p>
+        <Link className="Btn Line" to="/lookbook">View the lookbook<Arrow /></Link>
       </div>
-      <div className="LookRail"><div className="LookTrack" data-deal="">{CAMPAIGN.looks.map((photo, i) => <a key={photo.alt} className={`Shot S${i % 4}`} href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label={`${photo.alt}. ATP on Instagram`}><Photo photo={photo} sizes="(max-width: 720px) 70vw, 24vw" widths={[500, 800, 1100]} /></a>)}</div></div>
-      <a className="Btn Line After" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">View the lookbook<Arrow /></a>
+      <div className="LookRail"><div className="LookTrack" data-deal="">{CAMPAIGN.looks.map((photo, i) => <Link key={photo.alt} className={`Shot S${i % 4}`} to={`/lookbook?look=${Math.max(0, CAMPAIGN.lookbook.indexOf(photo))}`} aria-label={`${photo.alt}. Open in the lookbook`}><Photo photo={photo} sizes="(max-width: 720px) 70vw, 24vw" widths={[500, 800, 1100]} /></Link>)}</div></div>
+      <Link className="Btn Line After" to="/lookbook">View the lookbook<Arrow /></Link>
     </section>
 
     <section className="Promise" aria-label="Why buy from ATP ROYALE">

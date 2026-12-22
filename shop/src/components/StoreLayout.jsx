@@ -64,7 +64,12 @@ export default function StoreLayout() {
     const want = new URLSearchParams(query).get('category')
     return (new URLSearchParams(location.search).get('category') || null) === want
   }
+  // Opening a lookbook photo only changes ?look=, and should leave the page where it is.
+  const lastPath = useRef(location.pathname)
   useEffect(() => {
+    const samePage = lastPath.current === location.pathname
+    lastPath.current = location.pathname
+    if (samePage && location.pathname === '/lookbook') return undefined
     if (!location.hash) jumpToTop()
     const t = setTimeout(() => {
       ScrollTrigger.refresh()
@@ -102,7 +107,7 @@ export default function StoreLayout() {
         <nav className="TopNav" aria-label="Main">
           <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined}>Home</Link>
           <div className="NavDrop" ref={shopRef}><button type="button" aria-expanded={shopOpen} onClick={() => setShopOpen(v => !v)} aria-current={location.pathname === '/catalog' ? 'page' : undefined}>Shop<Icon icon="solar:alt-arrow-down-linear" aria-hidden="true" /></button>{shopOpen && <div className="NavMenu">{sections.slice(1).map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>}</div>
-          <Link to="/#lookbook">Lookbook</Link>
+          <Link to="/lookbook" aria-current={location.pathname === '/lookbook' ? 'page' : undefined}>Lookbook</Link>
           <Link to="/#story">About</Link>
           <Link to="/help" aria-current={location.pathname === '/help' ? 'page' : undefined}>Help</Link>
         </nav>
@@ -140,7 +145,7 @@ export default function StoreLayout() {
         <div className="DrawerQuick">
           <Link to="/orders" onClick={close}><Icon icon="solar:box-linear" aria-hidden="true" />Your orders</Link>
           <Link to="/help" onClick={close}><Icon icon="solar:question-circle-linear" aria-hidden="true" />Help</Link>
-          <Link to="/#lookbook" onClick={close}><Icon icon="solar:gallery-wide-linear" aria-hidden="true" />Lookbook</Link>
+          <Link to="/lookbook" onClick={close}><Icon icon="solar:gallery-wide-linear" aria-hidden="true" />Lookbook</Link>
           <Link to="/#story" onClick={close}><Icon icon="solar:tennis-2-linear" aria-hidden="true" />Our story</Link>
         </div>
         <div className="DrawerAccount">{user
