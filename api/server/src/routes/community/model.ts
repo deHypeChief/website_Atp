@@ -13,6 +13,9 @@ const topicSchema = new mongoose.Schema({
   likedBy: { type: [String], default: [], select: false },
   viewers: { type: [String], default: [], select: false },
   lastActivityAt: { type: Date, default: Date.now },
+  // Players who reported the post. Three reports hide it until an admin looks.
+  reportedBy: { type: [String], default: [], select: false },
+  reportCount: { type: Number, default: 0 },
 }, { timestamps: true });
 
 const commentSchema = new mongoose.Schema({
@@ -21,6 +24,8 @@ const commentSchema = new mongoose.Schema({
   parent: { type: mongoose.Schema.Types.ObjectId, ref: "CommunityComment", default: null },
   body: { type: String, required: true, trim: true, maxlength: 1500 },
   status: { type: String, enum: ["visible", "removed"], default: "visible" },
+  reportedBy: { type: [String], default: [], select: false },
+  reportCount: { type: Number, default: 0 },
 }, { timestamps: true });
 
 export const CommunityTopic = mongoose.model("CommunityTopic", topicSchema);

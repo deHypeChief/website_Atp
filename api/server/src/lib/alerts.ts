@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Admin from "../routes/admin/model";
-import { atpEmail, sendAtpMail } from "../middleware/sendMail";
+import { atpEmail, esc, sendAtpMail } from "../middleware/sendMail";
 
 /**
  * Something that stopped working and needs a person: shown on Today and emailed to the owners
@@ -36,7 +36,7 @@ export async function raiseAlert(kind: string, title: string, message: string) {
     if (alert.emailedAt && now.getTime() - new Date(alert.emailedAt).getTime() < EMAIL_EVERY) return;
     const owners: any[] = await Admin.find({ $or: [{ adminRole: { $in: ["owner", "admin"] } }, { adminRole: { $exists: false } }] }).select("adminEmail").lean();
     const to = owners.map(o => o.adminEmail).filter(Boolean);
-    for (const email of to) await sendAtpMail(email, `ATP website: ${title}`, atpEmail({ title, content: `<p>${message}</p><p>This shows on the admin's Today page until it's fixed or dismissed.</p>` })).catch(() => false);
+    for (const email of to) await sendAtpMail(email, `ATP website: ${title}`, atpEmail({ title, content: `<p>${esc(message)}</p><p>This shows on the admin's Today page until it's fixed or dismissed.</p>` })).catch(() => false);
     await SystemAlert.updateOne({ kind }, { $set: { emailedAt: now } });
   } catch (error) {
     console.error("Could not raise alert", kind, error);

@@ -1,3 +1,4 @@
+import { esc } from "../../middleware/sendMail";
 import Elysia, { t } from "elysia";
 import mongoose from "mongoose";
 import { randomUUID } from "crypto";
@@ -68,7 +69,7 @@ async function tellPlayers(playerIds: string[], title: string, message: string, 
     const users: any[] = await mongoose.model("User").find({ _id: { $in: playerIds } }).select("email fullName username").lean();
     await Promise.all(users.map((u) => sendAtpMail(u.email, title, atpEmail({
         title,
-        content: `<p>Hi ${firstName(u)},</p><p>${escapeHtml(message).replace(/\n/g, "<br/>")}</p>${coachName ? `<p>— ${escapeHtml(coachName)}, your ATP coach</p>` : ""}<p><a href="${process.env.ACTIVE_ORIGIN || "https://atpinternational.org"}/u/coach">Open My coach</a></p>`,
+        content: `<p>Hi ${esc(firstName(u))},</p><p>${escapeHtml(message).replace(/\n/g, "<br/>")}</p>${coachName ? `<p>— ${escapeHtml(coachName)}, your ATP coach</p>` : ""}<p><a href="${process.env.ACTIVE_ORIGIN || "https://atpinternational.org"}/u/coach">Open My coach</a></p>`,
     })).catch(() => false)));
 }
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));

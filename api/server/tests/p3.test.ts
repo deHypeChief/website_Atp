@@ -1,0 +1,45 @@
+import { test, expect } from "bun:test";
+import mongoose from "mongoose";
+import { Elysia } from "elysia";
+import { jwt } from "@elysiajs/jwt";
+test("tournaments section server", async () => {
+  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_p3`); await mongoose.connection.db!.dropDatabase(); await mongoose.connection.db!.collection("adminsecuritypolicies").insertOne({ key: "primary", requireTwoStep: false }); // admins in these tests sign in without two-step
+  const { default: admin } = await import("../src/routes/admin/plugin");
+  const { default: match } = await import("../src/routes/match/plugin");
+  const base = `http://localhost:${new Elysia().use(admin).use(match).listen(0).server!.port}`;
+  const db = mongoose.connection.db!;
+  const aid = new mongoose.Types.ObjectId(); await db.collection("admins").insertOne({ _id: aid, adminName: "A", adminEmail: "a@a.test", pin: "x" });
+  const sg = new Elysia().use(jwt({ name: "a", secret: "a" })).get("/", ({ a }) => a.sign({ adminId: String(aid) })).listen(0);
+  const tok = await (await fetch(`http://localhost:${sg.server!.port}/`)).text();
+  const H = { authorization: `Bearer ${tok}` };
+  const now = Date.now(), day = 864e5;
+  const u1 = (await db.collection("users").insertOne({ fullName: "Amaka" })).insertedId, u2 = (await db.collection("users").insertOne({ fullName: "Bayo" })).insertedId;
+  const up = (await db.collection("tournaments").insertOne({ name: "Xmas Open", date: new Date(now + 10 * day), closedAt: null, category: "adult amatuer", location: "Lagos", price: "40000", publicRegistrationAt: new Date(now + day) })).insertedId;
+  const on = (await db.collection("tournaments").insertOne({ name: "Dec Cup", date: new Date(now + 5 * day), closedAt: null, category: "x", location: "Abuja", price: "20000" })).insertedId;
+  await db.collection("tournaments").insertOne({ name: "June Cup", date: new Date(now - 90 * day), closedAt: new Date(now - 80 * day), category: "x", location: "Lagos", price: "20000" });
+  await db.collection("matches").insertMany([{ tournament: up, user: u1, token: "ATP-AAA111", tourCheck: true, flutterPaymentId: "1" }, { tournament: up, user: u2, token: "ATP-BBB222", tourCheck: false, flutterPaymentId: "2" }, { tournament: on, user: u1, token: "ATP-CCC333", flutterPaymentId: "3" }]);
+  await db.collection("tournamentdraws").insertOne({ tournament: on, size: 8, slots: [], released: true });
+  await db.collection("custommatches").insertMany([{ matchId: "m1", tournament: on, status: "completed", participants: [] }, { matchId: "m2", tournament: on, status: "active", participants: [] }]);
+  const list: any = await (await fetch(`${base}/admin/tournaments`, { headers: H })).json();
+  const by = (n: string) => list.tournaments.find((t: any) => t.name === n);
+  expect(by("Xmas Open")).toMatchObject({ stage: "upcoming", registered: 2, checkedIn: 1, matches: 0 });
+  expect(by("Xmas Open").membersOnlyUntil).toBeTruthy();
+  expect(by("Dec Cup")).toMatchObject({ stage: "underway", registered: 1, matches: 2, results: 1, draw: { size: 8, released: true } });
+  expect(by("June Cup").stage).toBe("closed");
+  expect((await (await fetch(`${base}/admin/tournaments/${up}`, { headers: H })).json() as any).tournament.name).toBe("Xmas Open");
+  expect((await fetch(`${base}/admin/tournaments`)).status).toBe(401);
+  const wrong: any = await (await fetch(`${base}/match/admin/tourCheck/ATP-CCC333?tournament=${up}`, { headers: H })).json();
+  expect(wrong.message).toContain("Dec Cup");
+  const ok1: any = await (await fetch(`${base}/match/admin/tourCheck/ATP-BBB222?tournament=${up}`, { headers: H })).json();
+  expect(ok1.message).toBe("Bayo is checked in.");
+  const ok2: any = await (await fetch(`${base}/match/admin/tourCheck/ATP-BBB222?tournament=${up}`, { headers: H })).json();
+  expect(ok2.message).toBe("Bayo is already checked in.");
+  expect((await fetch(`${base}/match/admin/tourCheck/ATP-ZZZ999`, { headers: H })).status).toBe(400);
+  expect((await fetch(`${base}/match/admin/tourCheck/ATP-AAA111`)).status).toBe(401);
+  // saving a registration keeps its ticket code; a new one gets a code
+  const Match = mongoose.model("Match");
+  const m: any = await Match.findOne({ token: "ATP-AAA111" }); m.won = true; await m.save();
+  expect((await Match.findById(m._id).lean() as any).token).toBe("ATP-AAA111");
+  const fresh: any = await new Match({ tournament: on, user: u2, flutterPaymentId: "4" }).save();
+  expect(fresh.token).toMatch(/^ATP-[A-Z0-9]{6}$/);
+});

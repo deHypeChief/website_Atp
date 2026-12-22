@@ -5,6 +5,9 @@ export const login = async (payload) => {
   return response;
 };
 
+export const confirmEmail = async (payload) => (await api.post("/verify-email", payload)).data;
+export const resendEmailCode = async (payload) => (await api.post("/verify-email/resend", payload)).data;
+
 export const register = async (payload) => {
   const response = await api.post("/createUser", payload);
   return response.data;
@@ -369,9 +372,9 @@ export const getSiteContent = async () => {
   return { ...response.data.content, copy: response.data.copy || {} };
 };
 
-export const deleteUserAccount = async () => {
+export const deleteUserAccount = async (password) => {
   try {
-    const response = await api.delete('/delUserData');
+    const response = await api.delete('/delUserData', { data: { password } });
     return response.data;
   } catch (error) {
     console.error('Error deleting user account:', error);
@@ -392,6 +395,7 @@ export const getCommunityTopics = async participantId => (await api.get('/commun
 export const createCommunityPost = async payload => (await api.post('/community/topics', payload)).data;
 export const getCommunityTopic = async (id, viewerId) => (await api.get(`/community/topics/${id}`, { params: { viewerId } })).data;
 export const likeCommunityTopic = async ({topicId, participantId}) => (await api.post(`/community/topics/${topicId}/like`, {participantId})).data;
+export const reportCommunityContent = async (kind, id, reason = '') => (await api.post(`/community/${kind}/${id}/report`, { reason })).data;
 export const postCommunityComment = async ({topicId, body, parentId}) => (await api.post(`/community/topics/${topicId}/comments`, {body, parentId})).data;
 export const getLiveDraws = async () => (await api.get('/match-centre/live')).data.draws || [];
 export const getRankings = async () => (await api.get('/leader/rankings')).data.rankings || [];

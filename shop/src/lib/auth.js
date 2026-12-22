@@ -4,7 +4,7 @@ const encodeSession = value => btoa(unescape(encodeURIComponent(value)))
 const decodeSession = value => decodeURIComponent(escape(atob(value)))
 
 /** A path inside the shop to go back to; anything else becomes the shop's home. */
-export const safeReturnPath = path => typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') ? path : '/'
+export const safeReturnPath = path => typeof path === 'string' && /^\/(?![/\\])/.test(path) ? path : '/'
 
 /** True when a saved session's token has run out (a token that can't be read is left to the server to judge). */
 export function sessionExpired(token) {

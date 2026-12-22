@@ -1,8 +1,9 @@
+import { esc } from "../../../middleware/sendMail";
 import { effectiveStatus } from "../../../lib/planStatus";
 import Elysia from "elysia";
 import mongoose from "mongoose";
 import { isAdmin_Authenticated } from "../../../middleware/isAdminAuth";
-import User from "../../user/model";
+import User, { PRIVATE_USER_FIELDS } from "../../user/model";
 import { Subscription } from "../../subscriptions/model";
 import TrainingPackage from "../../subscriptions/trainingPackage.model";
 import Coach from "../../coach/model";
@@ -73,8 +74,8 @@ const userDetails = new Elysia()
         await ResetToken.deleteMany({ userId: user._id });
         await Notify.create({ userID: user._id, type: "info", category: "general", title: "Your email was updated", message: `The ATP team changed your account email to ${email}. Sign in with this email from now on.` });
         const name = user.fullName || "there";
-        sendAtpMail(email, "Your ATP account email was updated", atpEmail({ title: "Email updated", content: `<p>Hi ${name},</p><p>The ATP team has set this address, <b>${email}</b>, as the email for your ATP account. Use it to sign in from now on; your password hasn't changed.</p>` }));
-        if (before) sendAtpMail(before, "Your ATP account email was changed", atpEmail({ title: "Email changed", content: `<p>Hi ${name},</p><p>The ATP team changed the email on your ATP account from this address to <b>${email}</b>. If you didn't ask for this, contact the ATP team.</p>` }));
+        sendAtpMail(email, "Your ATP account email was updated", atpEmail({ title: "Email updated", content: `<p>Hi ${esc(name)},</p><p>The ATP team has set this address, <b>${email}</b>, as the email for your ATP account. Use it to sign in from now on; your password hasn't changed.</p>` }));
+        if (before) sendAtpMail(before, "Your ATP account email was changed", atpEmail({ title: "Email changed", content: `<p>Hi ${esc(name)},</p><p>The ATP team changed the email on your ATP account from this address to <b>${email}</b>. If you didn't ask for this, contact the ATP team.</p>` }));
         return { message: "Email updated. The player has been told at both addresses.", email };
     })
     .get("/users/:id/overview", async ({ params, set }) => {
@@ -82,7 +83,7 @@ const userDetails = new Elysia()
             set.status = 400;
             return { message: "Invalid user id" };
         }
-        const user: any = await User.findById(params.id).select("-password -socialToken").lean();
+        const user: any = await User.findById(params.id).select(PRIVATE_USER_FIELDS).lean();
         if (!user) {
             set.status = 404;
             return { message: "User not found" };

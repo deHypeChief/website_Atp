@@ -56,7 +56,7 @@ export const PAYMENT_MESSAGES = {
  */
 export function ticketPaymentProblem(
     payment: any,
-    expected: { reference: string; tournamentId: string; userId: string; email?: string; price: unknown }
+    expected: { reference: string; tournamentId: string; userId: string; email?: string; price: unknown; recordedKobo?: number }
 ): string | null {
     if (!payment) return "Paystack returned no transaction";
     if (payment.status !== "success") return `transaction status is "${payment.status}"`;
@@ -66,12 +66,11 @@ export function ticketPaymentProblem(
 
     const fullPrice = parseNaira(expected.price);
     if (fullPrice === null) return "tournament price is not a valid amount";
-    // A Premium member's ticket was started at the member price; our server wrote that discount
-    // into the transaction's metadata when it opened the payment, so it can be trusted here.
-    const meta0 = typeof payment.metadata === "object" && payment.metadata ? payment.metadata : null;
-    const memberDiscount = Math.min(100, Math.max(0, Number(meta0?.memberDiscount) || 0));
-    const price = memberDiscount ? Math.round(fullPrice * (1 - memberDiscount / 100)) : fullPrice;
-    if (Number(payment.amount) < Number(toKobo(price))) return `paid ${payment.amount} kobo, expected ${toKobo(price)}`;
+    // The amount ATP recorded when it started the payment (the member price for a Premium member).
+    // Metadata can be set by whoever opens a Paystack checkout, so it never lowers the price.
+    // A payment started before amounts were recorded must cover the full price.
+    const expectedKobo = expected.recordedKobo ?? Number(toKobo(fullPrice));
+    if (Number(payment.amount) < expectedKobo) return `paid ${payment.amount} kobo, expected ${expectedKobo}`;
 
     const paidBy = String(payment.customer?.email || "").toLowerCase();
     if (!expected.email || paidBy !== expected.email.toLowerCase()) return "paid by a different email";

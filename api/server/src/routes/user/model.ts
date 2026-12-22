@@ -16,6 +16,11 @@ interface IUser extends Document {
   socialType: string;
   assignedCoach: ObjectId;
   resetToken: string;
+  tokenVersion: number;
+  emailVerified?: boolean;
+  emailCode?: string;
+  emailCodeExpires?: Date;
+  emailCodeTries?: number;
   comparePassword(candidatePin: string): Promise<boolean>;
 }
 
@@ -25,6 +30,13 @@ const userSchema = new mongoose.Schema<IUser>({
   loginFails: { type: Number, default: 0 },
   lockedUntil: { type: Date, default: null },
   password: { type: String },
+  // Raised on a password change, reset or "sign out everywhere": older sign-in tokens stop working.
+  tokenVersion: { type: Number, default: 0, select: false },
+  // Accounts made before email confirmation existed have no value here and count as confirmed.
+  emailVerified: { type: Boolean },
+  emailCode: { type: String, select: false },          // hashed 6-digit confirmation code
+  emailCodeExpires: { type: Date, select: false },
+  emailCodeTries: { type: Number, default: 0, select: false },
   email: { type: String, required: true, validate: [validator.isEmail, 'Invalid email address'] },
   fullName: { type: String, trim: true, default: '' },
   phoneNumber: { type: String, default: '' },
@@ -39,7 +51,10 @@ const userSchema = new mongoose.Schema<IUser>({
     type: Schema.Types.ObjectId,
     ref: 'Coach',
   },
-});
+}, { timestamps: true });
+
+/** Fields never sent to a browser, not even the account's owner. */
+export const PRIVATE_USER_FIELDS = "-password -tokenVersion -emailCode -emailCodeExpires -emailCodeTries -loginFails -lockedUntil -socialToken -resetToken";
 
 // Pre-save hook for password hashing
 userSchema.pre('save', async function (next) {

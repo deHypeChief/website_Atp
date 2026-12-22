@@ -22,7 +22,7 @@ const security = new Elysia()
         if (on && !admin.totpEnabled) { set.status = 400; return { message: "Turn on two-step sign-in for yourself first." }; }
         await SecurityPolicy.updateOne({ key: "primary" }, { $set: { requireTwoStep: on, updatedBy: admin.adminName || admin.adminEmail } }, { upsert: true });
         forgetPolicy();
-        return { message: on ? "Two-step sign-in is now required for Owner and Finance admins." : "Two-step sign-in is now optional.", requireTwoStep: on };
+        return { message: on ? "Two-step sign-in is now required for every admin." : "Two-step sign-in is now optional.", requireTwoStep: on };
     })
     .post("/security/two-step/setup", async ({ admin }: any) => {
         const secret = newSecret();

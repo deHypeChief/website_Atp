@@ -107,7 +107,7 @@ export async function notifyBuyer(order: any, kind: Kind, extra?: string) {
     const { title, body } = MESSAGES[kind](order, extra);
     const user: any = await User.findById(order.user).select("email fullName").lean();
     await sendNotification({ userID: order.user, title, message: body, type: kind === "out_of_stock" || kind === "cancelled" ? "alert" : "info", category: "billing" });
-    if (user?.email) await sendAtpMail(user.email, title, atpEmail({ title, content: `<p>Hi ${user.fullName || "there"},</p><p>${body}</p>` }));
+    if (user?.email) await sendAtpMail(user.email, title, atpEmail({ title, content: `<p>Hi ${esc(user.fullName || "there")},</p><p>${body}</p>` }));
   } catch (error) {
     console.error("Store notification failed", error);
   }

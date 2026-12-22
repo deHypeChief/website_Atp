@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/_admin/community/')({ component: Clubhouse })
 
-type Topic = { _id: string, title: string, prompt: string, tag: string, status: 'draft' | 'published' | 'locked', pinned: boolean, replyCount?: number }
-type Comment = { _id: string, body: string, status: 'visible' | 'removed', createdAt: string, topic?: { title: string }, author?: { fullName?: string, username?: string } }
+type Topic = { _id: string, title: string, prompt: string, tag: string, status: 'draft' | 'published' | 'locked', pinned: boolean, replyCount?: number, reportCount?: number, author?: { fullName?: string, username?: string } | null }
+type Comment = { _id: string, body: string, status: 'visible' | 'removed', createdAt: string, reportCount?: number, topic?: { title: string }, author?: { fullName?: string, username?: string } }
 const blank: Omit<Topic, '_id'> = { title: '', prompt: '', tag: 'Open court', status: 'draft', pinned: false }
 const STATUS: Record<Topic['status'], { label: string, cls: string }> = {
   draft: { label: 'Draft', cls: 'bg-muted text-muted-foreground' },
@@ -61,7 +61,7 @@ function Clubhouse() {
                 <li key={t._id} className="flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4">
                   {t.pinned ? <Pin className="h-4 w-4 text-[#9be229]" aria-label="Pinned" /> : <MessageSquare className="h-4 w-4 text-muted-foreground" />}
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs"><span className="font-medium text-muted-foreground">{t.tag}</span><span className={`rounded-full px-2 py-0.5 font-semibold ${STATUS[t.status].cls}`}>{STATUS[t.status].label}</span></div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs"><span className="font-medium text-muted-foreground">{t.tag}</span><span className={`rounded-full px-2 py-0.5 font-semibold ${STATUS[t.status].cls}`}>{STATUS[t.status].label}</span>{!!t.reportCount && <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700 dark:bg-red-950 dark:text-red-300">Reported {t.reportCount}×</span>}{t.author && <span className="text-muted-foreground">by {t.author.fullName || t.author.username}</span>}</div>
                     <p className="mt-1 font-medium">{t.title}</p>
                     <p className="text-sm text-muted-foreground">{t.replyCount || 0} {t.replyCount === 1 ? 'reply' : 'replies'}</p>
                   </div>
@@ -80,6 +80,7 @@ function Clubhouse() {
                     <p className="text-xs text-muted-foreground"><b className="text-foreground">{c.author?.fullName || c.author?.username || 'Member'}</b> on {c.topic?.title || 'a deleted discussion'} · {new Date(c.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p>
                     <p className="mt-1.5 whitespace-pre-line text-sm">{c.body}</p>
                     {c.status === 'removed' && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">Hidden from members</p>}
+                    {!!c.reportCount && <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">Reported {c.reportCount}×</p>}
                   </div>
                   <Button variant="outline" size="sm" disabled={moderate.isPending} onClick={() => moderate.mutate({ id: c._id, status: c.status === 'visible' ? 'removed' : 'visible' })}>
                     {c.status === 'visible' ? <><EyeOff className="mr-2 h-4 w-4" />Remove</> : <><Eye className="mr-2 h-4 w-4" />Restore</>}

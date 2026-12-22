@@ -57,7 +57,7 @@ export function MySignIn() {
   </section>
 }
 
-/** Owner only: make two-step sign-in required for Owner and Finance admins. */
+/** Owner only: make two-step sign-in required for every admin (the default). */
 export function SignInRules() {
   const qc = useQueryClient()
   const q = useMySecurity()
@@ -68,7 +68,7 @@ export function SignInRules() {
   return <section className="space-y-3 rounded-lg border bg-card p-5">
     <div>
       <h2 className="text-base font-semibold">Sign-in rules</h2>
-      <p className="text-sm text-muted-foreground">Two-step sign-in is <strong>{required ? 'required' : 'optional'}</strong> for Owner and Finance admins. When it's required, anyone in those roles without it can only set it up until they have. Staff aren't affected.</p>
+      <p className="text-sm text-muted-foreground">Two-step sign-in is <strong>{required ? 'required' : 'optional'}</strong> for every admin. When it's required, an admin without it can only set it up until they have. Keep it on: a stolen PIN alone then isn't enough to get in.</p>
     </div>
     {!q.data?.twoStep && <p className="text-sm text-muted-foreground">Turn on two-step sign-in for yourself first (above).</p>}
     <Button variant={required ? 'outline' : 'default'} disabled={save.isPending || (!required && !q.data?.twoStep)} onClick={() => { if (window.confirm(required ? 'Make two-step sign-in optional again?' : 'Require two-step sign-in for every Owner and Finance admin? Anyone without it will have to set it up before doing anything else.')) save.mutate(!required) }}>{required ? 'Make it optional' : 'Require two-step sign-in'}</Button>

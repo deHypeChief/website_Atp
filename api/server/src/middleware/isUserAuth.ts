@@ -1,6 +1,6 @@
 import type { Elysia } from "elysia";
 import { jwtUser } from "./jwt";
-import User from "../routes/user/model";
+import User, { PRIVATE_USER_FIELDS } from "../routes/user/model";
 
 export const isUser_Authenticated = (app: Elysia) =>
     app
@@ -21,7 +21,13 @@ export const isUser_Authenticated = (app: Elysia) =>
             }
 
             const { userId } = payload;
-            const user = await User.findById(userId).select('-password');
+            const record: any = await User.findById(userId).select('+tokenVersion');
+            // A password change, reset or "sign out everywhere" raises tokenVersion; older tokens stop here.
+            if (!record || (record.tokenVersion || 0) !== (Number((payload as any).v) || 0)) {
+                set.status = 401;
+                throw new Error('Please sign in again');
+            }
+            const user = await User.findById(userId).select(PRIVATE_USER_FIELDS);
             if (!user) {
                 set.status = 401;
                 throw new Error('User not found');

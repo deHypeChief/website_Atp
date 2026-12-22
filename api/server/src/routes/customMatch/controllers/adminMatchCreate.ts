@@ -1,3 +1,4 @@
+import { esc } from "../../../middleware/sendMail";
 import Elysia from "elysia";
 import mongoose from "mongoose";
 import { CustomMatch } from "../model";
@@ -74,7 +75,7 @@ export const notifyParticipants = async (
             atpEmail({
                 title,
                 content: `
-              <p>Hi ${nameById.get(userId)},</p>
+              <p>Hi ${esc(nameById.get(userId))},</p>
               <p>${body}</p>
               <p>Your fixtures are on your ATP dashboard under <strong>Matches</strong>.</p>
               <p>The ATP Team</p>

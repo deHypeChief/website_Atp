@@ -35,7 +35,7 @@ const SubscriptionSchema = new mongoose.Schema<ISubscription>({
     membership: {
         status: { type: String, default: "Not Paid" },
         plan: { type: String, enum: ["monthly", "quarterly", "yearly", "none"], required: true },
-        autoRenew: { type: Boolean, defualut: false },
+        autoRenew: { type: Boolean, default: false },
         endDate: { type: Date },
         gracePeriod: { type: Date }, // Added grace period for membership
         remindedFor: { type: Date, default: null },

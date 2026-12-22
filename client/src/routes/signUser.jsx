@@ -5,15 +5,23 @@ import { useMutation } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../libs/hooks/use-auth";
 import { completeAuthRedirect } from "../libs/shop";
+import { confirmEmail, resendEmailCode } from "../libs/api/api.endpoints";
 import heroImage from "../assets/brand/hero-pro-player.jpg";
 
+const SHELL_TEXT = {
+  login: ["Welcome back", "Sign in to your training, tournaments and tennis community."],
+  signup: ["Join the club", "Create your player profile and keep everything ATP in one place."],
+  verify: ["Check your email", "Enter the 6-digit code we sent you to finish setting up your account."],
+};
+
 function AuthShell({ mode, children, foot }) {
-  const login = mode === "login";
+  const narrow = mode !== "signup";
+  const [title, lead] = SHELL_TEXT[mode] || SHELL_TEXT.login;
   return <main className="authV4">
     <section className="authSide">
-      <div className={`authCard${login ? "" : " wide"}`}>
-        <h1>{login ? "Welcome back" : "Join the club"}</h1>
-        <p className="authLead">{login ? "Sign in to your training, tournaments and tennis community." : "Create your player profile and keep everything ATP in one place."}</p>
+      <div className={`authCard${narrow ? "" : " wide"}`}>
+        <h1>{title}</h1>
+        <p className="authLead">{lead}</p>
         {children}
       </div>
       {foot}
@@ -71,7 +79,16 @@ export function Login() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   useEffect(() => { isAuthenticated().then(auth => auth && completeAuthRedirect(navigate, location.search)); }, []);
-  const login = useMutation({ mutationFn: userLogin, onSuccess: () => completeAuthRedirect(navigate, location.search), onError: err => setError(networkMessage(err, "We could not sign you in.")) });
+  const login = useMutation({
+    mutationFn: userLogin,
+    onSuccess: () => completeAuthRedirect(navigate, location.search),
+    onError: err => {
+      // Right password, unconfirmed email: the server has sent a code, so go and enter it.
+      const data = err?.response?.data;
+      if (data?.code === "VERIFY_EMAIL") return navigate(verifyPath(data.email || payload.email, location.search));
+      setError(networkMessage(err, "We could not sign you in."));
+    },
+  });
   const change = event => { const { name, value } = event.target; setPayload({ ...payload, [name]: name === "email" ? value.trim().toLowerCase() : value }); if (errors[name]) setErrors({ ...errors, [name]: "" }); };
   const submit = event => {
     event.preventDefault(); setError("");
@@ -109,7 +126,7 @@ function checkSignUp(p) {
   if (!digits) e.phoneNumber = "Enter your phone number.";
   else if (digits.length < 7 || digits.length > 15) e.phoneNumber = "Enter a valid phone number, e.g. 0803 123 4567.";
   if (!p.password) e.password = "Create a password.";
-  else if (p.password.length < 6) e.password = "Use at least 6 characters.";
+  else if (p.password.length < 8) e.password = "Use at least 8 characters.";
   if (!p.dob) e.dob = "Enter your date of birth.";
   else { const d = new Date(p.dob); if (Number.isNaN(d.getTime()) || d > new Date() || d.getFullYear() < 1900) e.dob = "Enter a real date of birth."; }
   if (!p.level) e.level = "Choose your playing level.";
@@ -126,7 +143,7 @@ export function SignUp() {
   useEffect(() => { isAuthenticated().then(auth => auth && completeAuthRedirect(navigate, location.search)); }, []);
   const signup = useMutation({
     mutationFn: userRegister,
-    onSuccess: () => navigate(`/login${location.search}`),
+    onSuccess: data => navigate(verifyPath(data?.email || payload.email, location.search)),
     onError: err => {
       const msg = networkMessage(err, "Your account could not be created. Please try again.");
       // Point "already taken" answers at the field they belong to.
@@ -159,7 +176,7 @@ export function SignUp() {
       <Field label="Username" error={errors.username}><input name="username" autoComplete="username" {...noFix} value={payload.username} onChange={change} placeholder="ada_obi" /></Field>
       <Field label="Email" error={errors.email}><input type="email" name="email" inputMode="email" autoComplete="email" {...noFix} value={payload.email} onChange={change} placeholder="you@example.com" /></Field>
       <Field label="Phone" error={errors.phoneNumber}><input type="tel" name="phoneNumber" inputMode="tel" autoComplete="tel" value={payload.phoneNumber} onChange={change} placeholder="0803 000 0000" /></Field>
-      <Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="new-password" value={payload.password} onChange={change} placeholder="At least 6 characters" /></Field>
+      <Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="new-password" value={payload.password} onChange={change} placeholder="At least 8 characters" /></Field>
       <Field label="Date of birth" error={errors.dob}><input type="date" name="dob" max={new Date().toISOString().slice(0, 10)} value={payload.dob} onChange={change} /></Field>
       <Field label="Playing level" error={errors.level} wide><select name="level" value={payload.level} onChange={change}><option value="">Choose your level</option><option value="kids amatuer">Junior foundation</option><option value="kids mid-level">Junior developing</option><option value="kids professional">Junior performance</option><option value="adult amatuer">Adult foundation</option><option value="adult mid-level">Adult developing</option><option value="adult professional">Adult performance</option></select></Field>
       {Object.values(errors).some(Boolean) && <p className="authNotice bad wide" role="alert"><Icon icon="solar:danger-circle-linear" />Please fix the highlighted fields.</p>}
@@ -168,5 +185,51 @@ export function SignUp() {
       <p className="authAgree wide">By creating an account, you agree to ATP&apos;s <Link to="/terms">Terms of use</Link> and confirm you&apos;ve read the <Link to="/privacy">Privacy policy</Link>. If you&apos;re under 18, a parent or guardian must agree for you.</p>
     </form>
     <p className="authAlt">Already a member? <Link to={`/login${location.search}`}>Sign in</Link></p>
+  </AuthShell>;
+}
+
+/** The confirmation page's address, keeping any "go back to the shop" redirect. */
+function verifyPath(email, search = "") {
+  const params = new URLSearchParams(search);
+  params.set("email", email || "");
+  return `/verify-email?${params.toString()}`;
+}
+
+export function VerifyEmail() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const email = params.get("email") || "";
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  // Keep the shop redirect (if any) for after sign-in, without the email.
+  const onward = (() => { const p = new URLSearchParams(location.search); p.delete("email"); const q = p.toString(); return q ? `?${q}` : ""; })();
+  const confirm = useMutation({
+    mutationFn: confirmEmail,
+    onSuccess: data => { localStorage.setItem("user-payload", JSON.stringify(data.data)); completeAuthRedirect(navigate, onward); },
+    onError: err => setError(networkMessage(err, "That code didn't work. Try again.")),
+  });
+  const resend = useMutation({
+    mutationFn: resendEmailCode,
+    onSuccess: () => { setError(""); setNotice("A new code is on its way. It can take a minute; check your spam folder too."); },
+    onError: err => setError(networkMessage(err, "We couldn't send a new code just now.")),
+  });
+  const submit = event => {
+    event.preventDefault(); setError(""); setNotice("");
+    const digits = code.replace(/\D/g, "");
+    if (digits.length !== 6) return setError("Enter the 6 digits from the email.");
+    confirm.mutate({ email, code: digits });
+  };
+  if (!email) return <AuthShell mode="verify"><p className="authNotice bad" role="alert"><Icon icon="solar:danger-circle-linear" />This link is missing your email address.</p><p className="authAlt"><Link to="/login">Sign in</Link> to get a new code.</p></AuthShell>;
+  return <AuthShell mode="verify">
+    <form className="authForm" onSubmit={submit} noValidate>
+      <p className="authNotice ok" role="status"><Icon icon="solar:letter-linear" /><span>We sent a code to <b>{email}</b>.</span></p>
+      <Field label="6-digit code"><input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={event => setCode(event.target.value.replace(/[^\d ]/g, ""))} placeholder="123456" autoFocus /></Field>
+      {notice && <p className="authNotice ok" role="status"><Icon icon="solar:check-circle-linear" />{notice}</p>}
+      {error && <p className="authNotice bad" role="alert"><Icon icon="solar:danger-circle-linear" />{error}</p>}
+      <button className="authSubmit" disabled={confirm.isPending}>{confirm.isPending ? "Checking…" : "Confirm and sign in"}<Icon icon="solar:arrow-right-linear" /></button>
+    </form>
+    <p className="authAlt">No email? <button type="button" className="authLinkButton" disabled={resend.isPending} onClick={() => resend.mutate({ email })}>{resend.isPending ? "Sending…" : "Send a new code"}</button></p>
   </AuthShell>;
 }

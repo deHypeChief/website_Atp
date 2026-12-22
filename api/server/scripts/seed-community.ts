@@ -1,3 +1,5 @@
+import { assertLocalDatabase } from "./localOnly";
+assertLocalDatabase();
 import mongoose from "mongoose";
 import { connectDb } from "../src/config/db.config";
 import Engagement from "../src/routes/engagement/model";

@@ -1,3 +1,4 @@
+/* global process, Bun, Buffer */
 // Production server for the site (copied into the image as server.js by the Dockerfile).
 // Serves the built files from ./dist, falling back to index.html for app routes, with the same
 // caching and gzip as before. A draw link (/draw/:id) gets its own link-preview tags, so it shows
@@ -17,6 +18,38 @@ const cacheControl = {
   ".svg": "public, max-age=31536000, immutable",
   ".webp": "public, max-age=31536000, immutable",
 };
+
+// Security headers for every response. The Content-Security-Policy lists the only places the page
+// may load scripts, styles, data and images from, so an injected script can't run or send data away.
+// API_ORIGIN (default: the live API) and CSP_CONNECT_EXTRA can widen it; CSP_REPORT_ONLY=1 reports
+// problems in the browser console without blocking anything.
+const API_ORIGIN = (process.env.API_ORIGIN || "https://api.atpinternational.org").replace(/\/$/, "");
+const ICONS = "https://api.iconify.design https://api.simplesvg.com https://api.unisvg.com";
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "media-src 'self' https:",
+  `connect-src 'self' ${API_ORIGIN} ${ICONS} ${process.env.CSP_CONNECT_EXTRA || ""}`.trim(),
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  ...(API_ORIGIN.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
+function securityHeaders(headers) {
+  headers.set(process.env.CSP_REPORT_ONLY === "1" ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy", CSP);
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  return headers;
+}
 
 const indexHtml = readFileSync(join(dist, "index.html"), "utf8");
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -39,7 +72,7 @@ function pageHtml(pathname) {
 }
 
 serve({
-  port: 3000,
+  port: Number(process.env.PORT || 3000),
   async fetch(req) {
     const url = new URL(req.url);
     let filePath = join(dist, url.pathname);
@@ -67,6 +100,7 @@ serve({
       });
 
       if (shouldCompress) headers.set("Content-Encoding", "gzip");
+      securityHeaders(headers);
 
       return new Response(body, { headers });
     } catch {

@@ -9,6 +9,7 @@ import { effectiveStatus, isActive } from "../../../lib/planStatus";
 import { Subscription } from "../model";
 import Notify from "../../notifications/model";
 import { referenceUser, toKobo } from "../../../lib/paystackHelpers";
+import PlanPayment from "../planPayment.model";
 import Coach from "../../coach/model";
 import mongoose from "mongoose";
 import { maxMonthsFor, trainingPrice } from "../../../lib/trainingPrice";
@@ -151,14 +152,18 @@ const subscriptions = new Elysia()
             }
 
             const membershipConfig = await duesFor(type as PlanKey);
-
+            const reference = `${referenceUser(user.username)}-membership-${type}-${Date.now()}`;
+            const amount = toKobo(membershipConfig.price);
+            // Recorded before checkout: the webhook only grants a plan it finds here, for this amount.
+            await PlanPayment.create({ reference, user: user._id, kind: "membership", plan: type, months: membershipConfig.duration, amountKobo: Number(amount), autoRenew: String(autoRenew) === "true" });
 
             const paystackResponse = await paystack_Transaction({
-                reference: `${referenceUser(user.username)}-membership-${type}-${Date.now()}`,
-                amount: toKobo(membershipConfig.price),
+                reference,
+                amount,
                 currency: "NGN",
                 callback_url: `${process.env.ACTIVE_ORIGIN}/u/bills/membership/${type}/${membershipConfig.duration}/${autoRenew}`,
                 email: user.email,
+                metadata: { userId: String(user._id), kind: "membership", plan: type },
             });
 
             set.status = 200;
@@ -228,15 +233,18 @@ const subscriptions = new Elysia()
                 ? memberPrice(basePrice, memberDiscountFor(trainingConfig, await getPerks()))
                 : Math.round(basePrice);
 
-            // generate a unique reference for the transaction
+            const reference = `${referenceUser(user.username)}-training-${trainingConfig.slug}-${wantedMonths}months-${Date.now()}`;
+            const amount = toKobo(finalPrice);
+            // Recorded before checkout: the webhook only grants training it finds here, for this amount.
+            await PlanPayment.create({ reference, user: user._id, kind: "training", plan: trainingConfig.slug, months: wantedMonths, amountKobo: Number(amount), coachId });
             const paystackResponse = await paystack_Transaction({
-                reference: `${referenceUser(user.username)}-training-${type}-${wantedMonths}months-${Date.now()}`,
-                amount: toKobo(finalPrice),
+                reference,
+                amount,
                 currency: "NGN",
                 callback_url: `${process.env.ACTIVE_ORIGIN}/u/bills/training/${type}/${wantedMonths}months/none`,
                 email: user.email,
                 // Read by the webhook to give the player the coach they chose.
-                metadata: coachId ? { coachId, package: trainingConfig.slug } : { package: trainingConfig.slug },
+                metadata: { userId: String(user._id), kind: "training", package: trainingConfig.slug, ...(coachId ? { coachId } : {}) },
             });
 
             set.status = 200;

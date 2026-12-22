@@ -18,3 +18,10 @@ export async function refundTransaction(reference: string, amountKobo?: number, 
     throw new Error(error?.response?.data?.message || error?.message || "Paystack refused the refund");
   }
 }
+
+/** Charges a saved card (auto-renew). Only called with an authorization Paystack marked reusable. */
+export async function chargeSavedCard(args: { amount: string, email: string, authorization_code: string, reference?: string }) {
+  if (!process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_")) throw new Error("PAYSTACK_SECRET_KEY is not set");
+  const response = await PAYSTACK.post("/transaction/charge_authorization", args);
+  return response.data;
+}

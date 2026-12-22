@@ -1,3 +1,5 @@
+import { assertLocalDatabase } from "./localOnly";
+assertLocalDatabase();
 import mongoose from "mongoose";
 import NewsArticle from "../src/routes/news/model";
 

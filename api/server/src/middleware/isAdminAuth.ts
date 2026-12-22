@@ -10,6 +10,14 @@ import { mustUseTwoStep, requireTwoStep } from "../routes/admin/policy.model";
  * to make this request (lib/adminRoles.ts). Changes (anything but GET) are written to the
  * activity log after the response.
  */
+/** Decoded, lowercase, single slashes, no trailing slash. */
+export function normalizePath(raw: string) {
+  let path = raw;
+  try { path = decodeURIComponent(raw); } catch { /* keep the raw path */ }
+  path = path.toLowerCase().replace(/\/+/g, "/");
+  return path.length > 1 ? path.replace(/\/+$/, "") : path;
+}
+
 export const isAdmin_Authenticated = (app: Elysia) =>
   app
     .use(jwtAdmin)
@@ -30,8 +38,10 @@ export const isAdmin_Authenticated = (app: Elysia) =>
         set.status = 401
         throw new Error('Admin not found');
       }
-      const path = new URL(request.url).pathname;
-      // When an Owner has made two-step sign-in required, an Owner or Finance admin without it
+      // One spelling of the path for every check below: "/Refund/", "//refund" and "/refund" are the
+      // same route to the router, so they must be the same path to the role rules.
+      const path = normalizePath(new URL(request.url).pathname);
+      // While two-step sign-in is required (the default), an admin without it
       // can only set it up (Settings shows them how) until they have.
       if (!(admin as any).totpEnabled && mustUseTwoStep(normalizeRole(admin.adminRole)) && await requireTwoStep()) {
         const settingUp = (request.method === "GET" && path === "/admin/security") || (request.method === "POST" && /^\/admin\/security\/two-step\/(setup|enable)$/.test(path));
@@ -53,7 +63,7 @@ export const isAdmin_Authenticated = (app: Elysia) =>
       const admin = ctx.admin;
       if (!admin || request.method === "GET" || request.method === "OPTIONS") return;
       try {
-        await AdminActivity.create({ admin: admin._id, adminName: admin.adminName, method: request.method, path: new URL(request.url).pathname, status: Number(set.status) || 200 });
+        await AdminActivity.create({ admin: admin._id, adminName: admin.adminName, method: request.method, path: normalizePath(new URL(request.url).pathname), status: Number(set.status) || 200 });
       } catch (error) {
         console.error("Activity log write failed", error);
       }

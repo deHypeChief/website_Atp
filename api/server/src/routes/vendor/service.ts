@@ -1,3 +1,4 @@
+import { shopOriginSetting } from "../../lib/env";
 import Vendor from "./vendor.model";
 import VendorPayable from "./payable.model";
 import StoreSettings from "../store/settings.model";
@@ -11,7 +12,7 @@ import { atpEmail, sendAtpMail } from "../../middleware/sendMail";
  * delivered, ATP owes them for it (a payable). Refunds and problem reports adjust what's owed.
  */
 
-export const shopOrigin = () => (Bun.env.SHOP_ORIGIN || "http://localhost:3003").replace(/\/$/, "");
+export const shopOrigin = () => shopOriginSetting();
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 export const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 const idOf = (v: any) => (v?._id || v || "").toString();
