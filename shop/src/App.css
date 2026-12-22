@@ -543,6 +543,41 @@ h3 { font-weight: 700; }
 .Receipt dt { color: var(--muted); }
 .Receipt dd { font-weight: 800; }
 
+/* ---------- Lookbook page ---------- */
+.LookbookHead { padding-top: clamp(48px, 6vw, 88px); padding-bottom: clamp(28px, 3vw, 44px); }
+.LookbookHead .Label { margin-bottom: 24px; }
+.LookbookHead h1.Lines { font-size: clamp(46px, 6vw, 100px); }
+.LookbookHead p:not(.Label) { margin-top: 18px; color: var(--soft); max-width: 44ch; }
+.LookGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(220px, 22vw, 380px); grid-auto-flow: dense; gap: 12px; }
+.LookTile { --cut: 20px; position: relative; display: block; padding: 0; overflow: hidden; background: var(--surface); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); cursor: zoom-in; }
+.LookTile.Tall { grid-row: span 2; }
+.LookTile .Photo { width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease-out); }
+.LookTile:hover .Photo { transform: scale(1.05); }
+.LookTile:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+.LookbookEnd { display: flex; flex-direction: column; align-items: center; gap: 28px; padding-top: clamp(64px, 7vw, 110px); padding-bottom: clamp(64px, 7vw, 110px); text-align: center; }
+.Viewer { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; background: rgba(0, 0, 0, .96); animation: drawerIn .25s var(--ease-out); touch-action: pan-y; }
+.ViewerTop { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px var(--gutter); font-size: 13px; letter-spacing: .14em; color: var(--soft); }
+.ViewerTop button { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
+.ViewerTop svg { width: 28px; height: 28px; color: var(--text); }
+.ViewerPic { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 64px var(--gutter) 28px; max-width: 100%; animation: pageIn .4s var(--ease-out); }
+.ViewerPic img { max-width: min(100%, 1100px); max-height: calc(100svh - 150px); object-fit: contain; }
+.ViewerPic figcaption { color: var(--muted); font-size: 13px; text-align: center; max-width: 50ch; }
+.ViewerStep { position: absolute; z-index: 2; top: 50%; width: 48px; height: 48px; margin-top: -24px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 50%; background: rgba(10, 10, 10, .7); }
+.ViewerStep svg { width: 20px; height: 20px; }
+.ViewerStep.Prev { left: var(--gutter); }
+.ViewerStep.Next { right: var(--gutter); }
+@media (max-width: 960px) { .LookGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 58vw; gap: 8px; } .LookTile { --cut: 14px; } }
+@media (max-width: 720px) {
+  .LookbookHead { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .LookbookHead .Label { justify-content: center; padding-right: 52px; background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, .45)) right center / 38px 1px no-repeat; }
+  .LookbookHead .Label::after { left: 50%; transform: translateX(-50%); }
+  .LookbookHead h1.Lines, .LookbookEnd .Lines { font-size: clamp(36px, 10vw, 46px); }
+  .LookbookHead p:not(.Label) { max-width: 32ch; font-size: 15px; }
+  .ViewerStep { top: auto; bottom: calc(18px + env(safe-area-inset-bottom)); margin-top: 0; }
+  .ViewerPic { padding-bottom: 90px; }
+  .ViewerPic img { max-height: calc(100svh - 210px); }
+}
+
 /* Shown for a moment while a page's code loads. */
 .PageWait { min-height: 70svh; }
 

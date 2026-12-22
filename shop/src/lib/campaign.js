@@ -59,6 +59,8 @@ export const CAMPAIGN = {
   all: P.blueJerseys,
   filmPoster: P.kitPair,
   looks: [P.sprinter, P.hoopCoat, P.kitWhite, P.kitCap, P.lagosGreen, P.gym, P.serve, P.kitGroup],
+  // The lookbook page: the whole shoot, ATP's own kit photos first.
+  lookbook: [P.kitWhite, P.sprinter, P.kitTee, P.jerseyBall, P.kitGroup, P.hoopCoat, P.kitCap, P.lagosGreen, P.benchPlayer, P.truck, P.kitForehand, P.serve, P.jerseyLine, P.kitPair, P.gym, P.courtRest, P.hoops, P.greenJacket, P.blueJerseys, P.pendant],
   shop: P.racketBall,
   court: P.sprinter,
 }
