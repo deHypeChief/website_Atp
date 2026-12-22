@@ -1,19 +1,36 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import StoreLayout from './components/StoreLayout'
-import AuthCallback from './pages/AuthCallback'
-import Cart from './pages/Cart'
 import Catalog from './pages/Catalog'
-import Help from './pages/Help'
 import Home from './pages/Home'
-import NotFound from './pages/NotFound'
-import Orders from './pages/Orders'
-import PaymentCallback from './pages/PaymentCallback'
 import ProductDetail from './pages/ProductDetail'
-import VendorApp from './pages/vendor/VendorApp'
 import { StoreDataProvider } from './store/data'
 import { BASE_PATH } from './lib/config'
 import './App.css'
 
+// Browsing pages load with the shop; the rest load when needed, and in the background once the page is idle.
+const pages = {
+  cart: () => import('./pages/Cart'),
+  orders: () => import('./pages/Orders'),
+  help: () => import('./pages/Help'),
+  payment: () => import('./pages/PaymentCallback'),
+  auth: () => import('./pages/AuthCallback'),
+  missing: () => import('./pages/NotFound'),
+  vendor: () => import('./pages/vendor/VendorApp'),
+}
+const Cart = lazy(pages.cart)
+const Orders = lazy(pages.orders)
+const Help = lazy(pages.help)
+const PaymentCallback = lazy(pages.payment)
+const AuthCallback = lazy(pages.auth)
+const NotFound = lazy(pages.missing)
+const VendorApp = lazy(pages.vendor)
+if (typeof window !== 'undefined') {
+  const warm = () => ['cart', 'help', 'orders'].forEach(name => pages[name]())
+  window.addEventListener('load', () => (window.requestIdleCallback || (fn => setTimeout(fn, 2500)))(warm), { once: true })
+}
+const Wait = ({ children }) => <Suspense fallback={<div className="PageWait" />}>{children}</Suspense>
+
 export default function App() {
-  return <BrowserRouter basename={BASE_PATH || undefined}><StoreDataProvider><Routes><Route path="vendor/*" element={<VendorApp />} /><Route element={<StoreLayout />}><Route index element={<Home />} /><Route path="catalog" element={<Catalog />} /><Route path="product/:slug" element={<ProductDetail />} /><Route path="cart" element={<Cart />} /><Route path="orders" element={<Orders />} /><Route path="help" element={<Help />} /><Route path="payment/callback" element={<PaymentCallback />} /><Route path="auth/callback" element={<AuthCallback />} /><Route path="*" element={<NotFound />} /></Route></Routes></StoreDataProvider></BrowserRouter>
+  return <BrowserRouter basename={BASE_PATH || undefined}><StoreDataProvider><Routes><Route path="vendor/*" element={<Wait><VendorApp /></Wait>} /><Route element={<StoreLayout />}><Route index element={<Home />} /><Route path="catalog" element={<Catalog />} /><Route path="product/:slug" element={<ProductDetail />} /><Route path="cart" element={<Wait><Cart /></Wait>} /><Route path="orders" element={<Wait><Orders /></Wait>} /><Route path="help" element={<Wait><Help /></Wait>} /><Route path="payment/callback" element={<Wait><PaymentCallback /></Wait>} /><Route path="auth/callback" element={<Wait><AuthCallback /></Wait>} /><Route path="*" element={<Wait><NotFound /></Wait>} /></Route></Routes></StoreDataProvider></BrowserRouter>
 }

@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { reducedMotion } from '../lib/motion'
+import { bigScreen, reducedMotion } from '../lib/motion'
 import CrestMark from './CrestMark'
 
 const KEY = 'atp-intro'
 const seen = () => { try { return Boolean(sessionStorage.getItem(KEY)) } catch { return true } }
 
 /**
- * The opening shot, once per visit: black bars close in, the crest is drawn in gold,
+ * The opening shot, once per visit and only on large screens (phones go straight to the page): black bars close in, the crest is drawn in gold,
  * a light runs across it, then the curtain lifts onto the page.
  */
 export default function Intro() {
-  const [show, setShow] = useState(() => !reducedMotion() && !seen())
+  const [show, setShow] = useState(() => !reducedMotion() && bigScreen() && !seen())
   useEffect(() => {
     const done = () => window.dispatchEvent(new Event('atp:intro-done'))
     if (!show) { done(); return undefined }

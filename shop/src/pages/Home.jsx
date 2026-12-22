@@ -14,17 +14,17 @@ import { hasPhoto } from '../lib/productImages'
 import { useStoreData } from '../store/data'
 
 const COLLECTIONS = [['Apparel', CAMPAIGN.apparel, '/catalog?category=Apparel'], ['Equipment', CAMPAIGN.equipment, '/catalog?category=Equipment'], ['Accessories', CAMPAIGN.accessories, '/catalog?category=Accessories'], ['Shop all', CAMPAIGN.all, '/catalog']]
-const TICKER = ['ATP ROYALE', 'Court to street', 'Tennis', 'Basketball', 'Football', 'Training', 'Made in Nigeria']
+const TICKER = ['Sport to street', 'Jerseys', 'Urban court', 'Club kit', 'Made in Nigeria', 'Street ready', 'Tennis', 'Collectors']
 const Arrow = () => <Icon icon="solar:arrow-right-linear" aria-hidden="true" />
 
 /** ATP's outfits film: plays only while it is on screen, and shows a still for reduced motion. */
 function StoryFilm() {
   const ref = useRef(null)
-  const still = reducedMotion()
+  const still = reducedMotion() || Boolean(navigator.connection?.saveData)
   useEffect(() => {
     const video = ref.current
     if (!video) return undefined
-    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) video.play().catch(() => {}); else video.pause() }, { rootMargin: '200px' })
+    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) video.play().catch(() => {}); else video.pause() }, { threshold: .35 })
     watch.observe(video)
     return () => watch.disconnect()
   }, [])
@@ -38,8 +38,18 @@ export default function Home() {
   const sellers = (featured.length >= 8 ? featured : [...featured, ...products.filter(p => !p.featured)]).slice(0, 8)
   const own = hasPhoto(settings.heroImage) ? settings.heroImage : ''
   const slides = CAMPAIGN.hero
-  const [{ slide, prev }, setSlides] = useState({ slide: 0, prev: -1 })
-  const go = next => setSlides(state => state.slide === next ? state : { slide: next, prev: state.slide })
+  // `ready`: photos load one slide ahead of the one on screen, not all at once.
+  const [{ slide, prev, ready }, setSlides] = useState({ slide: 0, prev: -1, ready: 2 })
+  const go = next => setSlides(state => state.slide === next ? state : { slide: next, prev: state.slide, ready: Math.max(state.ready, next + 2) })
+  // Swipe the hero sideways to change photo.
+  const touch = useRef(null)
+  const swipeStart = event => { touch.current = event.touches[0].clientX }
+  const swipeEnd = event => {
+    if (touch.current == null) return
+    const dx = event.changedTouches[0].clientX - touch.current
+    touch.current = null
+    if (Math.abs(dx) > 44) go((slide + (dx < 0 ? 1 : slides.length - 1)) % slides.length)
+  }
   useEffect(() => {
     if (reducedMotion()) return undefined
     const t = setTimeout(() => go((slide + 1) % slides.length), 6500)
@@ -81,7 +91,6 @@ export default function Home() {
       gsap.timeline({ scrollTrigger: { trigger: '.Story', start: 'top top', end: '+=90%', pin: true, scrub: .8, anticipatePin: 1 } })
         .fromTo('.StoryFrame', { scale: .72, rotateX: 12, rotate: -4, transformPerspective: 1400, clipPath: 'inset(8% 10% 8% 10%)' }, { scale: 1, rotateX: 0, rotate: 0, clipPath: 'inset(0% 0% 0% 0%)', ease: 'none' }, 0)
         .fromTo('.StoryFrame .Photo', { scale: 1.3 }, { scale: 1.02, ease: 'none' }, 0)
-        .fromTo('.StoryMark', { rotate: -16, yPercent: -40, opacity: .18 }, { rotate: 12, yPercent: -60, opacity: .4, ease: 'none' }, 0)
 
       // Lookbook: the rail drifts sideways as the page moves.
       const track = el.querySelector('.LookTrack')
@@ -105,10 +114,10 @@ export default function Home() {
 
   return <div className="Home" ref={root}>
     <section className="Hero" aria-roledescription="carousel" aria-label="ATP ROYALE">
-      <div className="HeroMedia">
+      <div className="HeroMedia" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
         {slides.map((pair, i) => <div key={i} className={`HeroSlide${i === slide ? ' on' : ''}${i === prev ? ' was' : ''}`} aria-hidden={i !== slide}>
-          <div className="HeroHalf L"><Photo photo={pair[0]} src={i === 0 && own ? own : undefined} eager={i === 0} sizes="(max-width: 720px) 100vw, 60vw" widths={[700, 1100, 1600]} /></div>
-          <div className="HeroHalf R"><Photo photo={pair[1]} eager={i === 0} sizes="60vw" widths={[700, 1100, 1600]} /></div>
+          {i < ready && <><div className="HeroHalf L"><Photo photo={pair[0]} src={i === 0 && own ? own : undefined} priority={i === 0} sizes="(max-width: 720px) 62vw, 60vw" widths={[480, 700, 1100, 1600]} /></div>
+          <div className="HeroHalf R"><Photo photo={pair[1]} priority={i === 0} sizes="(max-width: 720px) 56vw, 51vw" widths={[480, 700, 1100, 1600]} /></div></>}
         </div>)}
       </div>
       <div className="HeroShade" />
@@ -122,12 +131,12 @@ export default function Home() {
       <a className="HeroScroll" href="#collections"><span><Icon icon="solar:arrow-down-linear" aria-hidden="true" /></span>Scroll to explore</a>
       <div className="Badge" aria-hidden="true">
         <svg viewBox="0 0 200 200"><defs><path id="badge-ring" d="M100,100 m-80,0 a80,80 0 1,1 160,0 a80,80 0 1,1 -160,0" /></defs><text><textPath href="#badge-ring" textLength="500">ATP ROYALE • COURT TO STREET • ABUJA • NG •</textPath></text></svg>
-        <CrestMark />
+        <Icon icon="solar:tennis-2-linear" className="BadgeBall" />
       </div>
     </section>
 
     <section className="Ticker" aria-label="ATP ROYALE, court to street">
-      <div className="TickerLean"><div className="TickerTrack">{[0, 1].map(copy => <div className="TickerRow" key={copy} aria-hidden={copy === 1 ? 'true' : undefined}>{TICKER.map((word, i) => <Fragment key={word}><span className={i % 2 ? 'Outline' : ''}>{word}</span><CrestMark /></Fragment>)}</div>)}</div></div>
+      <div className="TickerLean"><div className="TickerTrack">{[0, 1].map(copy => <div className="TickerRow" key={copy} aria-hidden={copy === 1 ? 'true' : undefined}>{TICKER.map((word, i) => <Fragment key={word}><span className={i % 2 ? 'Outline' : ''}>{word}</span><i className="TickerMark" /></Fragment>)}</div>)}</div></div>
     </section>
 
     <section className="Split Collections" id="collections">
@@ -141,6 +150,7 @@ export default function Home() {
         <span className="PanelPic"><Photo photo={photo} parallax sizes="(max-width: 960px) 50vw, 22vw" widths={[480, 800, 1100]} /></span>
         <span className="PanelText"><strong>{name}</strong><em>Shop now <Arrow /></em></span>
       </Link>)}</div>
+      <Link className="Btn Line After" to="/catalog">Browse all<Arrow /></Link>
     </section>
 
     <section className="Split Sellers">
@@ -151,12 +161,12 @@ export default function Home() {
         <Link className="Btn" to="/catalog">Shop new in<Arrow /></Link>
       </div>
       <div>{loading ? <div className="Grid">{Array.from({ length: 8 }, (_, i) => <div className="Card Skeleton" key={i}><i /><b /><b /></div>)}</div> : error ? <Problem message={error} retry={reload} /> : sellers.length ? <div className="Grid" ref={grid} data-deal="">{sellers.map(product => <ProductCard key={product._id} product={product} />)}</div> : <p className="Quiet">The first pieces are on their way. Follow <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@amateurtennispro</a> to hear when they land.</p>}</div>
+      <Link className="Btn After" to="/catalog">Shop new in<Arrow /></Link>
     </section>
 
     <section className="Story" id="story">
       <div className="StoryPic"><div className="StoryFrame"><StoryFilm /></div></div>
       <div className="StoryText">
-        <CrestMark tone="line" className="StoryMark" />
         <p className="Label">Our story</p>
         <Lines lines={['Born on', 'the court,', <em key="e">made for the street.</em>]} />
         <p data-rise="">ATP ROYALE is the club shop of Amateur Tennis Pro, the tennis community in Abuja. We make the kit our players train and compete in, and the pieces they wear everywhere after.</p>
@@ -171,6 +181,7 @@ export default function Home() {
         <a className="Btn Line" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">View the lookbook<Arrow /></a>
       </div>
       <div className="LookRail"><div className="LookTrack" data-deal="">{CAMPAIGN.looks.map((photo, i) => <a key={photo.alt} className={`Shot S${i % 4}`} href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label={`${photo.alt}. ATP on Instagram`}><Photo photo={photo} sizes="(max-width: 720px) 70vw, 24vw" widths={[500, 800, 1100]} /></a>)}</div></div>
+      <a className="Btn Line After" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">View the lookbook<Arrow /></a>
     </section>
 
     <section className="Promise" aria-label="Why buy from ATP ROYALE">
