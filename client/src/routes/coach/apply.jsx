@@ -43,7 +43,7 @@ export function CoachApply() {
   if (sent) return <CoachAuthShell eyebrow="COACH WITH ATP" title="Application sent" text="Thanks. We'll review it and reply by email, usually within 5 working days." />;
   const yearly = info.period === "yearly";
   return (
-    <CoachAuthShell wide roles="signup" eyebrow="COACH WITH ATP" title="Apply to coach"
+    <CoachAuthShell wide eyebrow="COACH WITH ATP" title="Apply to coach"
       text={`Independent coaches can join ATP to find students. ${info.amount > 0 ? `The fee is ${naira(info.amount)}${yearly ? " a year" : ", paid once"}. ` : ""}${info.note || ""}`}>
       <form onSubmit={submit} className="coachAuthForm">
         <label>Full name<input required value={form.coachName} onChange={set("coachName")} autoComplete="name" /></label>
@@ -70,7 +70,7 @@ export function CoachApply() {
         {error && <p className="coachFormError" role="alert">{error}</p>}
         <button type="submit" disabled={busy || uploading || !form.agree}>{busy ? "Please wait…" : info.amount > 0 ? `Continue to pay ${naira(info.amount)}` : "Send application"}</button>
       </form>
-      <p className="coachAuthNote">Already an ATP coach? <Link to="/coach/login">Sign in to the coach portal</Link></p>
+      <p className="coachAuthNote">Already an ATP coach? <Link to="/coach/login">Sign in to the coach portal</Link>. Playing, not coaching? <Link to="/signup">Create a player account</Link></p>
     </CoachAuthShell>
   );
 }

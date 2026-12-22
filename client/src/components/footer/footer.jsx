@@ -8,7 +8,7 @@ const groups = [
   { title: "Play", links: [["Training", "/coaching"], ["Tournaments", "/tournaments"], ["Leaderboard", "/leaderboard"], ["Community", "/community"]] },
   { title: "Explore", links: [["About ATP", "/about"], ["Gallery", "/gallery"], ["News", "/news"], ["ATP ROYALE", { shop: "/" }], ["Contact", "/contact"]] },
   { title: "Player", links: [["Dashboard", "/u"], ["My coach", "/u/coach"], ["Tickets", "/u/tickets"], ["Orders", { shop: "/orders" }]] },
-  { title: "Work with ATP", links: [["Coach sign-in", "/coach/login"], ["Coach with ATP", "/coach/apply"], ["Vendor sign-in", shopHref("/vendor")], ["Sell through ATP", shopHref("/vendor/apply")]] },
+  { title: "Work with ATP", links: [["Coach sign-in", "/coach/login"], ["Coach with ATP", "/coach/apply"], ["Vendor sign-in", shopHref("/vendor")]] },
 ];
 
 export default function Footer() {
