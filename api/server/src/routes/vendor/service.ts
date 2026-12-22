@@ -144,22 +144,23 @@ export async function mailAtpTeam(subject: string, html: string) {
 
 const itemList = (lines: any[]) => `<ul>${lines.map(l => `<li>${l.quantity}× ${esc(l.name)}${l.size ? `, size ${esc(l.size)}` : ""}${l.color ? `, ${esc(l.color)}` : ""}</li>`).join("")}</ul>`;
 
-/** Where vendors bring orders, from Store → Settings. */
+/** Where to bring items isn't kept in the app: vendors contact ATP and are told directly. */
 export async function dropoffNote() {
-  const s: any = await StoreSettings.findOne({ key: "primary" }).select("vendorDropoffNote").lean();
-  return s?.vendorDropoffNote || "ATP will tell you where to bring it.";
+  const s: any = await StoreSettings.findOne({ key: "primary" }).select("supportPhone supportEmail").lean();
+  const ways = [s?.supportPhone && `call ${s.supportPhone}`, s?.supportEmail && `email ${s.supportEmail}`].filter(Boolean).join(" or ");
+  return `Contact ATP${ways ? ` (${ways})` : ""} and we'll tell you where to bring it.`;
 }
 
 /**
  * A paid order: each vendor gets their lines, to confirm within 24 hours and bring to ATP within
- * 2 working days. Vendors never get the buyer's details: ATP ships the order to the buyer.
+ * 2 days. Vendors never get the buyer's details: ATP ships the order to the buyer.
  */
 export async function notifyVendorsPaid(order: any) {
   const vendors = new Set((order.items || []).filter((i: any) => i.vendor).map((i: any) => idOf(i.vendor)));
   const where = await dropoffNote();
   for (const vendor of vendors) {
     const lines = linesFor(order, vendor);
-    await mailVendor(vendor, `New ATP order ${order.orderNumber}: confirm within 24 hours`, `<p>Someone has bought:</p>${itemList(lines)}<p><strong>1.</strong> In your portal, confirm you have it within 24 hours. If you don't, the order is cancelled and the buyer refunded.</p><p><strong>2.</strong> Bring it to ATP within 2 working days: ${esc(where)}</p><p>ATP checks it, then you're owed ${naira(lines.reduce((s: number, l: any) => s + l.vendorPrice * l.quantity, 0))}.</p>`);
+    await mailVendor(vendor, `New ATP order ${order.orderNumber}: confirm within 24 hours`, `<p>Someone has bought:</p>${itemList(lines)}<p><strong>1.</strong> In your portal, confirm you have it within 24 hours. If you don't, the order is cancelled and the buyer refunded.</p><p><strong>2.</strong> Bring it to ATP within 2 days. ${esc(where)}</p><p>ATP checks it, then you're owed ${naira(lines.reduce((s: number, l: any) => s + l.vendorPrice * l.quantity, 0))}.</p>`);
   }
 }
 

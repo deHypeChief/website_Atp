@@ -365,8 +365,12 @@ export async function recordCheck(order: any, vendor: any, opts: { ok: boolean, 
 
 /**
  * Hourly: vendors who haven't confirmed a paid order within 24 hours have it refunded; vendors who
- * haven't brought it after 2 working days get a reminder, and after 3 ATP's team is alerted.
+ * haven't brought it after 2 days get a reminder, and after 3 days ATP's team is alerted.
  */
+/** Vendors bring paid items to ATP within this many days (calendar days, weekends included). */
+export const VENDOR_BRING_DAYS = 2;
+const DAY_MS = 864e5;
+
 export async function runVendorDeadlines(now = new Date()) {
   const orders: any[] = await StoreOrder.find({ paymentStatus: "Paid", status: "Processing", parts: { $elemMatch: { vendor: { $ne: null }, status: "to_send" } } });
   let refunded = 0, reminded = 0, late = 0;
@@ -381,13 +385,13 @@ export async function runVendorDeadlines(now = new Date()) {
         catch (error: any) { await mailAtpTeam(`Couldn't refund unconfirmed items on ${order.orderNumber}`, `<p>A vendor didn't confirm their items in 24 hours, and the automatic refund failed: ${esc(error.message)}. Please refund the buyer from the order.</p>`); }
         continue;
       }
-      if (part.confirmedAt && !part.remindedAt && now > addBusinessDays(start, 2)) {
+      if (part.confirmedAt && !part.remindedAt && now.getTime() > start.getTime() + VENDOR_BRING_DAYS * DAY_MS) {
         part.remindedAt = now; reminded++;
-        await mailVendor(part.vendor, `Reminder: bring order ${order.orderNumber} to ATP`, `<p>ATP hasn't received your items for order ${order.orderNumber} yet. Please bring them today: ${esc(await dropoffNote())}</p>`);
-      } else if (part.confirmedAt && !part.lateAlertAt && now > addBusinessDays(start, 3)) {
+        await mailVendor(part.vendor, `Reminder: bring order ${order.orderNumber} to ATP`, `<p>ATP hasn't received your items for order ${order.orderNumber} yet. They were due within ${VENDOR_BRING_DAYS} days. ${esc(await dropoffNote())}</p>`);
+      } else if (part.confirmedAt && !part.lateAlertAt && now.getTime() > start.getTime() + (VENDOR_BRING_DAYS + 1) * DAY_MS) {
         part.lateAlertAt = now; late++;
         const v: any = await Vendor.findById(part.vendor).select("businessName phone").lean();
-        await mailAtpTeam(`Vendor late with order ${order.orderNumber}`, `<p>${esc(v?.businessName || "A vendor")} (${esc(v?.phone || "")}) hasn't brought their items for order ${order.orderNumber}, 3 working days after it was due. Call them, or refund the buyer for those items from the order.</p>`);
+        await mailAtpTeam(`Vendor late with order ${order.orderNumber}`, `<p>${esc(v?.businessName || "A vendor")} (${esc(v?.phone || "")}) hasn't brought their items for order ${order.orderNumber}, 3 days after the order was paid. Call them, or refund the buyer for those items from the order.</p>`);
       }
     }
     if (order.isModified()) await order.save();

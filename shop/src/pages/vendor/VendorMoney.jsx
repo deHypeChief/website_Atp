@@ -6,7 +6,7 @@ import { money } from '../../lib/config'
 const date = d => d ? new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 const LABEL = { owed: ['Owed to you', 'wait'], held: ['On hold', 'warn'], paid: ['Paid', 'ok'], cancelled: ['Cancelled', 'off'] }
 
-/** What ATP owes the vendor for delivered sales, and what it has paid. */
+/** What ATP owes the vendor for items that passed its check, and what it has paid. */
 export default function VendorMoney({ vendor }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')

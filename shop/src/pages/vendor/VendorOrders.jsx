@@ -25,7 +25,7 @@ export default function VendorOrders({ support, onChange }) {
   const shown = (orders || []).filter(filter)
   return <>
     <h1 className="VdTitle">Orders</h1>
-    <p className="VdMuted">For each paid order: confirm you have it within 24 hours, then bring it to ATP within 2 working days. ATP checks it, you're owed, and ATP delivers it to the buyer.</p>
+    <p className="VdMuted">For each paid order: confirm you have it within 24 hours, then bring it to ATP within 2 days. ATP checks it, you're owed, and ATP delivers it to the buyer.</p>
     {error && <p className="VdError">{error}</p>}
     <nav className="VdFilter">{GROUPS.map(([key, label, test]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label} <b>{(orders || []).filter(test).length}</b></button>)}</nav>
     {orders === null ? <p className="VdMuted">Loading…</p> : !shown.length ? <section className="VdCard VdEmpty"><Icon icon="solar:delivery-linear" /><p className="VdMuted">{tab === 'confirm' ? 'Nothing to confirm right now. New paid orders appear here and by email.' : 'Nothing here.'}</p></section>

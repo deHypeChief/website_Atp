@@ -189,7 +189,7 @@ function OrderSheet({ order, onClose, onChanged }: { order: any, onClose: () => 
         }}>
           <h3 className="font-medium">{vendorName(checkVendor)}'s items failed the check</h3>
           <label className="grid gap-1.5">What's wrong (the vendor sees this)<Textarea required minLength={3} value={reason} placeholder="e.g. Frame cracked near the throat; not the colour ordered" onChange={e => setReason(e.target.value)} /></label>
-          <label className="flex items-start gap-2"><input type="radio" className="mt-1" checked={failAction === 'replace'} onChange={() => setFailAction('replace')} /><span>Ask the vendor for a replacement<span className="block text-xs text-muted-foreground">They collect this one and have 2 working days to bring another.</span></span></label>
+          <label className="flex items-start gap-2"><input type="radio" className="mt-1" checked={failAction === 'replace'} onChange={() => setFailAction('replace')} /><span>Ask the vendor for a replacement<span className="block text-xs text-muted-foreground">They collect this one and have 2 days to bring another.</span></span></label>
           <label className="flex items-start gap-2"><input type="radio" className="mt-1" checked={failAction === 'refund'} onChange={() => setFailAction('refund')} /><span>Refund the buyer for these items<span className="block text-xs text-muted-foreground">Needs Finance or Owner. The vendor collects their item and isn't paid.</span></span></label>
           <div className="flex gap-2"><Button type="submit" variant={failAction === 'refund' ? 'destructive' : 'default'} disabled={check.isPending}>{check.isPending ? 'Saving…' : 'Save'}</Button><Button type="button" variant="ghost" onClick={reset}>Back</Button></div>
         </form>}

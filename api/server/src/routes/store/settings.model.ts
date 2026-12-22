@@ -7,7 +7,9 @@ import mongoose from "mongoose";
  */
 /** The returns note before the owner's decision (no change-of-mind returns; faults replaced). */
 export const OLD_RETURNS_NOTE = "Faulty or not as described? Return it within 30 days of delivery for a refund. Unworn items can be exchanged within 7 days.";
-export const RETURNS_NOTE = "Faulty or not as described? Report it from your orders page and we'll collect it and send you a replacement. We don't take returns for a change of mind.";
+export const REPLACEMENT_ONLY_NOTE = "Faulty or not as described? Report it from your orders page and we'll collect it and send you a replacement. We don't take returns for a change of mind.";
+/** FCCPA s.122: the buyer may return faulty goods for a full refund, so they choose refund or replacement. */
+export const RETURNS_NOTE = "Faulty, wrong or not as described? Report it from your orders page with photos. We'll collect it and give you a replacement or a full refund, whichever you choose. We don't take returns for a change of mind.";
 
 const storeSettingsSchema = new mongoose.Schema({
   key: { type:String, unique:true, default:"primary" },
