@@ -7,8 +7,24 @@ import { useAuth } from "../libs/hooks/use-auth";
 import { completeAuthRedirect } from "../libs/shop";
 import heroImage from "../assets/brand/hero-pro-player.jpg";
 
-function AuthShell({ mode, children }) {
-  return <main className="authV3"><section><Link className="authBack" to="/"><Icon icon="solar:arrow-left-linear" /> ATP website</Link><div><h1>{mode === "login" ? "Welcome back." : "Join the club."}</h1><span>{mode === "login" ? "Your training, tournaments and tennis community are waiting." : "Create your player profile and put everything ATP in one place."}</span>{children}</div></section><aside><img src={heroImage} alt="Professional tennis player" /><span /><div><small>PLAY · TRAIN · BELONG</small><h2>Own your next point.</h2></div></aside></main>;
+function AuthShell({ mode, children, foot }) {
+  const login = mode === "login";
+  return <main className="authV4">
+    <section className="authSide">
+      <div className={`authCard${login ? "" : " wide"}`}>
+        <h1>{login ? "Welcome back" : "Join the club"}</h1>
+        <p className="authLead">{login ? "Sign in to your training, tournaments and tennis community." : "Create your player profile and keep everything ATP in one place."}</p>
+        {children}
+      </div>
+      {foot}
+    </section>
+    <aside className="authArt"><img src={heroImage} alt="" /><span /><div><small>Play · Train · Belong</small><h2>Own your next point.</h2></div></aside>
+  </main>;
+}
+
+/** The one link at the foot of the player pages that takes coaches to their own pages. */
+function CoachLine({ to, text, action }) {
+  return <Link className="authCoach" to={to}><i className="authCoachIcon"><Icon icon="solar:whistle-linear" /></i><span className="authCoachText">{text} <b>{action}</b></span><i className="authCoachGo"><Icon icon="solar:arrow-right-linear" /></i></Link>;
 }
 
 // Forms check themselves (noValidate) instead of relying on the browser's pop-up bubbles: the in-app
@@ -28,8 +44,11 @@ function PasswordInput({ name, value, onChange, autoComplete, placeholder }) {
   );
 }
 
-function Field({ label, error, children }) {
-  return <label className={error ? "hasError" : undefined}>{label}{children}{error && <small className="fieldError" role="alert">{error}</small>}</label>;
+function Field({ label, error, children, aside, wide }) {
+  return <div className={`authField${error ? " hasError" : ""}${wide ? " wide" : ""}`}>
+    <label><span className="authFieldHead"><span>{label}</span>{aside}</span>{children}</label>
+    {error && <small className="fieldError" role="alert">{error}</small>}
+  </div>;
 }
 
 function networkMessage(err, fallback) {
@@ -64,7 +83,18 @@ export function Login() {
     login.mutate(payload);
   };
 
-  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit} noValidate>{new URLSearchParams(location.search).get("reset") && <p className="formMessage success" role="status">Your password has been changed. Sign in with your new password.</p>}{new URLSearchParams(location.search).get("expired") && <p className="formMessage" role="status">You were signed out because you weren&apos;t active for a while. Sign in again to carry on.</p>}<Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field><Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field><Link className="authForgot" to="/forgot-password">Forgot password?</Link>{error && <p className="formMessage error" role="alert">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span></div><Link className="authSwitch" to="/coach/login"><i className="authSwitchIcon"><Icon icon="solar:whistle-linear" /></i><span className="authSwitchText">Coaching with ATP? <b>Sign in to the coach portal</b></span><i className="authSwitchGo"><Icon icon="solar:arrow-right-linear" /></i></Link></AuthShell>;
+  const query = new URLSearchParams(location.search);
+  return <AuthShell mode="login" foot={<CoachLine to="/coach/login" text="Coaching with ATP?" action="Coach sign in" />}>
+    <form className="authForm" onSubmit={submit} noValidate>
+      {query.get("reset") && <p className="authNotice ok" role="status"><Icon icon="solar:check-circle-linear" />Your password has been changed. Sign in with your new password.</p>}
+      {query.get("expired") && <p className="authNotice" role="status"><Icon icon="solar:clock-circle-linear" />You were signed out because you weren&apos;t active for a while. Sign in again to carry on.</p>}
+      <Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field>
+      <Field label="Password" error={errors.password} aside={<Link className="authInline" to="/forgot-password">Forgot password?</Link>}><PasswordInput name="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field>
+      {error && <p className="authNotice bad" role="alert"><Icon icon="solar:danger-circle-linear" />{error}</p>}
+      <button className="authSubmit" disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button>
+    </form>
+    <p className="authAlt">New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></p>
+  </AuthShell>;
 }
 
 function checkSignUp(p) {
@@ -82,7 +112,6 @@ function checkSignUp(p) {
   else if (p.password.length < 6) e.password = "Use at least 6 characters.";
   if (!p.dob) e.dob = "Enter your date of birth.";
   else { const d = new Date(p.dob); if (Number.isNaN(d.getTime()) || d > new Date() || d.getFullYear() < 1900) e.dob = "Enter a real date of birth."; }
-  if (!p.role) e.role = "Choose player or coach.";
   if (!p.level) e.level = "Choose your playing level.";
   return e;
 }
@@ -91,7 +120,7 @@ export function SignUp() {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, userRegister } = useAuth();
-  const [payload, setPayload] = useState({ fullName: "", email: "", username: "", password: "", dob: "", phoneNumber: "", role: "", level: "" });
+  const [payload, setPayload] = useState({ fullName: "", email: "", username: "", password: "", dob: "", phoneNumber: "", role: "student", level: "" });
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   useEffect(() => { isAuthenticated().then(auth => auth && completeAuthRedirect(navigate, location.search)); }, []);
@@ -104,7 +133,7 @@ export function SignUp() {
       const field = /taken/i.test(msg) ? (/username/i.test(msg) ? "username" : /email/i.test(msg) ? "email" : null) : null;
       if (!field) return setError(msg);
       setErrors({ [field]: field === "username" ? "That username is taken. Try another one." : "An account already uses this email. Sign in instead, or reset your password." });
-      const el = document.querySelector(`.authFormV3 [name="${field}"]`);
+      const el = document.querySelector(`.authForm [name="${field}"]`);
       if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus({ preventScroll: true }); }
     },
   });
@@ -124,18 +153,20 @@ export function SignUp() {
   };
   const noFix = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false };
 
-  return <AuthShell mode="signup"><form className="authFormV3 signup" onSubmit={submit} noValidate>
-    <Field label="Full name" error={errors.fullName}><input name="fullName" autoComplete="name" value={payload.fullName} onChange={change} /></Field>
-    <Field label="Username" error={errors.username}><input name="username" autoComplete="username" {...noFix} value={payload.username} onChange={change} placeholder="e.g. ada_obi" /></Field>
-    <Field label="Email" error={errors.email}><input type="email" name="email" inputMode="email" autoComplete="email" {...noFix} value={payload.email} onChange={change} /></Field>
-    <Field label="Phone" error={errors.phoneNumber}><input type="tel" name="phoneNumber" inputMode="tel" autoComplete="tel" value={payload.phoneNumber} onChange={change} /></Field>
-    <Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="new-password" value={payload.password} onChange={change} placeholder="At least 6 characters" /></Field>
-    <Field label="Date of birth" error={errors.dob}><input type="date" name="dob" max={new Date().toISOString().slice(0, 10)} value={payload.dob} onChange={change} /></Field>
-    <Field label="Role" error={errors.role}><select name="role" value={payload.role} onChange={change}><option value="">Select role</option><option value="student">Player</option><option value="coach">Coach</option></select></Field>
-    <Field label="Playing level" error={errors.level}><select name="level" value={payload.level} onChange={change}><option value="">Select level</option><option value="kids amatuer">Junior foundation</option><option value="kids mid-level">Junior developing</option><option value="kids professional">Junior performance</option><option value="adult amatuer">Adult foundation</option><option value="adult mid-level">Adult developing</option><option value="adult professional">Adult performance</option></select></Field>
-    {Object.values(errors).some(Boolean) && <p className="formMessage error" role="alert">Please fix the highlighted fields above.</p>}
-    {error && <p className="formMessage error" role="alert">{error}</p>}
-    <button disabled={signup.isPending}>{signup.isPending ? "Creating account…" : "Create player account"}<Icon icon="solar:arrow-right-linear" /></button>
-    <p className="authAgree">By creating an account, you agree to ATP&apos;s <Link to="/terms">Terms of use</Link> and confirm you&apos;ve read the <Link to="/privacy">Privacy policy</Link>. If you&apos;re under 18, a parent or guardian must agree for you.</p>
-  </form><div className="authLinks"><span>Already a member? <Link to={`/login${location.search}`}>Sign in</Link></span></div><Link className="authSwitch" to="/coach/apply"><i className="authSwitchIcon"><Icon icon="solar:whistle-linear" /></i><span className="authSwitchText">Are you a coach? <b>Create a coach account</b></span><i className="authSwitchGo"><Icon icon="solar:arrow-right-linear" /></i></Link></AuthShell>;
+  return <AuthShell mode="signup" foot={<CoachLine to="/coach/apply" text="Are you a coach?" action="Create a coach account" />}>
+    <form className="authForm grid" onSubmit={submit} noValidate>
+      <Field label="Full name" error={errors.fullName}><input name="fullName" autoComplete="name" value={payload.fullName} onChange={change} placeholder="Ada Obi" /></Field>
+      <Field label="Username" error={errors.username}><input name="username" autoComplete="username" {...noFix} value={payload.username} onChange={change} placeholder="ada_obi" /></Field>
+      <Field label="Email" error={errors.email}><input type="email" name="email" inputMode="email" autoComplete="email" {...noFix} value={payload.email} onChange={change} placeholder="you@example.com" /></Field>
+      <Field label="Phone" error={errors.phoneNumber}><input type="tel" name="phoneNumber" inputMode="tel" autoComplete="tel" value={payload.phoneNumber} onChange={change} placeholder="0803 000 0000" /></Field>
+      <Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="new-password" value={payload.password} onChange={change} placeholder="At least 6 characters" /></Field>
+      <Field label="Date of birth" error={errors.dob}><input type="date" name="dob" max={new Date().toISOString().slice(0, 10)} value={payload.dob} onChange={change} /></Field>
+      <Field label="Playing level" error={errors.level} wide><select name="level" value={payload.level} onChange={change}><option value="">Choose your level</option><option value="kids amatuer">Junior foundation</option><option value="kids mid-level">Junior developing</option><option value="kids professional">Junior performance</option><option value="adult amatuer">Adult foundation</option><option value="adult mid-level">Adult developing</option><option value="adult professional">Adult performance</option></select></Field>
+      {Object.values(errors).some(Boolean) && <p className="authNotice bad wide" role="alert"><Icon icon="solar:danger-circle-linear" />Please fix the highlighted fields.</p>}
+      {error && <p className="authNotice bad wide" role="alert"><Icon icon="solar:danger-circle-linear" />{error}</p>}
+      <button className="authSubmit wide" disabled={signup.isPending}>{signup.isPending ? "Creating account…" : "Create player account"}<Icon icon="solar:arrow-right-linear" /></button>
+      <p className="authAgree wide">By creating an account, you agree to ATP&apos;s <Link to="/terms">Terms of use</Link> and confirm you&apos;ve read the <Link to="/privacy">Privacy policy</Link>. If you&apos;re under 18, a parent or guardian must agree for you.</p>
+    </form>
+    <p className="authAlt">Already a member? <Link to={`/login${location.search}`}>Sign in</Link></p>
+  </AuthShell>;
 }
