@@ -3,12 +3,14 @@ import { Icon } from '@iconify/react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import CrestMark, { CrestSprite } from './CrestMark'
 import Intro from './Intro'
-import { ScrollTrigger, gsap, jumpToTop, magneticButtons, reducedMotion, startSmoothScroll, tiltCards } from '../lib/motion'
+import { ScrollTrigger, gsap, jumpToTop, magneticButtons, reducedMotion, scrollToTarget, startSmoothScroll, tiltCards } from '../lib/motion'
 import { clientAuthUrl, signOut } from '../lib/auth'
-import { BASE_PATH, CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
+import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
 import { getUser } from '../lib/api'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
+
+let pagesShown = 0
 
 const sections = [
   ['Home', '/'],
@@ -53,10 +55,17 @@ export default function StoreLayout() {
     return (new URLSearchParams(location.search).get('category') || null) === want
   }
   useEffect(() => {
-    jumpToTop()
-    const t = setTimeout(() => ScrollTrigger.refresh(), 120)
-    return () => clearTimeout(t)
-  }, [location.pathname, location.search])
+    if (!location.hash) jumpToTop()
+    const t = setTimeout(() => {
+      ScrollTrigger.refresh()
+      if (location.hash) scrollToTarget(document.getElementById(location.hash.slice(1)))
+    }, location.hash ? 450 : 120)
+    const settle = setTimeout(() => ScrollTrigger.refresh(), 1200)
+    return () => { clearTimeout(t); clearTimeout(settle) }
+  }, [location.pathname, location.search, location.hash])
+  // A short black wipe with the crest between pages (not on the first load).
+  const wipe = pagesShown > 0 && !reducedMotion()
+  useEffect(() => { pagesShown += 1 }, [location.pathname])
   useEffect(() => {
     startSmoothScroll()
     const offMagnet = magneticButtons()
@@ -87,8 +96,8 @@ export default function StoreLayout() {
         <nav className="TopNav" aria-label="Main">
           <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined}>Home</Link>
           <div className="NavDrop" ref={shopRef}><button type="button" aria-expanded={shopOpen} onClick={() => setShopOpen(v => !v)} aria-current={location.pathname === '/catalog' ? 'page' : undefined}>Shop<Icon icon="solar:alt-arrow-down-linear" aria-hidden="true" /></button>{shopOpen && <div className="NavMenu">{sections.slice(1).map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>}</div>
-          <a href={`${BASE_PATH || ''}/#lookbook`}>Lookbook</a>
-          <a href={`${CLIENT_URL}/about`}>About</a>
+          <Link to="/#lookbook">Lookbook</Link>
+          <Link to="/#story">About</Link>
           <Link to="/help" aria-current={location.pathname === '/help' ? 'page' : undefined}>Help</Link>
         </nav>
         <div className="TopTools">
@@ -124,7 +133,8 @@ export default function StoreLayout() {
       <button className="DrawerScrim" aria-label="Close menu" onClick={() => setDrawer(false)} />
     </div>}
 
-    <main id="main"><Outlet /></main>
+    {wipe && <div className="PageWipe" key={`w${location.pathname}`} aria-hidden="true"><CrestMark /></div>}
+    <main id="main" key={location.pathname} className="Page"><Outlet /></main>
 
     <footer className="Foot">
       <div className="FootInner">

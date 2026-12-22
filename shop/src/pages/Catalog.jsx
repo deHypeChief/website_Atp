@@ -6,7 +6,7 @@ import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
 import { GridSkeleton, Problem } from '../components/States'
 import { CAMPAIGN } from '../lib/campaign'
-import { revealIn } from '../lib/motion'
+import { reshuffle, revealIn } from '../lib/motion'
 import { useStoreData } from '../store/data'
 
 const section = product => product.category === 'Bags' ? 'Accessories' : product.category
@@ -36,6 +36,12 @@ export default function Catalog() {
   const body = useRef(null)
   useLayoutEffect(() => revealIn(head.current), [category])
   useLayoutEffect(() => (loading ? undefined : revealIn(body.current)), [loading, category])
+  const grid = useRef(null)
+  const shuffled = useRef(false)
+  useLayoutEffect(() => {
+    if (!shuffled.current) { shuffled.current = true; return }
+    reshuffle(grid.current)
+  }, [query, sort, inStock])
 
   const pictures = { Apparel: CAMPAIGN.apparel, Equipment: CAMPAIGN.equipment, Accessories: CAMPAIGN.accessories }
   return <><header className="ShopHead" ref={head} key={category}><div className="Wrap ShopHeadIn">
@@ -57,7 +63,7 @@ export default function Catalog() {
       </div>
     </div>
     {loading ? <GridSkeleton count={8} /> : error ? <Problem message={error} retry={reload} /> : visible.length
-      ? <div className="Grid" data-deal="">{visible.map(product => <ProductCard key={product._id} product={product} />)}</div>
+      ? <div className="Grid" data-deal="" ref={grid}>{visible.map(product => <ProductCard key={product._id} product={product} />)}</div>
       : <div className="Empty"><h2>{filtered ? 'Nothing matches that search.' : 'No items yet.'}</h2><p>{filtered ? 'Try a shorter word, another section, or include sold-out items.' : 'New pieces are added often. Check back soon.'}</p>{filtered && <button className="Btn Ghost" onClick={() => setParams({})}>Clear search and filters</button>}</div>}
   </div></>
 }

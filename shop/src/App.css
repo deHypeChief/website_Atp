@@ -622,3 +622,19 @@ h3 { font-weight: 700; }
   .StoryText > .Crest.StoryMark { width: 90%; right: -40%; opacity: .2; }
   .FootMark { font-size: 12.4vw; }
 }
+
+/* ---------- Moving between pages ---------- */
+.Page { animation: pageIn .9s var(--ease-out) .18s backwards; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(26px); } }
+.PageWipe { position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; background: #030303; pointer-events: none; animation: wipeUp .8s var(--ease) .12s forwards; }
+.PageWipe .Crest { width: 64px; height: 80px; animation: wipeMark .5s ease-in forwards; }
+@keyframes wipeUp { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+@keyframes wipeMark { to { opacity: 0; transform: scale(1.35); filter: blur(4px); } }
+@media (min-width: 961px) {
+  .ShopHeadPic { animation: picIn 1.2s var(--ease) .25s backwards; }
+  @keyframes picIn { from { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%); } }
+  .ShopHeadPic .Photo { animation: picZoom 1.6s var(--ease-out) .25s backwards; }
+  @keyframes picZoom { from { transform: scale(1.25); } }
+}
+.GalleryMain { animation: galleryIn 1.1s var(--ease) .2s backwards; }
+@keyframes galleryIn { from { clip-path: polygon(0 100%, 100% 100%, 100% 100%, 0 100%, 0 100%, 0 100%); } }

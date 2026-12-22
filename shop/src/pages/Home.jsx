@@ -7,8 +7,8 @@ import Lines from '../components/Lines'
 import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
 import { Problem } from '../components/States'
-import { CAMPAIGN } from '../lib/campaign'
-import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
+import { ATP_FILM, CAMPAIGN } from '../lib/campaign'
+import { INSTAGRAM_URL } from '../lib/config'
 import { ScrollTrigger, bigScreen, gsap, reducedMotion, revealIn } from '../lib/motion'
 import { hasPhoto } from '../lib/productImages'
 import { useStoreData } from '../store/data'
@@ -16,6 +16,21 @@ import { useStoreData } from '../store/data'
 const COLLECTIONS = [['Apparel', CAMPAIGN.apparel, '/catalog?category=Apparel'], ['Equipment', CAMPAIGN.equipment, '/catalog?category=Equipment'], ['Accessories', CAMPAIGN.accessories, '/catalog?category=Accessories'], ['Shop all', CAMPAIGN.all, '/catalog']]
 const TICKER = ['ATP ROYALE', 'Court to street', 'Tennis', 'Basketball', 'Football', 'Training', 'Made in Nigeria']
 const Arrow = () => <Icon icon="solar:arrow-right-linear" aria-hidden="true" />
+
+/** ATP's outfits film: plays only while it is on screen, and shows a still for reduced motion. */
+function StoryFilm() {
+  const ref = useRef(null)
+  const still = reducedMotion()
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return undefined
+    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) video.play().catch(() => {}); else video.pause() }, { rootMargin: '200px' })
+    watch.observe(video)
+    return () => watch.disconnect()
+  }, [])
+  if (still) return <Photo photo={CAMPAIGN.filmPoster} sizes="(max-width: 960px) 100vw, 50vw" />
+  return <video ref={ref} className="Photo" src={ATP_FILM} poster={CAMPAIGN.filmPoster.src()} muted loop playsInline preload="none" aria-label="ATP players wearing the ATP tennis kit" />
+}
 
 export default function Home() {
   const { products, settings, loading, error, reload } = useStoreData()
@@ -101,7 +116,7 @@ export default function Home() {
         <p className="Label">ATP ROYALE</p>
         <h1 className="HeroTitle"><span className="Ln"><span className="LnIn">{words.slice(0, half).join(' ')}</span></span><span className="Ln"><span className="LnIn Metal">{words.slice(half).join(' ')}</span></span></h1>
         <p className="HeroSub">{settings.heroSubtitle}</p>
-        <div className="HeroCtas"><Link className="Btn" to="/catalog">{settings.primaryCta || 'Shop the collection'}<Arrow /></Link><a className="Btn Line" href="#lookbook">The lookbook</a></div>
+        <div className="HeroCtas"><Link className="Btn" to="/catalog">{settings.primaryCta || 'Shop the collection'}<Arrow /></Link><Link className="Btn Line" to="/#lookbook">The lookbook</Link></div>
       </div>
       <ol className="HeroDots" aria-label="Choose a photo">{slides.map((_, i) => <li key={i}><button type="button" aria-current={i === slide ? 'true' : undefined} onClick={() => go(i)}>{String(i + 1).padStart(2, '0')}</button></li>)}</ol>
       <a className="HeroScroll" href="#collections"><span><Icon icon="solar:arrow-down-linear" aria-hidden="true" /></span>Scroll to explore</a>
@@ -138,14 +153,14 @@ export default function Home() {
       <div>{loading ? <div className="Grid">{Array.from({ length: 8 }, (_, i) => <div className="Card Skeleton" key={i}><i /><b /><b /></div>)}</div> : error ? <Problem message={error} retry={reload} /> : sellers.length ? <div className="Grid" ref={grid} data-deal="">{sellers.map(product => <ProductCard key={product._id} product={product} />)}</div> : <p className="Quiet">The first pieces are on their way. Follow <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@amateurtennispro</a> to hear when they land.</p>}</div>
     </section>
 
-    <section className="Story">
-      <div className="StoryPic"><div className="StoryFrame"><Photo photo={CAMPAIGN.story} sizes="(max-width: 960px) 100vw, 50vw" widths={[800, 1200, 1600]} /></div></div>
+    <section className="Story" id="story">
+      <div className="StoryPic"><div className="StoryFrame"><StoryFilm /></div></div>
       <div className="StoryText">
         <CrestMark tone="line" className="StoryMark" />
         <p className="Label">Our story</p>
         <Lines lines={['Born on', 'the court,', <em key="e">made for the street.</em>]} />
-        <p data-rise="">ATP ROYALE is the club shop of Amateur Tennis Pro in Abuja. We make the kit our players train and compete in, and the pieces they wear everywhere after.</p>
-        <a className="Btn Line" href={`${CLIENT_URL}/about`}>Learn more<Arrow /></a>
+        <p data-rise="">ATP ROYALE is the club shop of Amateur Tennis Pro, the tennis community in Abuja. We make the kit our players train and compete in, and the pieces they wear everywhere after.</p>
+        <p data-rise="">Every piece is checked by ATP before it ships, and anything faulty is replaced or refunded.</p>
       </div>
     </section>
 
@@ -155,7 +170,7 @@ export default function Home() {
         <p data-rise="">Real players, real fits, on and off the court. Tag @amateurtennispro to be featured.</p>
         <a className="Btn Line" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">View the lookbook<Arrow /></a>
       </div>
-      <div className="LookRail"><div className="LookTrack" data-deal="">{CAMPAIGN.looks.map((photo, i) => <a key={photo.page} className={`Shot S${i % 4}`} href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label={`${photo.alt}. ATP on Instagram`}><Photo photo={photo} sizes="(max-width: 720px) 70vw, 24vw" widths={[500, 800, 1100]} /></a>)}</div></div>
+      <div className="LookRail"><div className="LookTrack" data-deal="">{CAMPAIGN.looks.map((photo, i) => <a key={photo.alt} className={`Shot S${i % 4}`} href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label={`${photo.alt}. ATP on Instagram`}><Photo photo={photo} sizes="(max-width: 720px) 70vw, 24vw" widths={[500, 800, 1100]} /></a>)}</div></div>
     </section>
 
     <section className="Promise" aria-label="Why buy from ATP ROYALE">
