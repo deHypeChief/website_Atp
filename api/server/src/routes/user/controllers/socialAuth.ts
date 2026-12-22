@@ -1,103 +1,55 @@
-import Elysia from "elysia";
-import { oauth2 } from "elysia-oauth2";
+import Elysia, { t } from "elysia";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import User from "../model";
+import { findUserByEmail } from "../findByEmail";
 import { jwtUser } from "../../../middleware/jwt";
 
-const socialAuth = new Elysia({
-    prefix: "/social"
-})
+/**
+ * Sign in with Google, using Google Identity Services: the browser shows Google's button and
+ * gets a signed ID token from Google; this checks the token's signature and audience with
+ * Google's public keys, then signs the player in, or creates their account on first use.
+ * Only GOOGLE_CLIENT_ID is needed (no client secret, no redirect address).
+ */
+const CLIENT_ID = Bun.env.GOOGLE_CLIENT_ID || "";
+const GOOGLE_KEYS = createRemoteJWKSet(new URL(Bun.env.GOOGLE_JWKS_URL || "https://www.googleapis.com/oauth2/v3/certs"));
+
+async function freeUsername(email: string) {
+    const base = (email.split("@")[0] || "player").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 24) || "player";
+    for (let i = 0; i < 20; i++) {
+        const name = i ? `${base}${Math.floor(1000 + Math.random() * 9000)}` : base;
+        if (!(await User.exists({ username: name }))) return name;
+    }
+    return `${base}${Date.now()}`;
+}
+
+const socialAuth = new Elysia({ prefix: "/social" })
     .use(jwtUser)
-    .use(
-        oauth2({
-            Google: [
-                Bun.env.GOOGLE_CLIENT_ID as string,       // Replace with your actual client ID
-                Bun.env.GOOGLE_CLIENT_SECRET as string,   // Replace with your actual client secret
-                `http://localhost:${Bun.env.PORT || 3002}/social/google/callback`,
-            ],
-        })
-    )
-    .get("/google", async ({ oauth2, redirect, cookie }) => {
-        const url = await oauth2.createURL("Google");
-        
-        // Log the generated state before redirect
-        console.log("Generated state: ", url.searchParams.get("state"));
-
-        // Add the "email" and "profile" scopes explicitly
-        url.searchParams.set("scope", "openid profile email");
-        url.searchParams.set("access_type", "offline");
-        
-        return redirect(url.href);
-    })
-    .get("/google/callback", async ({ oauth2, query, cookie, userJwt }) => {
-        const stateFromQuery = query.state;
-        const stateFromCookie = cookie.state.value;
-        
-        // Log both states to debug the mismatch
-        console.log("State from query: ", stateFromQuery);
-        console.log("State from cookie: ", stateFromCookie);
-
-        if (stateFromCookie !== stateFromQuery) {
-            throw new Error("state mismatch");
-        }
-
+    // Which sign-in buttons to show.
+    .get("/config", () => ({ google: CLIENT_ID || null }))
+    .post("/google", async ({ body, set, userJwt }) => {
+        if (!CLIENT_ID) { set.status = 503; return { message: "Google sign-in isn't switched on yet." }; }
+        let claims: any;
         try {
-            const token = await oauth2.authorize("Google");
-
-            // Get user info from Google using the token
-            const userInfoResponse = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-                headers: {
-                    Authorization: `Bearer ${token.accessToken}`,
-                },
-            });
-
-            if (!userInfoResponse.ok) {
-                const errorData = await userInfoResponse.json();
-                console.error("Error fetching user info:", errorData);
-                throw new Error("Failed to fetch user info");
-            }
-
-            const userInfo = await userInfoResponse.json();
-            console.log("User info from Google:", userInfo);
-
-            // Check if the user already exists in your database
-            let user = await User.findOne({ email: userInfo.email });
-
-            if (!user) {
-                // Create a new user
-                user = new User({
-                    username: userInfo.email.split('@')[0], // Using email prefix as username
-                    email: userInfo.email,
-                    fullName: userInfo.name,
-                    socialAuth: true,
-                    socialType: "google",
-                    socialToken: token.accessToken,
-                    picture: userInfo.picture
-                });
-                await user.save();
-            }
-
-            const authToken = await userJwt.sign({
-                userId: user._id.toString(),
-                email: user.email,
-            });
-            return { user, token: authToken };
-
-        } catch (error) {
-            console.error("Error during Google callback:", error.message);
-            return { error: "Authentication failed." };
+            ({ payload: claims } = await jwtVerify(body.credential, GOOGLE_KEYS, { issuer: ["accounts.google.com", "https://accounts.google.com"], audience: CLIENT_ID }));
+        } catch {
+            set.status = 401; return { message: "Google couldn't confirm your sign-in. Try again." };
         }
-    })
-    .get("/google/logout", async ({user, set, params: { token } }) => {
-        await fetch(`https://oauth2.googleapis.com/revoke?token=${user.socialToken}`, {
-            method: "POST",
-        }).then(()=>{
-            set.status = 200;
-            return {
-                message: "Google account logout done",
-            };
-        }).catch((err)=>{
-            console.log(err);
-        })      
-    });
+        const email = String(claims.email || "").toLowerCase();
+        if (!email || claims.email_verified !== true) { set.status = 401; return { message: "Your Google account's email isn't verified." }; }
+
+        let user: any = await findUserByEmail(email);
+        if (!user) {
+            user = await User.create({ username: await freeUsername(email), email, fullName: String(claims.name || "").trim(), picture: String(claims.picture || ""), socialAuth: true, socialType: "google" });
+        } else {
+            const update: any = { socialAuth: true };
+            if (!user.socialType) update.socialType = "google";
+            if (!user.picture && claims.picture) update.picture = String(claims.picture);
+            if (!user.fullName && claims.name) update.fullName = String(claims.name);
+            await User.updateOne({ _id: user._id }, { $set: update });
+        }
+        const token = await userJwt.sign({ userId: String(user._id), email: user.email });
+        const safe = await User.findById(user._id).select("-password -socialToken -loginFails -lockedUntil");
+        return { message: "Login successful", data: { user: safe, auth: { message: "Auth token generated", token } } };
+    }, { body: t.Object({ credential: t.String({ minLength: 20, maxLength: 4096 }) }) });
 
 export default socialAuth;

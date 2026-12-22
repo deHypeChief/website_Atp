@@ -41,6 +41,8 @@ export const vendorApi = {
   orderStep: (id, step, note = '') => send(`/orders/${id}/${step}`, { note }),
   payouts: () => request('/payouts'),
   upload: file => { const form = new FormData(); form.append('image', file); return request('/uploads/image', { method: 'POST', body: form }) },
+  // A front or back photo: the server keeps it and returns a background-free cut-out when it can.
+  itemPhoto: file => { const form = new FormData(); form.append('image', file); return request('/uploads/item-photo', { method: 'POST', body: form }) },
 }
 
 /**

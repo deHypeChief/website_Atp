@@ -23,6 +23,16 @@ const variantSchema = new mongoose.Schema({
   stock: { type:Number, required:true, min:0, default:0 },
 }, { _id:false });
 
+/**
+ * One fact about an item, shown as an icon on the product page: brand, material, fit, grip size…
+ * `key` names the kind of fact (see DETAIL_KEYS in the shop); `label` is only used for "other".
+ */
+const detailSchema = new mongoose.Schema({
+  key: { type:String, required:true, trim:true },
+  label: { type:String, default:"", trim:true },
+  value: { type:String, required:true, trim:true },
+}, { _id:false });
+
 const productSchema = new mongoose.Schema({
   name: { type:String, required:true, trim:true },
   slug: { type:String, required:true, unique:true, lowercase:true, trim:true },
@@ -32,7 +42,12 @@ const productSchema = new mongoose.Schema({
   price: { type:Number, required:true, min:0 },
   compareAtPrice: { type:Number, min:0 },
   stock: { type:Number, required:true, min:0, default:0 },
+  // images[0] is the front and images[1] the back. When `cutout` is true they are background-free
+  // cut-outs made by the image service, and `photoOriginals` keeps the photos they were made from.
   images: [{ type:String }],
+  cutout: { type:Boolean, default:false },
+  photoOriginals: [{ type:String }],
+  details: { type:[detailSchema], default:[] },
   sizes: [{ type:String, trim:true }],
   colors: { type:[colorSchema], default:[] },
   variants: { type:[variantSchema], default:[] },

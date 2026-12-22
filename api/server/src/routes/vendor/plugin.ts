@@ -1,3 +1,5 @@
+import { cutOut } from "../../lib/imaging";
+import { buildObjectKey, isR2Configured, uploadToR2 } from "../../config/r2.config";
 import Elysia from "elysia";
 import { jwt } from "@elysiajs/jwt";
 import crypto, { randomInt } from "crypto";
@@ -73,6 +75,9 @@ const listingView = (p: any) => {
   return o;
 };
 
+/** Types of item whose back looks different, so the back photo is required. */
+const BACK_PHOTO_NEEDED = ["Apparel", "Shoes", "Bags"];
+
 /** Reads a listing from the vendor's form. Returns an error message or the fields. */
 function readListing(data: any): { error: string } | { fields: any } {
   const name = clean(data.name, 120);
@@ -87,7 +92,15 @@ function readListing(data: any): { error: string } | { fields: any } {
   const colors = (Array.isArray(data.colors) ? data.colors : []).map((c: any) => ({ name: clean(c?.name, 40), stock: Math.max(0, Math.floor(Number(c?.stock) || 0)) })).filter((c: any) => c.name).slice(0, 12);
   const variants = (Array.isArray(data.variants) ? data.variants : []).map((v: any) => ({ size: clean(v?.size, 20), color: clean(v?.color, 40), stock: Math.max(0, Math.floor(Number(v?.stock) || 0)) })).filter((v: any) => v.size);
   const stock = Math.max(0, Math.floor(Number(data.stock) || 0));
-  const fields = { name, description, category: clean(data.category, 40) || "Gear", vendorPrice, images, ...readStock({ sizes, colors, variants, stock }) };
+  const category = clean(data.category, 40) || "Gear";
+  if (BACK_PHOTO_NEEDED.includes(category) && images.length < 2) return { error: "Add a photo of the front and a photo of the back" };
+  const details = (Array.isArray(data.details) ? data.details : [])
+    .map((d: any) => ({ key: clean(d?.key, 24), label: clean(d?.label, 30), value: clean(d?.value, 60) }))
+    .filter((d: any) => /^[a-zA-Z]{2,24}$/.test(d.key) && d.value && (d.key !== "other" || d.label))
+    .slice(0, 12);
+  const photoOriginals = (Array.isArray(data.photoOriginals) ? data.photoOriginals : []).map((u: any) => String(u || "")).filter((u: string) => !u || /^https:\/\//.test(u)).slice(0, 8);
+  const cutout = Boolean(data.cutout) && images.length >= 1;
+  const fields = { name, description, category, vendorPrice, images, cutout, photoOriginals, details, ...readStock({ sizes, colors, variants, stock }) };
   return { fields };
 }
 
@@ -96,6 +109,7 @@ const needsReview = (before: any, after: any) =>
   before.name !== after.name || before.description !== after.description || before.category !== after.category ||
   before.vendorPrice !== after.vendorPrice || JSON.stringify(before.images || []) !== JSON.stringify(after.images || []) ||
   JSON.stringify(before.sizes || []) !== JSON.stringify(after.sizes || []) ||
+  JSON.stringify((before.details || []).map((d: any) => [d.key, d.label, d.value])) !== JSON.stringify((after.details || []).map((d: any) => [d.key, d.label, d.value])) ||
   JSON.stringify((before.colors || []).map((c: any) => c.name)) !== JSON.stringify((after.colors || []).map((c: any) => c.name));
 
 async function uniqueSlug(base: string) {
@@ -190,6 +204,26 @@ const portal = new Elysia()
     return { message: "Password changed. Sign in again with your new password." };
   })
   .post("/uploads/image", async ({ vendor, body, set }) => needApproved(vendor, set) || handleImageUpload(body, set))
+  // A front or back photo of an item: kept as sent, and turned into a background-free cut-out.
+  .post("/uploads/item-photo", async ({ vendor, body, set }) => {
+    const blocked = needApproved(vendor, set); if (blocked) return blocked;
+    const file = (body as any)?.image;
+    if (!(file instanceof File)) { set.status = 400; return { message: "Choose a photo" }; }
+    if (!["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"].includes(file.type)) { set.status = 415; return { message: "Upload a JPG, PNG or WebP photo" }; }
+    if (file.size > 12 * 1024 * 1024) { set.status = 413; return { message: "Photos must be 12 MB or smaller" }; }
+    if (!isR2Configured) { set.status = 503; return { message: "Photo storage isn't set up. Contact ATP." }; }
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type.startsWith("image/hei") ? "heic" : "jpg";
+    try {
+      const originalUrl = await uploadToR2(buildObjectKey(ext, "vendor-photos"), Buffer.from(await file.arrayBuffer()), file.type);
+      const cut = await cutOut(file);
+      if (!cut.ok) return { imageUrl: originalUrl, originalUrl, cutout: false, message: cut.message };
+      const imageUrl = await uploadToR2(buildObjectKey("webp", "cutouts"), cut.image, "image/webp");
+      return { imageUrl, originalUrl, cutout: true };
+    } catch (error) {
+      console.error("Item photo upload failed", error);
+      set.status = 502; return { message: "The photo couldn't be uploaded. Try again." };
+    }
+  })
   // ---- Listings ----
   .get("/products", async ({ vendor, set }) => {
     const blocked = needApproved(vendor, set); if (blocked) return blocked;

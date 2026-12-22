@@ -774,3 +774,39 @@ h3 { font-weight: 700; }
   .ShopHeadIn > div:first-child { display: flex; flex-direction: column; align-items: center; text-align: center; }
   .ShopHeadIn p:not(.Label) { margin-left: auto; margin-right: auto; }
 }
+
+/* ---------- Front and back: cards and the product picture turn over ---------- */
+.CanTurn .CardBox > a, .GalleryMain.Flip { perspective: 1100px; }
+.Flipper { position: relative; display: block; transform-style: preserve-3d; transition: transform .8s var(--ease); }
+.Face { display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.Face.Back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.Turned .Flipper { transform: rotateY(180deg); }
+@media (hover: hover) and (pointer: fine) { .CanTurn:hover .Flipper { transform: rotateY(180deg); } .CanTurn.Turned:hover .Flipper { transform: none; } }
+.CanTurn .PImg > img, .CanTurn:hover .PImg > img { transform: none; }
+.CardTurn { position: absolute; z-index: 3; left: 10px; bottom: 10px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 10, 10, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--text); }
+.CardTurn svg { width: 17px; height: 17px; transition: transform .6s var(--ease); }
+.CardTurn[aria-pressed='true'] svg { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) { .CardTurn { opacity: 0; transition: opacity .3s; } .Card:hover .CardTurn, .CardTurn:focus-visible { opacity: 1; } }
+.CardBrand { margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+/* Cut-outs: the item floats under a soft light, with a shadow on the floor. */
+.Cutout .CardBox > a, .GalleryMain.Cutout { background: radial-gradient(ellipse 80% 70% at 50% 38%, #3b3b3b 0%, #1c1c1c 52%, #0c0c0c 100%); }
+.Cutout .PImg > img, .GalleryMain.Cutout .PImg > img, .GalleryMain.Cutout > img { object-fit: contain; padding: 7% 9% 10%; filter: drop-shadow(0 16px 14px rgba(0, 0, 0, .55)); }
+.Cutout .CardBox > a::after, .GalleryMain.Cutout::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 6%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .6), transparent); pointer-events: none; }
+.CardBox > a { position: relative; }
+.GalleryMain.Flip { position: relative; }
+.GalleryMain.Flip .PImg { aspect-ratio: 1; }
+.GalleryTurn { position: absolute; z-index: 3; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px 8px 10px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 10, 10, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--text); }
+.GalleryTurn svg { width: 18px; height: 18px; }
+.GalleryTurn i { display: flex; gap: 5px; }
+.GalleryTurn b { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .3); transition: background .3s, transform .3s; }
+.GalleryTurn b.on { background: var(--gold-hi); transform: scale(1.25); }
+
+/* Item details as icons: what each fact is, in small type, with its value. */
+.Specs { list-style: none; margin: 4px 0 18px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.Specs li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); background: linear-gradient(160deg, #141414, #0b0b0b); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.Specs svg { flex: none; width: 22px; height: 22px; color: var(--gold-hi); }
+.Specs span { display: grid; min-width: 0; }
+.Specs small { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.Specs b { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .Flipper { transition: none; } }
