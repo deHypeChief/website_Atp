@@ -12,7 +12,8 @@ const vendorSchema = new mongoose.Schema({
   phone: { type: String, required: true, trim: true },
   city: { type: String, default: "", trim: true },
   address: { type: String, default: "", trim: true },
-  sells: { type: String, default: "", trim: true },          // what they sell, from the application
+  sells: { type: String, default: "", trim: true },
+  cacNumber: { type: String, default: "", trim: true },      // CAC registration number (RC/BN), if they gave it          // what they sell, from the application
   password: { type: String, required: true, select: false },  // Bun.password hash
   status: { type: String, enum: ["pending", "approved", "suspended", "rejected"], default: "pending", index: true },
   statusNote: { type: String, default: "" },

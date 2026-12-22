@@ -76,6 +76,7 @@ function VendorSheet({ vendor, role, onClose, onChanged }: { vendor: any, role?:
         <SheetHeader><SheetTitle>{vendor.businessName}</SheetTitle><SheetDescription>{STATUS[vendor.status]}{vendor.statusAt ? ` · ${day(vendor.statusAt)}${vendor.statusBy ? ` by ${vendor.statusBy}` : ''}` : ` · applied ${day(vendor.createdAt)}`}</SheetDescription></SheetHeader>
         <div className="space-y-5 px-4 pb-6 text-sm">
           <section><h3 className="mb-1 font-medium">Contact</h3><p>{vendor.contactName}</p><p><a className="underline" href={`tel:${vendor.phone}`}>{vendor.phone}</a> · <a className="underline" href={`mailto:${vendor.email}`}>{vendor.email}</a></p><p className="text-muted-foreground">{[vendor.address, vendor.city].filter(Boolean).join(', ') || 'No address given'}</p></section>
+          {vendor.cacNumber && <section><h3 className="mb-1 font-medium">CAC registration</h3><p>{vendor.cacNumber}</p><p className="text-xs text-muted-foreground">Check it on the CAC's public search before approving.</p></section>}
           <section><h3 className="mb-1 font-medium">What they sell</h3><p className="whitespace-pre-wrap">{vendor.sells || '—'}</p>{vendor.agreementAcceptedAt && <p className="mt-1 text-xs text-muted-foreground">Accepted the vendor terms on {day(vendor.agreementAcceptedAt)}. Get the signed vendor agreement before approving.</p>}</section>
           {vendor.statusNote && <p className="rounded-md bg-muted p-2">Note: {vendor.statusNote}</p>}
           {vendor.bank !== undefined && <section><h3 className="mb-1 font-medium">Payout bank</h3>

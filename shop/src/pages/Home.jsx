@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { INSTAGRAM_URL } from '../lib/config'
 import { Icon } from '@iconify/react'
 import { Link } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
@@ -17,7 +18,6 @@ const categories = [
 
 export default function Home() {
   const { products, settings, loading, error, reload } = useStoreData()
-  const [joined, setJoined] = useState(false)
   const [activeSlide, setActiveSlide] = useState(0)
   const [carouselFocused, setCarouselFocused] = useState(false)
   const featured = products.filter(product => product.featured).slice(0, 4)
@@ -53,7 +53,7 @@ export default function Home() {
       <a className="RoyaleScrollCue" href="#fresh-drop"><span>Scroll to shop</span><Icon icon="solar:arrow-down-linear" /></a>
     </section>
 
-    <section className="RoyaleTicker" aria-label="ATP ROYALE promises"><span>ATP CLUB ISSUE</span><i /> <span>SECURE PAYSTACK CHECKOUT</span><i /> <span>NATIONWIDE DELIVERY</span><i /> <span>PLAYER ACCOUNT ORDER TRACKING</span></section>
+    <section className="RoyaleTicker" aria-label="ATP ROYALE promises"><span>ATP CLUB ISSUE</span><i /> <span>SECURE PAYSTACK CHECKOUT</span><i /> <span>DELIVERY OR COLLECTION</span><i /> <span>PLAYER ACCOUNT ORDER TRACKING</span></section>
 
     <section className="RoyaleFresh RoyaleShell" id="fresh-drop">
       <header className="RoyaleSectionHeader"><div><p>Fresh from the locker</p><h2>New club issue.</h2></div><Link to="/catalog">View all products <Icon icon="solar:arrow-right-up-linear" /></Link></header>
@@ -72,13 +72,13 @@ export default function Home() {
 
     <section className="RoyaleServiceStrip RoyaleShell">
       <Service icon="solar:delivery-linear" title="Local delivery" text={settings.deliveryNote} />
-      <Service icon="solar:refresh-circle-linear" title="Easy exchanges" text={settings.returnsNote} />
+      <Service icon="solar:refresh-circle-linear" title="Faults put right" text={settings.returnsNote} />
       <Service icon="solar:shield-check-linear" title="Secure checkout" text="Paystack protects every ATP ROYALE payment." />
     </section>
 
     <section className="RoyaleMailing">
-      <div><p>Royale DISPATCH</p><h2>The next drop,<br/>before everyone else.</h2></div>
-      <form onSubmit={event => { event.preventDefault(); setJoined(true) }}><label htmlFor="Royale-email">Collection notes and restock alerts. No noise.</label><div><input id="Royale-email" type="email" placeholder="Your email address" required /><button aria-label="Join the Royale Dispatch"><Icon icon="solar:plain-2-linear" /></button></div>{joined && <p>You’re on the list.</p>}</form>
+      <div><p>ROYALE DISPATCH</p><h2>The next drop,<br/>before everyone else.</h2></div>
+      <div className="RoyaleFollow"><p>New pieces and restocks are announced on ATP&apos;s Instagram first.</p><a className="RoyaleButton RoyaleButtonLight" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Follow @amateurtennispro <Icon icon="solar:arrow-right-up-linear" /></a></div>
     </section>
   </div>
 }
