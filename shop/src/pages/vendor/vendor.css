@@ -190,3 +190,36 @@
   .VdOut .VdAuth > * { max-width: 520px; }
   .VdOut .VdAuthWide > * { max-width: 760px; }
 }
+
+/* ---------- Black, white and gold ---------- */
+.Vd { --chalk: var(--bg); --navy: #ffffff; --white: var(--surface); --chalk-deep: var(--raise); --navy-soft: #cfcfcf; --lime: var(--gold); --lime-ink: var(--gold); --display: var(--font); --line: #262626; background: var(--bg); color: #fff; }
+.VdCard { border-radius: 14px; }
+.VdCard h1, .VdTitle, .VdCard h2 { font-style: italic; font-weight: 900; letter-spacing: -0.02em; }
+.VdBrand strong { font-style: italic; font-weight: 900; }
+.VdTop { background: #000; color: #fff; border-bottom: 1px solid #262626; }
+.VdTop .VdBrand strong { color: #fff; }
+.VdTop .VdLink { color: #fff; }
+.VdTabs { background: var(--bg); }
+.VdButton { border-radius: 999px; background: #fff; color: #0a0a0a; border-color: #fff; }
+.VdButton:hover { background: var(--gold); border-color: var(--gold); }
+.VdButtonGhost { background: transparent; color: #fff !important; border-color: #555; }
+.VdButtonGhost:hover { background: transparent; border-color: var(--gold); color: var(--gold) !important; }
+.Vd a.VdButton { color: #0a0a0a; }
+.Vd a.VdButtonGhost { color: #fff; }
+.Vd input, .Vd select, .Vd textarea { background: var(--bg); color: #fff; border-color: #333; border-radius: 12px; }
+.Vd input:focus, .Vd select:focus, .Vd textarea:focus { border-color: var(--gold); box-shadow: none; }
+.VdRoles { background: var(--surface); border-color: #333; border-radius: 999px; overflow: hidden; }
+.VdRoles a { color: #aaa; border-left-color: #333; }
+.VdRoles a:hover { background: var(--raise); color: #fff; }
+.VdRoles a[aria-current] { background: var(--gold); color: #0a0a0a; }
+.VdRolesLabel { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-weight: 700; font-size: 12px; }
+.VdCardSoft { background: var(--surface); border-color: var(--gold); }
+.VdCardSoft .VdMuted { color: #c9c9c9; }
+.VdError { background: rgba(255, 138, 117, .1); color: #ff8a75; }
+.VdNote { background: var(--raise); }
+.VdNote.warn { background: rgba(255, 138, 117, .1); color: #ffb3a6; }
+.VdTerms, .VdNext { background: var(--raise); border-color: #262626; border-radius: 12px; }
+.VdStats { border-radius: 14px; overflow: hidden; }
+.VdChip { border-radius: 999px; }
+.VdBottomNav { background: #000; border-top-color: #262626; }
+.VdBottomNav a.active { color: var(--gold); border-top-color: var(--gold); }

@@ -9,6 +9,7 @@ import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
 
 const sections = [
+  ['Home', '/'],
   ['Shop all', '/catalog'],
   ['Apparel', '/catalog?category=Apparel'],
   ['Equipment', '/catalog?category=Equipment'],
@@ -42,6 +43,7 @@ export default function StoreLayout() {
   const current = to => {
     const [path, query = ''] = to.split('?')
     if (location.pathname !== path) return false
+    if (path === '/') return true
     const want = new URLSearchParams(query).get('category')
     return (new URLSearchParams(location.search).get('category') || null) === want
   }
@@ -58,7 +60,7 @@ export default function StoreLayout() {
 
   return <div className="Shop">
     <a className="Skip" href="#main">Skip to content</a>
-    <p className="Notice">{settings.announcement || 'Delivery across Nigeria. Faulty? We put it right.'}</p>
+    <p className="Notice">{settings.announcement || 'Welcome to ATP ROYALE, the club shop of Amateur Tennis Pro'}</p>
     <header className="Top">
       <div className="TopBar">
         <button className="TopMenu" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><Icon icon="solar:hamburger-menu-linear" aria-hidden="true" /></button>
@@ -101,13 +103,18 @@ export default function StoreLayout() {
 
     <footer className="Foot">
       <div className="FootInner">
-        <div className="FootBrand"><img src={crest} alt="" /><p><strong>ATP ROYALE</strong>The club shop of Amateur Tennis Pro, Abuja.</p></div>
+        <div className="FootBrand">
+          <img src={crest} alt="" />
+          <p>The club shop of Amateur Tennis Pro, Abuja.</p>
+          <div className="Socials"><a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="Instagram"><Icon icon="solar:camera-linear" aria-hidden="true" /></a><a href={CLIENT_URL} aria-label="Amateur Tennis Pro website"><Icon icon="solar:global-linear" aria-hidden="true" /></a><a href={`${CLIENT_URL}/contact`} aria-label="Contact ATP"><Icon icon="solar:letter-linear" aria-hidden="true" /></a></div>
+        </div>
         <nav className="FootCols" aria-label="Footer">
-          <div><h2>Shop</h2>{sections.map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>
-          <div><h2>Orders and help</h2><Link to="/cart">Your bag</Link><Link to="/orders">Your orders</Link><Link to="/help">Help and returns</Link><a href={`${CLIENT_URL}/contact`}>Contact ATP</a></div>
-          <div><h2>Amateur Tennis Pro</h2><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Coaching</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a><a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram</a></div>
-          <div className="FootSell"><h2>Sell through ATP</h2><p>Make or stock tennis gear? Sell it in the ATP ROYALE shop.</p><Link to="/vendor/apply">Create a vendor account</Link><Link to="/vendor">Vendor sign-in</Link></div>
+          <div><h2>Shop</h2>{sections.slice(1).map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>
+          <div><h2>Help</h2><Link to="/orders">Your orders</Link><Link to="/help">Help and returns</Link><Link to="/help#delivery">Delivery</Link><a href={`${CLIENT_URL}/contact`}>Contact ATP</a></div>
+          <div><h2>Amateur Tennis Pro</h2><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Coaching</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a></div>
+          <div className="FootSell"><h2>Sell through ATP</h2><Link to="/vendor/apply">Create a vendor account</Link><Link to="/vendor">Vendor sign-in</Link></div>
         </nav>
+        <div className="FootPay"><h2>Secure payments</h2><div><span>Visa</span><span>Mastercard</span><span>Verve</span><span>Bank transfer</span></div></div>
         <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack. <span className="FootCredit">Campaign photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>
       </div>
     </footer>

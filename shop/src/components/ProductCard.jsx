@@ -3,7 +3,7 @@ import { money } from '../lib/config'
 import { useCart } from '../store/cart'
 import ProductImage from './ProductImage'
 
-/** One product in a grid: picture, name, price, and a quick add for items without sizes or colours. */
+/** One product: picture, section, name, price, and a quick add for items without sizes or colours. */
 export default function ProductCard({ product }) {
   const cart = useCart()
   const hasOptions = Boolean(product.sizes?.length || product.colors?.length)
@@ -15,14 +15,13 @@ export default function ProductCard({ product }) {
     <Link className="CardLink" to={`/product/${product.slug}`}>
       <ProductImage src={product.images?.[0]} alt={product.name} loading="lazy" />
       {(soldOut || product.badge) && <span className={`CardTag ${soldOut ? 'out' : ''}`}>{soldOut ? 'Sold out' : product.badge}</span>}
-      <h3>{product.name}</h3>
+      <span className="CardBody"><small>{product.category === 'Bags' ? 'Accessories' : product.category}</small><h3>{product.name}</h3></span>
     </Link>
-    <p className="CardPrice"><span>{money(product.price)}</span>{product.compareAtPrice > product.price && <del>{money(product.compareAtPrice)}</del>}</p>
-    <div className="CardAction">
-      {soldOut ? null : hasOptions
-        ? <Link to={`/product/${product.slug}`}>{product.sizes?.length ? 'Choose a size' : 'Choose a colour'}</Link>
-        : <button type="button" disabled={!canAdd} onClick={() => cart.add(product)}>{inBag ? (canAdd ? 'Add another' : 'All in your bag') : 'Add to bag'}</button>}
-      {inBag > 0 && <small aria-live="polite">{inBag} in your bag</small>}
+    <div className="CardFoot">
+      <p className="CardPrice"><span>{money(product.price)}</span>{product.compareAtPrice > product.price && <del>{money(product.compareAtPrice)}</del>}{inBag > 0 && <small aria-live="polite">{inBag} in bag</small>}</p>
+      {!soldOut && (hasOptions
+        ? <Link className="CardAdd" to={`/product/${product.slug}`}>Choose</Link>
+        : <button type="button" className="CardAdd" disabled={!canAdd} onClick={() => cart.add(product)} aria-label={`Add ${product.name} to bag`}>Add</button>)}
     </div>
   </article>
 }

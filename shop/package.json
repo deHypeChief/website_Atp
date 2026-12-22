@@ -11,8 +11,7 @@
     "icons": "bun scripts/build-icons.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/montserrat": "^5.3.1",
-    "@fontsource/anton": "^5.3.1",
+    "@fontsource-variable/archivo": "^5.3.1",
     "@iconify/react": "^5.0.2",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
