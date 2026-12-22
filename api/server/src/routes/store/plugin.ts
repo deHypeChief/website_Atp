@@ -6,7 +6,7 @@ import { paystack } from "../../middleware/paystack";
 import Product from "./product.model";
 import StoreOrder from "./order.model";
 import { handleImageUpload } from "../uploads/plugin";
-import StoreSettings, { OLD_RETURNS_NOTE, REPLACEMENT_ONLY_NOTE, RETURNS_NOTE } from "./settings.model";
+import StoreSettings, { OLD_RETURNS_NOTE, REPLACEMENT_ONLY_NOTE, RETURNS_NOTE, OLD_HERO, HERO } from "./settings.model";
 import StoreComplaint from "./complaint.model";
 import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
 import { hasRole } from "../../lib/adminRoles";
@@ -47,7 +47,11 @@ const publicOrder=(order:any)=>{
 /** The store settings, with the old returns note swapped for the owner's new wording (once). */
 async function currentSettings(){
   const settings:any=await StoreSettings.findOne({key:"primary"});
-  if(settings&&[OLD_RETURNS_NOTE,REPLACEMENT_ONLY_NOTE].includes(settings.returnsNote)){settings.returnsNote=RETURNS_NOTE;await settings.save()}
+  if(!settings) return settings;
+  let changed=false;
+  if([OLD_RETURNS_NOTE,REPLACEMENT_ONLY_NOTE].includes(settings.returnsNote)){settings.returnsNote=RETURNS_NOTE;changed=true}
+  for(const key of ["heroTitle","heroSubtitle","primaryCta"] as const) if(settings[key]===OLD_HERO[key]){settings[key]=HERO[key];changed=true}
+  if(changed) await settings.save();
   return settings;
 }
 const adminName=(admin:any)=>admin?.adminName||admin?.adminEmail||"admin";

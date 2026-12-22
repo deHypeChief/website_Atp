@@ -6,9 +6,10 @@ import { Icon } from "@iconify/react";
 import { useAuth } from "../libs/hooks/use-auth";
 import { completeAuthRedirect } from "../libs/shop";
 import heroImage from "../assets/brand/hero-pro-player.jpg";
+import RoleSwitch from "../components/RoleSwitch";
 
 function AuthShell({ mode, children }) {
-  return <main className="authV3"><section><Link className="authBack" to="/"><Icon icon="solar:arrow-left-linear" /> ATP website</Link><div><p>ATP PLAYER ACCOUNT</p><h1>{mode === "login" ? "Welcome back." : "Join the club."}</h1><span>{mode === "login" ? "Your training, tournaments and tennis community are waiting." : "Create your player profile and put everything ATP in one place."}</span>{children}</div></section><aside><img src={heroImage} alt="Professional tennis player" /><span /><div><small>PLAY · TRAIN · BELONG</small><h2>Own your next point.</h2></div></aside></main>;
+  return <main className="authV3"><section><Link className="authBack" to="/"><Icon icon="solar:arrow-left-linear" /> ATP website</Link><div><RoleSwitch current="player" mode={mode === "login" ? "login" : "signup"} /><h1>{mode === "login" ? "Welcome back." : "Join the club."}</h1><span>{mode === "login" ? "Your training, tournaments and tennis community are waiting." : "Create your player profile and put everything ATP in one place."}</span>{children}</div></section><aside><img src={heroImage} alt="Professional tennis player" /><span /><div><small>PLAY · TRAIN · BELONG</small><h2>Own your next point.</h2></div></aside></main>;
 }
 
 // Forms check themselves (noValidate) instead of relying on the browser's pop-up bubbles: the in-app
@@ -64,7 +65,7 @@ export function Login() {
     login.mutate(payload);
   };
 
-  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit} noValidate>{new URLSearchParams(location.search).get("reset") && <p className="formMessage success" role="status">Your password has been changed. Sign in with your new password.</p>}<Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field><Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field><Link className="authForgot" to="/forgot-password">Forgot password?</Link>{error && <p className="formMessage error" role="alert">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span><span>ATP coach? <Link to="/coach/login">Coach sign in</Link></span></div></AuthShell>;
+  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit} noValidate>{new URLSearchParams(location.search).get("reset") && <p className="formMessage success" role="status">Your password has been changed. Sign in with your new password.</p>}<Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field><Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field><Link className="authForgot" to="/forgot-password">Forgot password?</Link>{error && <p className="formMessage error" role="alert">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span></div></AuthShell>;
 }
 
 function checkSignUp(p) {

@@ -1,31 +1,29 @@
-import { Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
+import { Link } from 'react-router-dom'
 import { money } from '../lib/config'
-import { productImage, recoverProductImage } from '../lib/productImages'
 import { useCart } from '../store/cart'
+import ProductImage from './ProductImage'
 
-export default function ProductCard({ product, index = 0 }) {
+/** One product: picture in a dark box, then section, name and price underneath. */
+export default function ProductCard({ product }) {
   const cart = useCart()
   const hasOptions = Boolean(product.sizes?.length || product.colors?.length)
+  const inBag = cart.items.filter(item => item._id === product._id).reduce((sum, item) => sum + item.quantity, 0)
   const line = hasOptions ? null : cart.items.find(item => item._id === product._id && !item.size && !item.color)
-  const quantity = line?.quantity || 0
-  const key = line ? cart.keyFor(line) : ''
-  const increase = () => { if (quantity < product.stock) cart.add(product) }
-  const decrease = () => {
-    if (!line) return
-    if (quantity === 1) cart.remove(key)
-    else cart.update(key, quantity - 1)
-  }
-  return <article className="RoyaleProductCard" style={{ '--card-delay': `${Math.min(index, 5) * 55}ms` }}>
-    <Link className="RoyaleProductVisual" to={`/product/${product.slug}`} aria-label={`View ${product.name}`}>
-      <img src={productImage(product.images?.[0], product.category)} onError={event => recoverProductImage(event, product.category)} alt={product.name} loading="lazy" />
-      <span className="RoyaleProductBadge">{product.badge || (product.stock ? 'Club issue' : 'Sold out')}</span>
-      <span className="RoyaleProductView">View piece <Icon icon="solar:arrow-right-up-linear" /></span>
-    </Link>
-    <div className="RoyaleProductMeta">
-      <div><small>{product.category || 'ATP ROYALE'}</small><h3><Link to={`/product/${product.slug}`}>{product.name}</Link></h3></div>
-      <div className="RoyaleProductPrice"><strong>{money(product.price)}</strong>{product.compareAtPrice > product.price && <del>{money(product.compareAtPrice)}</del>}</div>
-      {hasOptions ? <Link className="RoyaleQuickAction" to={`/product/${product.slug}`}>Choose options <Icon icon="solar:arrow-right-linear" /></Link> : <div className="RoyaleCardStepper" aria-label={`${product.name} quantity in bag`}><button type="button" aria-label={`Decrease ${product.name} quantity`} disabled={!quantity} onClick={decrease}>−</button><span><small>{product.stock ? 'In bag' : 'Sold out'}</small><b>{quantity}</b></span><button type="button" aria-label={`Increase ${product.name} quantity`} disabled={!product.stock || quantity >= product.stock} onClick={increase}>+</button></div>}
+  const soldOut = !product.stock
+  const canAdd = !soldOut && (!line || line.quantity < product.stock)
+  const to = `/product/${product.slug}`
+  return <article className="Card">
+    <div className="CardBox">
+      <Link to={to} tabIndex={-1} aria-hidden="true"><ProductImage src={product.images?.[0]} alt="" loading="lazy" /></Link>
+      <i className="CardSheen" aria-hidden="true" />
+      {(soldOut || product.badge) && <span className={`CardTag ${soldOut ? 'out' : ''}`}>{soldOut ? 'Sold out' : product.badge}</span>}
+      {!soldOut && (hasOptions
+        ? <Link className="CardQuick" to={to} aria-label={`Choose options for ${product.name}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" /></Link>
+        : <button type="button" className="CardQuick" disabled={!canAdd} onClick={() => cart.add(product)} aria-label={`Add ${product.name} to bag`}><Icon icon="solar:bag-3-linear" aria-hidden="true" />{inBag > 0 && <b>{inBag}</b>}</button>)}
     </div>
+    <p className="CardCat">{product.category === 'Bags' ? 'Accessories' : product.category}</p>
+    <h3><Link to={to}>{product.name}</Link></h3>
+    <p className="CardPrice"><span>{money(product.price)}</span>{product.compareAtPrice > product.price && <del>{money(product.compareAtPrice)}</del>}</p>
   </article>
 }

@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { VENDOR_TERMS, clearVendorSession, saveVendorSession, vendorApi, vendorSession } from '../../lib/vendorApi'
-import { money } from '../../lib/config'
+import { CLIENT_URL, money } from '../../lib/config'
 import VendorItems from './VendorItems'
 import VendorOrders from './VendorOrders'
 import VendorMoney from './VendorMoney'
 import VendorAccount from './VendorAccount'
-import crest from '../../assets/brand/atp-royale-crest.jpg'
+import crest from '../../assets/brand/crest.png'
+import { clientAuthUrl } from '../../lib/auth'
+import Photo from '../../components/Photo'
+import { CAMPAIGN } from '../../lib/campaign'
 import './vendor.css'
 
 /** The vendor portal (/vendor). Lives in the shop for now; it can move to its own subdomain unchanged. */
@@ -18,13 +21,23 @@ export default function VendorApp() {
     window.addEventListener('atp-vendor-auth', sync)
     return () => window.removeEventListener('atp-vendor-auth', sync)
   }, [])
-  return <div className="Vd">
+  return <div className={`Vd${session ? '' : ' VdOut'}`}>
+    {!session && <div className="VdAuthPhoto" aria-hidden="true"><Photo photo={CAMPAIGN.court} eager sizes="45vw" widths={[800, 1200, 1600]} /></div>}
     <Routes>
       <Route path="apply" element={session ? <Navigate to="/vendor" replace /> : <Apply />} />
       <Route path="reset" element={<Reset />} />
       <Route path="*" element={session ? <Portal /> : <SignIn />} />
     </Routes>
   </div>
+}
+
+/** The same three-way choice as on the main site's sign-in page, so anyone in the wrong place switches in one tap. */
+function SignInAs() {
+  return <><p className="VdRolesLabel">Sign in as</p><nav className="VdRoles" aria-label="Sign in as">
+    <a href={clientAuthUrl('login', '/')}>Player</a>
+    <a href={`${CLIENT_URL}/coach/login`}>Coach</a>
+    <a href="#vendor-sign-in" aria-current="page">Vendor</a>
+  </nav></>
 }
 
 function Brand() {
@@ -59,9 +72,10 @@ function SignIn() {
   }
   return <main className="VdAuth">
     <Brand />
-    <section className="VdCard">
-      <h1>Sign in</h1>
-      <p className="VdMuted">For businesses that sell through the ATP store.</p>
+    <SignInAs />
+    <section className="VdCard" id="vendor-sign-in">
+      <h1>Vendor sign-in</h1>
+      <p className="VdMuted">For businesses that sell through the ATP ROYALE shop.</p>
       <form onSubmit={submit} className="VdForm">
         <Field label="Email"><input type="email" required autoComplete="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
         <Field label="Password"><input type="password" required autoComplete="current-password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></Field>
@@ -71,10 +85,11 @@ function SignIn() {
       <p className="VdSmall"><Link to="/vendor/reset">Forgot your password?</Link></p>
     </section>
     <section className="VdCard VdCardSoft">
-      <h2>Want to sell through ATP?</h2>
-      <p className="VdMuted">List your tennis and sports gear. ATP sells it in the ATP ROYALE store, and you bring each sold item to ATP.</p>
-      <Link className="VdButton VdButtonGhost" to="/vendor/apply">Apply to sell</Link>
+      <h2>New to selling with ATP?</h2>
+      <p className="VdMuted">List your tennis gear and ATP sells it in the ATP ROYALE shop. When something sells, you bring it to ATP and ATP pays you once it&apos;s checked.</p>
+      <Link className="VdButton VdButtonGhost" to="/vendor/apply">Create a vendor account</Link>
     </section>
+    <p className="VdSmall"><Link to="/">Back to the shop</Link></p>
   </main>
 }
 
@@ -89,8 +104,8 @@ function Apply() {
   return <main className="VdAuth VdAuthWide">
     <Brand />
     <section className="VdCard">
-      <h1>Apply to sell through ATP</h1>
-      <p className="VdMuted">Tell us about your business. We'll review it and email you once you're approved.</p>
+      <h1>Create a vendor account</h1>
+      <p className="VdMuted">Tell us about your business. ATP reviews it and emails you once you&apos;re approved.</p>
       <form onSubmit={submit} className="VdForm">
         <div className="VdGrid2">
           <Field label="Business name"><input required value={form.businessName} onChange={set('businessName')} /></Field>
@@ -111,9 +126,9 @@ function Apply() {
         <label className="VdCheck"><input type="checkbox" checked={form.agree} onChange={set('agree')} required /> I agree to these terms</label>
         <div className="VdNext"><h3>What happens next</h3><ol><li>ATP reviews your application and checks your business details.</li><li>We call you and ask you to sign the vendor agreement.</li><li>Once you're approved, you list your items here and ATP puts them on sale.</li></ol></div>
         {state.error && <p className="VdError">{state.error}</p>}
-        <button className="VdButton" disabled={state.busy}>{state.busy ? 'Sending…' : 'Send application'}</button>
+        <button className="VdButton" disabled={state.busy}>{state.busy ? 'Creating your account…' : 'Create account'}</button>
       </form>
-      <p className="VdSmall">Already applied? <Link to="/vendor">Sign in</Link></p>
+      <p className="VdSmall">Already have a vendor account? <Link to="/vendor">Sign in</Link></p>
     </section>
   </main>
 }
@@ -186,7 +201,7 @@ function Portal() {
 }
 
 function StatusScreen({ vendor, support }) {
-  const contact = [support.phone, support.email].filter(Boolean).join(' · ')
+  const contact = [support.phone, support.email].filter(Boolean).join(' or ')
   const copy = {
     pending: ['Your application is with ATP', "We're reviewing it and will email you once you're approved. Then you can list your items here."],
     rejected: ["Your application wasn't approved", vendor.statusNote],

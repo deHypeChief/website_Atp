@@ -94,3 +94,12 @@
 .coachDetailCard li svg{flex:none;margin-top:1px;color:#4d8a00}
 @media(max-width:600px){.coachDetailsHead h2{font-size:clamp(2.2rem,10.4vw,2.7rem)}.coachDetailCard{padding:20px 18px}}
 .coachProfileHero .atpReveal>p:first-child{text-transform:uppercase}
+/* Sign in as: player, coach or vendor. One switch on every sign-in page. */
+.roleSwitch{margin:0 0 22px}
+.roleSwitch>p{margin:0 0 8px;font-size:.78rem;font-weight:700;color:var(--atp-muted)}
+.roleSwitch nav{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--atp-line);background:#fff}
+.roleSwitch a{padding:12px 6px;text-align:center;font-weight:700;font-size:.9rem;color:var(--atp-muted);text-decoration:none;border-left:1px solid var(--atp-line)}
+.roleSwitch a:first-child{border-left:0}
+.roleSwitch a:hover{color:var(--atp-navy);background:var(--atp-chalk)}
+.roleSwitch a[aria-current]{background:var(--atp-navy);color:#fff}
+.authV3 .roleSwitch{margin-top:22px}

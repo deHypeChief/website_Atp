@@ -9,6 +9,9 @@ import mongoose from "mongoose";
 export const OLD_RETURNS_NOTE = "Faulty or not as described? Return it within 30 days of delivery for a refund. Unworn items can be exchanged within 7 days.";
 export const REPLACEMENT_ONLY_NOTE = "Faulty or not as described? Report it from your orders page and we'll collect it and send you a replacement. We don't take returns for a change of mind.";
 /** FCCPA s.122: the buyer may return faulty goods for a full refund, so they choose refund or replacement. */
+/** The storefront's first words before the redesign; replaced if the owner never changed them. */
+export const OLD_HERO = { heroTitle:"Dress for the next point.", heroSubtitle:"Court-built essentials and club pieces for the way you play, train and move.", primaryCta:"Shop the collection" };
+export const HERO = { heroTitle:"Court to street.", heroSubtitle:"Tennis clothing and kit from Amateur Tennis Pro, delivered across Nigeria.", primaryCta:"Shop new in" };
 export const RETURNS_NOTE = "Faulty, wrong or not as described? Report it from your orders page with photos. We'll collect it and give you a replacement or a full refund, whichever you choose. We don't take returns for a change of mind.";
 
 const storeSettingsSchema = new mongoose.Schema({
@@ -16,10 +19,10 @@ const storeSettingsSchema = new mongoose.Schema({
   name: { type:String, default:"ATP ROYALE", trim:true },
   announcement: { type:String, default:"", trim:true },
   heroEyebrow: { type:String, default:"ATP ROYALE / Collection 01", trim:true },
-  heroTitle: { type:String, default:"Dress for the next point.", trim:true },
-  heroSubtitle: { type:String, default:"Court-built essentials and club pieces for the way you play, train and move.", trim:true },
+  heroTitle: { type:String, default:HERO.heroTitle, trim:true },
+  heroSubtitle: { type:String, default:HERO.heroSubtitle, trim:true },
   heroImage: { type:String, default:"", trim:true },
-  primaryCta: { type:String, default:"Shop the collection", trim:true },
+  primaryCta: { type:String, default:HERO.primaryCta, trim:true },
   secondaryCta: { type:String, default:"Explore court gear", trim:true },
   deliveryNote: { type:String, default:"Abuja delivery in 1–2 working days. Nationwide delivery in 3–5 working days.", trim:true },
   returnsNote: { type:String, default:RETURNS_NOTE, trim:true },

@@ -1,44 +1,60 @@
-@font-face {
-  font-family: Montserrat;
-  src: url('./assets/brand/Montserrat-VariableFont_wght.ttf') format('truetype');
-  font-weight: 100 900;
-  font-display: swap;
-}
+@import '@fontsource-variable/archivo/standard.css';
+@import '@fontsource-variable/archivo/standard-italic.css';
+@import '@fontsource-variable/dm-sans/wght.css';
+@import '@fontsource/italiana/400.css';
 
+/* ATP ROYALE: mostly black, then white, and gold kept for the crest and fine lines. */
 :root {
-  --Royale-ink: #02080e;
-  --Royale-navy: #06182e;
-  --Royale-blue: #0a4e78;
-  --Royale-lime: #9be229;
-  --Royale-chalk: #f7f8f4;
-  --Royale-mist: #e8f0f3;
-  --Royale-line: #bfd0d8;
-  --Royale-muted: #587080;
-  --Royale-gold: #d5af54;
-  --Royale-white: #fff;
-  --Royale-body: Montserrat, Arial, sans-serif;
-  --Royale-display: Impact, 'Arial Narrow', sans-serif;
-  --Royale-gutter: clamp(20px, 5.5vw, 88px);
-  color: var(--Royale-navy);
-  background: var(--Royale-chalk);
-  font-family: var(--Royale-body);
+  --bg: #050505;
+  --ink: #0b0b0b;
+  --surface: #111111;
+  --surface-2: #171717;
+  --raise: #1e1e1e;
+  --text: #ffffff;
+  --soft: #c4c4c4;
+  --muted: #858585;
+  --line: #222222;
+  --line-2: #2f2f2f;
+  --gold: #c9a253;
+  --gold-hi: #f1d991;
+  --gold-lo: #7d5c23;
+  --metal: linear-gradient(100deg, #7d5c23 0%, #e6c97f 18%, #b0863a 36%, #f8e3a6 52%, #a57b31 70%, #dcbc6c 86%, #8a6628 100%);
+  --on-gold: #0a0a0a;
+  --warn: #ff8a75;
+  --ok: #c9a253;
+  --display: 'Archivo Variable', 'Archivo', 'Arial Black', sans-serif;
+  --font: 'DM Sans Variable', 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Italiana', 'Didot', 'Bodoni 72', serif;
+  --ease: cubic-bezier(.77, 0, .18, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --gutter: clamp(16px, 4.4vw, 64px);
+  --max: 1400px;
+  --r: 14px;
+  --cut: 18px;
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.55;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body { min-width: 320px; min-height: 100vh; background: var(--Royale-chalk); overflow-x: hidden; }
-button, input, select, textarea { font: inherit; }
+html, body { overflow-x: clip; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+body { min-width: 320px; min-height: 100vh; background: var(--bg); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+button:disabled { cursor: not-allowed; }
 button, a { -webkit-tap-highlight-color: transparent; }
-a { color: inherit; text-decoration: none; }
-img { display: block; width: 100%; }
-button { color: inherit; }
-::selection { background: var(--Royale-lime); color: var(--Royale-navy); }
-:focus-visible { outline: 3px solid var(--Royale-gold); outline-offset: 3px; }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-}
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+ul, ol { list-style: none; }
+::selection { background: var(--gold); color: var(--on-gold); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

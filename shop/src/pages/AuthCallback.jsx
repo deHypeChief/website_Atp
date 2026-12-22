@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Icon } from '@iconify/react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { acceptSessionFromHash, clientAuthUrl } from '../lib/auth'
 
@@ -18,5 +17,5 @@ export default function AuthCallback() {
     } else Promise.resolve().then(() => setFailed(true))
   }, [navigate, returnTo])
 
-  return <div className="RoyalePageState"><Icon icon={failed ? 'solar:danger-circle-linear' : 'solar:refresh-circle-linear'} />{failed ? <><h1>Sign-in handoff expired.</h1><p>Return to ATP and sign in again to continue.</p><a href={clientAuthUrl('login', returnTo)}>Sign in with ATP</a><Link to="/">Return to ATP ROYALE</Link></> : <><h1>Opening your club account.</h1><p>You’ll return to your ATP ROYALE order in a moment.</p></>}</div>
+  return <div className="Wrap PageState" aria-live="polite">{failed ? <><h1>That sign-in link has expired.</h1><p>Sign in again to carry on where you left off.</p><div className="PageActions"><a className="Btn" href={clientAuthUrl('login', returnTo)}>Sign in</a><Link className="TextLink" to="/">Go to the shop</Link></div></> : <><h1>Signing you in…</h1><p>You&apos;ll be back in the shop in a moment.</p></>}</div>
 }
