@@ -24,11 +24,19 @@ const publicProduct=(product:any)=>{
   const {vendor,vendorPrice,review,vendorPaused,vendorArchived,...rest}=typeof product.toObject==="function"?product.toObject():{...product};
   return {...rest,memberPriceApplies:!vendor};
 };
+// What a buyer may see of their order's history: ATP's own milestones, in the buyer's words.
+// Vendor steps, ATP's checks, staff names and internal notes never leave the admin.
+const BUYER_EVENTS:Record<string,string>={"Awaiting payment":"Order placed","Paid":"Payment received","Shipped":"On its way","Delivered":"Delivered","Cancelled":"Cancelled","Refund started":"Refund started","Refunded":"Refunded","Item refund started":"Refund started for an item","Item refunded":"Item refunded","Problem reported":"You reported a problem","Problem answered":"We answered your report","Buyer confirmed receipt":"You confirmed it arrived"};
+/** An order as its buyer sees it: no vendors, no vendor prices, no internal notes or staff names. */
 const publicOrder=(order:any)=>{
   if(!order)return order;
   const o=typeof order.toObject==="function"?order.toObject():{...order};
   o.items=(o.items||[]).map(({vendor,vendorPrice,...item}:any)=>item);
-  o.parts=(o.parts||[]).map(({vendor,...part}:any)=>part);
+  delete o.parts; delete o.dispute; delete o.receivedBy; delete o.stockHeld; delete o.holdExpiresAt;
+  o.history=(o.history||[]).filter((h:any)=>BUYER_EVENTS[h.status]).map((h:any)=>({status:BUYER_EVENTS[h.status],at:h.at}));
+  o.itemRefunds=(o.itemRefunds||[]).map(({name,quantity,amount,status,requestedAt,processedAt}:any)=>({name,quantity,amount,status,requestedAt,processedAt}));
+  if(o.refund)o.refund={status:o.refund.status,amount:o.refund.amount,processedAt:o.refund.processedAt};
+  if(o.deliveryProof)o.deliveryProof={photo:o.deliveryProof.photo||"",at:o.deliveryProof.at};
   return o;
 };
 
@@ -158,7 +166,7 @@ const customerStore = new Elysia()
     try{await confirmReceipt(order,"buyer");return {message:"Thanks for confirming. Enjoy your order!",order:publicOrder(order)}}
     catch(error:any){set.status=400;return {message:error.message}}
   })
-  .get("/complaints/me", async ({ user }) => ({complaints:await StoreComplaint.find({user:user._id}).sort({createdAt:-1}).lean()}));
+  .get("/complaints/me", async ({ user }) => ({complaints:(await StoreComplaint.find({user:user._id}).sort({createdAt:-1}).lean()).map(({resolvedBy,...c}:any)=>c)}));
 
 const adminStore = new Elysia({prefix:"/admin"})
   .use(isAdmin_Authenticated)
