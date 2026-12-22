@@ -21,6 +21,16 @@ export function startSmoothScroll() {
   return lenis
 }
 
+/** Glide to an element on the page (used for links like /#story). */
+export function scrollToTarget(el) {
+  if (!el) return
+  // A pinned section is shown at the end of its pin, where everything has settled.
+  const pinned = ScrollTrigger.getAll().find(st => st.trigger === el && st.pin)
+  if (pinned) { if (lenis) lenis.scrollTo(pinned.end, { duration: 1.2 }); else window.scrollTo({ top: pinned.end, behavior: 'smooth' }); return }
+  if (lenis) lenis.scrollTo(el, { offset: -72, duration: 1.2 })
+  else el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
+}
+
 export function jumpToTop() {
   if (lenis) lenis.scrollTo(0, { immediate: true, force: true })
   else window.scrollTo(0, 0)
@@ -95,4 +105,10 @@ export function tiltCards() {
   }
   window.addEventListener('pointermove', move, { passive: true })
   return () => window.removeEventListener('pointermove', move)
+}
+
+/** Product grids: cards slide back in whenever the filters change. */
+export function reshuffle(grid) {
+  if (!grid || reducedMotion()) return
+  gsap.fromTo([...grid.children], { opacity: 0, y: 34, scale: .97 }, { opacity: 1, y: 0, scale: 1, duration: .6, ease: 'power3.out', stagger: .035, overwrite: true, clearProps: 'transform,opacity' })
 }

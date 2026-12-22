@@ -8,7 +8,7 @@ import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
 import { Problem } from '../components/States'
 import { CAMPAIGN } from '../lib/campaign'
-import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
+import { INSTAGRAM_URL } from '../lib/config'
 import { ScrollTrigger, bigScreen, gsap, reducedMotion, revealIn } from '../lib/motion'
 import { hasPhoto } from '../lib/productImages'
 import { useStoreData } from '../store/data'
@@ -101,7 +101,7 @@ export default function Home() {
         <p className="Label">ATP ROYALE</p>
         <h1 className="HeroTitle"><span className="Ln"><span className="LnIn">{words.slice(0, half).join(' ')}</span></span><span className="Ln"><span className="LnIn Metal">{words.slice(half).join(' ')}</span></span></h1>
         <p className="HeroSub">{settings.heroSubtitle}</p>
-        <div className="HeroCtas"><Link className="Btn" to="/catalog">{settings.primaryCta || 'Shop the collection'}<Arrow /></Link><a className="Btn Line" href="#lookbook">The lookbook</a></div>
+        <div className="HeroCtas"><Link className="Btn" to="/catalog">{settings.primaryCta || 'Shop the collection'}<Arrow /></Link><Link className="Btn Line" to="/#lookbook">The lookbook</Link></div>
       </div>
       <ol className="HeroDots" aria-label="Choose a photo">{slides.map((_, i) => <li key={i}><button type="button" aria-current={i === slide ? 'true' : undefined} onClick={() => go(i)}>{String(i + 1).padStart(2, '0')}</button></li>)}</ol>
       <a className="HeroScroll" href="#collections"><span><Icon icon="solar:arrow-down-linear" aria-hidden="true" /></span>Scroll to explore</a>
@@ -138,14 +138,14 @@ export default function Home() {
       <div>{loading ? <div className="Grid">{Array.from({ length: 8 }, (_, i) => <div className="Card Skeleton" key={i}><i /><b /><b /></div>)}</div> : error ? <Problem message={error} retry={reload} /> : sellers.length ? <div className="Grid" ref={grid} data-deal="">{sellers.map(product => <ProductCard key={product._id} product={product} />)}</div> : <p className="Quiet">The first pieces are on their way. Follow <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@amateurtennispro</a> to hear when they land.</p>}</div>
     </section>
 
-    <section className="Story">
+    <section className="Story" id="story">
       <div className="StoryPic"><div className="StoryFrame"><Photo photo={CAMPAIGN.story} sizes="(max-width: 960px) 100vw, 50vw" widths={[800, 1200, 1600]} /></div></div>
       <div className="StoryText">
         <CrestMark tone="line" className="StoryMark" />
         <p className="Label">Our story</p>
         <Lines lines={['Born on', 'the court,', <em key="e">made for the street.</em>]} />
-        <p data-rise="">ATP ROYALE is the club shop of Amateur Tennis Pro in Abuja. We make the kit our players train and compete in, and the pieces they wear everywhere after.</p>
-        <a className="Btn Line" href={`${CLIENT_URL}/about`}>Learn more<Arrow /></a>
+        <p data-rise="">ATP ROYALE is the club shop of Amateur Tennis Pro, the tennis community in Abuja. We make the kit our players train and compete in, and the pieces they wear everywhere after.</p>
+        <p data-rise="">Every piece is checked by ATP before it ships, and anything faulty is replaced or refunded.</p>
       </div>
     </section>
 
