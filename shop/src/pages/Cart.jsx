@@ -119,7 +119,7 @@ export default function Cart() {
             <label className="Field">Note for ATP <span className="Optional">optional</span><input maxLength={300} value={delivery.note} placeholder={collecting ? 'When you plan to collect' : 'A landmark, gate code or best time'} onChange={event => setDelivery({ ...delivery, note: event.target.value })} /></label>
             {error && <p className="FormNote" role="alert">{error}</p>}
             <button className="Btn Wide" disabled={submitting}>{submitting ? 'Opening Paystack…' : `Pay ${money(total)}`}</button>
-            <p className="Small">You&apos;ll pay on Paystack&apos;s secure page by card, bank transfer or USSD, then come back here.</p>
+            <p className="Small">You&apos;ll pay on Paystack&apos;s secure page by card, bank transfer or USSD, then come back here. By paying you agree to our <Link to="/terms">terms</Link>.</p>
           </div>}
           <div className="SoldBy">
             <p>Sold and sent by ATP ROYALE, the club shop of Amateur Tennis Pro.</p>

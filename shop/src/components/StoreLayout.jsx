@@ -176,7 +176,7 @@ export default function StoreLayout() {
           <div className="FootSell"><h2>Sell through ATP</h2><Link to="/vendor/apply">Create a vendor account</Link><Link to="/vendor">Vendor sign-in</Link></div>
         </nav>
         <div className="FootPay"><h2>Secure payments</h2><div><span>Visa</span><span>Mastercard</span><span>Verve</span><span>Bank transfer</span></div></div>
-        <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack. <a href={`${CLIENT_URL}/privacy`}>Privacy</a> · <a href={`${CLIENT_URL}/terms`}>Terms</a>. <span className="FootCredit">Campaign photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>
+        <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link>. <span className="FootCredit">Campaign photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>
       </div>
       <p className="FootMark" aria-hidden="true"><span>ATP</span><span>ROYALE</span></p>
     </footer>
