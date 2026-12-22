@@ -76,6 +76,7 @@ export default function Home() {
       // The crest window opens up as it comes into view.
       gsap.timeline({ scrollTrigger: { trigger: '.Join', start: 'top 85%', end: 'center 45%', scrub: .7 } })
         .fromTo('.JoinWindow', { scale: .55, rotate: -8 }, { scale: 1, rotate: 0, ease: 'none' }, 0)
+        .fromTo('.JoinWindow .Photo', { scale: 1.3 }, { scale: 1, ease: 'none' }, 0)
     }, el)
     return () => { if (play) window.removeEventListener('atp:intro-done', play); ctx.revert(); offReveal() }
   }, [])
@@ -166,7 +167,7 @@ export default function Home() {
     </section>
 
     <section className="Join">
-      <div className="JoinWindow"><div className="JoinPic" style={{ '--crest': `url(${crestSolid})` }} /><CrestMark className="JoinCrest" /></div>
+      <div className="JoinWindow"><div className="JoinPic" style={{ '--crest': `url(${crestSolid})` }}><Photo photo={CAMPAIGN.join} sizes="(max-width: 960px) 70vw, 460px" widths={[600, 900]} /></div><CrestMark className="JoinCrest" /></div>
       <div className="JoinText">
         <p className="Label">The club</p>
         <Lines lines={['Join', <em key="e">the club</em>]} />

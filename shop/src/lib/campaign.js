@@ -32,6 +32,7 @@ const P = {
   gym: photo('photo-1722925541321-f52d45b29c17', 'a-black-and-white-photo-of-a-row-of-gym-equipment-gnJqUTCPzzg', 'A rack of dumbbells, black and white', 'center 50%'),
   serve: photo('photo-1761156896762-2ef13f932004', 'hand-holding-tennis-racket-hitting-yellow-ball-a1RmtGY9GCg', 'A hand raising a racket to a tennis ball against blue sky', 'center 50%'),
   chainNet: photo('photo-1763663809960-876caa86256c', 'an-old-basketball-hoop-with-a-chain-net-ULaQcVAh_wQ', 'An old basketball hoop with a chain net', 'center 40%'),
+  lightBeam: photo('photo-1611952053688-d5eb9d2f6200', 'airplane-in-grayscale-photography-during-daytime-_bEBAb6eVZ8', 'A beam of light cutting through the dark', 'center 30%'),
   greenJacket: photo('photo-1783379799768-316c3d02af09', 'woman-with-afro-hair-wearing-green-patterned-jacket-OIiHQ6ZKdWk', 'A woman in a green patterned track jacket', '18% 30%'),
   onTheRim: photo('photo-1536081250400-c64be4c97659', 'woman-sitting-on-basketball-hoop-holding-basketball-at-daytime-to5c0vh5FSQ', 'A woman sitting on a basketball hoop with a ball', 'center 40%'),
 }
@@ -45,6 +46,7 @@ export const CAMPAIGN = {
   all: P.blueJerseys,
   story: P.courtSit,
   looks: [P.sprinter, P.hoopCoat, P.blueBend, P.tennisBalls, P.lagosGreen, P.gym, P.serve, P.onTheRim],
+  join: P.lightBeam,
   shop: P.chainNet,
   court: P.sprinter,
 }
