@@ -1,7 +1,13 @@
 import { API_URL, DEFAULT_SETTINGS } from './config'
+import { sessionExpired } from './auth'
 
+// The signed-in player, or null. A session whose token has run out counts as signed out,
+// so the shop never sends a dead token or shows someone as signed in when they aren't.
 const session = () => {
-  try { return JSON.parse(localStorage.getItem('user-payload') || 'null') } catch { return null }
+  try {
+    const value = JSON.parse(localStorage.getItem('user-payload') || 'null')
+    return value?.auth?.token && !sessionExpired(value.auth.token) ? value : null
+  } catch { return null }
 }
 
 async function request(path, options = {}) {
