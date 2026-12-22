@@ -50,7 +50,7 @@ function OrderCard({ order, support, onUpdated }) {
     {toSend && !p.confirmedAt && <p className="VdNote">Confirm you have it by <strong>{when(p.confirmBy)}</strong>, or the order is cancelled and the buyer refunded.</p>}
     {toSend && p.confirmedAt && <div className="VdSendTo">
       <h3>Bring it to ATP by {day(p.bringBy)}</h3>
-      <p>{order.dropoff}</p>
+      {support?.phone || support?.email ? <p className="VdWhere">Contact ATP to find out where: {support.phone && <a href={`tel:${support.phone.replace(/\s/g, '')}`}><Icon icon="solar:phone-linear" /> {support.phone}</a>} {support.email && <a href={`mailto:${support.email}`}><Icon icon="solar:letter-linear" /> {support.email}</a>}</p> : <p>{order.dropoff}</p>}
       {p.lastCheck && !p.lastCheck.ok && <p className="VdNote warn">It didn't pass ATP's check: {p.lastCheck.note}. Please bring a replacement.</p>}
       {p.droppedAt && <p className="VdMuted">You said you brought it on {when(p.droppedAt)}. ATP will check it and tell you.</p>}
       <p className="VdSmall">Package it neatly. ATP delivers it to the buyer as an ATP ROYALE order.</p>

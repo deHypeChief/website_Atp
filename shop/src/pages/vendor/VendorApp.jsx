@@ -7,6 +7,7 @@ import VendorItems from './VendorItems'
 import VendorOrders from './VendorOrders'
 import VendorMoney from './VendorMoney'
 import VendorAccount from './VendorAccount'
+import crest from '../../assets/brand/atp-royale-crest.jpg'
 import './vendor.css'
 
 /** The vendor portal (/vendor). Lives in the shop for now; it can move to its own subdomain unchanged. */
@@ -27,7 +28,22 @@ export default function VendorApp() {
 }
 
 function Brand() {
-  return <Link to="/vendor" className="VdBrand"><span>ATP</span> Vendor portal</Link>
+  return <Link to="/vendor" className="VdBrand"><img src={crest} alt="" /><span><strong>ATP ROYALE</strong><small>Vendor portal</small></span></Link>
+}
+
+const fullDate = d => d ? new Date(d).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''
+
+/** How to reach ATP: also how vendors find out where to bring items. */
+export function ContactAtp({ support, compact = false }) {
+  if (!support?.phone && !support?.email) return compact ? null : <section className="VdCard VdContact"><h2>Contact ATP</h2><p className="VdMuted">ATP's contact details aren't set up yet. Reply to any ATP email and the team will get back to you.</p></section>
+  return <section className={`VdCard VdContact${compact ? ' compact' : ''}`}>
+    <h2>Contact ATP</h2>
+    <p className="VdMuted">Ask where to bring an order, or about anything else.</p>
+    <div className="VdContactButtons">
+      {support.phone && <a className="VdButton" href={`tel:${support.phone.replace(/\s/g, '')}`}><Icon icon="solar:phone-linear" /> Call {support.phone}</a>}
+      {support.email && <a className="VdButton VdButtonGhost" href={`mailto:${support.email}`}><Icon icon="solar:letter-linear" /> Email</a>}
+    </div>
+  </section>
 }
 
 function Field({ label, hint, children }) {
@@ -56,14 +72,14 @@ function SignIn() {
     </section>
     <section className="VdCard VdCardSoft">
       <h2>Want to sell through ATP?</h2>
-      <p className="VdMuted">List your tennis and sports gear. ATP sells it to players and you send it to the buyer.</p>
+      <p className="VdMuted">List your tennis and sports gear. ATP sells it in the ATP ROYALE store, and you bring each sold item to ATP.</p>
       <Link className="VdButton VdButtonGhost" to="/vendor/apply">Apply to sell</Link>
     </section>
   </main>
 }
 
 function Apply() {
-  const [form, setForm] = useState({ businessName: '', contactName: '', email: '', phone: '', city: '', address: '', sells: '', password: '', agree: false })
+  const [form, setForm] = useState({ businessName: '', contactName: '', email: '', phone: '', city: '', address: '', cacNumber: '', sells: '', password: '', agree: false })
   const [state, setState] = useState({ busy: false, error: '' })
   const set = key => e => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const submit = async event => {
@@ -83,6 +99,7 @@ function Apply() {
           <Field label="Phone"><input type="tel" required autoComplete="tel" value={form.phone} onChange={set('phone')} /></Field>
           <Field label="City"><input value={form.city} onChange={set('city')} /></Field>
           <Field label="Business address" hint="Optional"><input value={form.address} onChange={set('address')} /></Field>
+          <Field label="CAC registration number" hint="Optional. The RC or BN number on your certificate. It speeds up approval."><input value={form.cacNumber} onChange={set('cacNumber')} /></Field>
         </div>
         <Field label="What do you sell?" hint="For example: new rackets, strings, tennis shoes, bags"><textarea required minLength={10} value={form.sells} onChange={set('sells')} /></Field>
         <Field label="Choose a password" hint="At least 8 characters"><input type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
@@ -92,6 +109,7 @@ function Apply() {
           <p className="VdSmall">This is a summary. ATP will also ask you to sign its vendor agreement.</p>
         </div>
         <label className="VdCheck"><input type="checkbox" checked={form.agree} onChange={set('agree')} required /> I agree to these terms</label>
+        <div className="VdNext"><h3>What happens next</h3><ol><li>ATP reviews your application and checks your business details.</li><li>We call you and ask you to sign the vendor agreement.</li><li>Once you're approved, you list your items here and ATP puts them on sale.</li></ol></div>
         {state.error && <p className="VdError">{state.error}</p>}
         <button className="VdButton" disabled={state.busy}>{state.busy ? 'Sending…' : 'Send application'}</button>
       </form>
@@ -152,9 +170,11 @@ function Portal() {
       <button className="VdLink" onClick={clearVendorSession}>Sign out</button>
     </header>
     {approved && <nav className="VdTabs" aria-label="Vendor portal">{TABS.map(([to, label, icon]) => <NavLink key={label} to={`/vendor/${to}`} end={!to}><Icon icon={icon} /><span>{label}</span>{to === 'orders' && me.summary.toSend > 0 && <b>{me.summary.toSend}</b>}</NavLink>)}</nav>}
+    {approved && <nav className="VdBottomNav" aria-label="Vendor portal">{TABS.map(([to, label, icon]) => <NavLink key={label} to={`/vendor/${to}`} end={!to}><span className="VdNavIcon"><Icon icon={icon} />{to === 'orders' && me.summary.toSend > 0 && <b>{me.summary.toSend}</b>}</span><span>{label}</span></NavLink>)}</nav>}
     <main className="VdMain">
       {!approved ? <StatusScreen vendor={me.vendor} support={me.support} /> : <Routes>
         <Route index element={<Overview me={me} />} />
+        <Route path="help" element={<ContactAtp support={me.support} />} />
         <Route path="items" element={<VendorItems />} />
         <Route path="orders" element={<VendorOrders support={me.support} onChange={load} />} />
         <Route path="money" element={<VendorMoney vendor={me.vendor} />} />
@@ -172,33 +192,48 @@ function StatusScreen({ vendor, support }) {
     rejected: ["Your application wasn't approved", vendor.statusNote],
     suspended: ['Your account is paused', `${vendor.statusNote ? vendor.statusNote + ' ' : ''}Your items are off sale until ATP turns your account back on.`],
   }[vendor.status] || ['Your account', '']
-  return <section className="VdCard VdStatus">
-    <Icon icon={vendor.status === 'pending' ? 'solar:hourglass-linear' : 'solar:danger-circle-linear'} />
-    <h1>{copy[0]}</h1>
-    <p>{copy[1]}</p>
-    {contact && <p className="VdMuted">Questions? {contact}</p>}
-  </section>
+  return <>
+    <section className="VdCard VdStatus">
+      <Icon icon={vendor.status === 'pending' ? 'solar:hourglass-linear' : 'solar:danger-circle-linear'} />
+      <h1>{copy[0]}</h1>
+      <p>{copy[1]}</p>
+    </section>
+    {contact && <ContactAtp support={support} />}
+  </>
 }
 
 function Overview({ me }) {
-  const { summary, vendor } = me
+  const { summary, vendor, support } = me
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+  const todo = [
+    summary.toConfirm > 0 && { to: '/vendor/orders', urgent: true, icon: 'solar:bell-bing-linear', title: `Confirm ${plural(summary.toConfirm, 'order', 'orders')}`, text: `Tap "I have it" by ${fullDate(summary.confirmBy)}, or the order is cancelled.` },
+    summary.toBring > 0 && { to: '/vendor/orders', urgent: true, icon: 'solar:delivery-linear', title: `Bring ${plural(summary.toBring, 'order', 'orders')} to ATP`, text: `Due by ${fullDate(summary.bringBy)}. Contact ATP to find out where.` },
+    summary.changesNeeded > 0 && { to: '/vendor/items', icon: 'solar:pen-new-square-linear', title: `${plural(summary.changesNeeded, 'item needs', 'items need')} changes`, text: 'ATP sent it back with a note. Fix it and send it again.' },
+    !vendor.bank?.accountNumber && { to: '/vendor/account', icon: 'solar:card-linear', title: 'Add your bank details', text: 'ATP needs them to pay you.' },
+    summary.listings === 0 && { to: '/vendor/items', icon: 'solar:box-linear', title: 'List your first item', text: 'ATP reviews it before it goes on sale.' },
+  ].filter(Boolean)
   return <>
     <h1 className="VdTitle">Welcome, {vendor.contactName.split(' ')[0]}</h1>
-    <div className="VdStats">
-      <Link to="/vendor/orders" className={summary.toSend ? 'urgent' : ''}><small>Orders to bring to ATP</small><strong>{summary.toSend}</strong></Link>
-      <Link to="/vendor/items"><small>My items</small><strong>{summary.listings}</strong></Link>
-      <Link to="/vendor/money"><small>ATP owes you</small><strong>{money(summary.owed)}</strong></Link>
-    </div>
-    {!vendor.bank?.accountNumber && <p className="VdNote warn">Add your bank details in <Link to="/vendor/account">Account</Link> so ATP can pay you.</p>}
     <section className="VdCard">
-      <h2>How it works</h2>
+      <h2>To do</h2>
+      {todo.length ? <ul className="VdTodo">{todo.map(t => <li key={t.title}><Link to={t.to} className={t.urgent ? 'urgent' : ''}><Icon icon={t.icon} /><span><strong>{t.title}</strong><small>{t.text}</small></span><Icon icon="solar:alt-arrow-right-linear" /></Link></li>)}</ul>
+        : <p className="VdMuted VdAllDone"><Icon icon="solar:check-circle-linear" /> You're all caught up.</p>}
+    </section>
+    <div className="VdStats">
+      <Link to="/vendor/money"><small>Pending payment</small><strong>{money(summary.pending)}</strong></Link>
+      {summary.held > 0 && <Link to="/vendor/money"><small>On hold</small><strong>{money(summary.held)}</strong></Link>}
+      <Link to="/vendor/items"><small>My items</small><strong>{summary.listings}</strong></Link>
+    </div>
+    <ContactAtp support={support} compact />
+    <details className="VdCard VdHow">
+      <summary>How selling through ATP works</summary>
       <ol className="VdSteps">
         <li><strong>List an item</strong> with photos, your price and how many you have.</li>
-        <li><strong>ATP reviews it</strong> and puts it on sale in the ATP store.</li>
+        <li><strong>ATP reviews it</strong> and puts it on sale in the ATP ROYALE store.</li>
         <li><strong>When someone buys it</strong>, you get an email. Confirm in Orders within 24 hours that you have it.</li>
-        <li><strong>Bring it to ATP</strong> within 2 days. ATP checks it and delivers it to the buyer.</li>
+        <li><strong>Bring it to ATP</strong> within 2 days. Contact ATP to find out where. ATP checks it and delivers it to the buyer.</li>
         <li><strong>ATP pays you</strong> by bank transfer once it has received and checked your item.</li>
       </ol>
-    </section>
+    </details>
   </>
 }

@@ -16,7 +16,33 @@ const PROBLEMS = [
   ['wrong_item', 'I got the wrong item or size'],
   ['other', 'Something else'],
 ]
-const METHOD = { abuja: 'Delivery in Abuja', nationwide: 'Delivery outside Abuja', collection: 'Collect from ATP' }
+const METHOD = { abuja: 'Delivery in Abuja', nationwide: 'Delivery', collection: 'Collect from ATP' }
+// Where it's going, in the buyer's words: "Delivery to Lagos Island", or collection.
+const deliveryLabel = order => order.deliveryMethod === 'collection' ? 'Collect from ATP' : order.delivery?.city || order.delivery?.state ? `Delivery to ${order.delivery.city || order.delivery.state}` : METHOD[order.deliveryMethod] || 'Delivery'
+const dayName = value => new Date(value).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' })
+const when = (order, label) => order.history?.find(h => h.status === label)?.at
+
+/** Where a paid order is: paid, being prepared, on its way (or ready to collect), delivered. */
+function OrderTracker({ order }) {
+  const collecting = order.deliveryMethod === 'collection'
+  const step = { Processing: 1, Shipped: 2, Delivered: 3 }[order.status] ?? 0
+  const paidAt = order.paidAt || when(order, 'Payment received')
+  const leavesBy = paidAt ? new Date(new Date(paidAt).getTime() + (order.shipsWithinDays || 1) * DAY) : null
+  const steps = [
+    ['Paid', paidAt],
+    ['Being prepared', null],
+    [collecting ? 'Ready to collect' : 'On its way', when(order, 'On its way')],
+    [collecting ? 'Collected' : 'Delivered', order.deliveredAt || when(order, 'Delivered')],
+  ]
+  const now = step === 1 ? (leavesBy ? `We're getting your order ready. It usually ${collecting ? 'is ready to collect' : 'leaves ATP'} by ${dayName(leavesBy)}.` : "We're getting your order ready.")
+    : step === 2 ? (collecting ? 'Your order is ready. Bring your order reference when you collect it.' : 'Your order is on its way to you.')
+    : step === 3 ? `${collecting ? 'Collected' : 'Delivered'} on ${orderDate(steps[3][1])}.` : ''
+  return <div className="RoyaleTracker">
+    <ol aria-label="Order progress">{steps.map(([label, at], i) => <li key={label} className={i < step ? 'done' : i === step ? 'current' : ''} aria-current={i === step ? 'step' : undefined}><i aria-hidden="true" /><span>{label}</span>{at && i <= step && <small>{dayName(at)}</small>}</li>)}</ol>
+    {now && <p>{now}</p>}
+    {step === 3 && order.deliveryProof?.photo && <a className="RoyaleProofLink" href={order.deliveryProof.photo} target="_blank" rel="noreferrer"><img src={order.deliveryProof.photo} alt="Photo taken when your order was handed over" /><span>Delivery photo</span></a>}
+  </div>
+}
 const orderDate = value => value && !Number.isNaN(new Date(value).getTime())
   ? new Date(value).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
   : 'Date unavailable'
@@ -29,7 +55,8 @@ export default function Orders() {
   const location = useLocation()
   const [user, setUser] = useState(getUser)
   const [orders, setOrders] = useState([])
-  const [state, setState] = useState('loading')
+  const [loaded, setState] = useState('loading')
+  const state = user ? loaded : 'guest'
   const [filter, setFilter] = useState('All orders')
   const [complaints, setComplaints] = useState([])
   const loadComplaints = () => getMyComplaints().then(setComplaints).catch(() => {})
@@ -41,9 +68,8 @@ export default function Orders() {
   }, [])
 
   useEffect(() => {
-    if (!user) { setState('guest'); return }
+    if (!user) return
     let active = true
-    setState('loading')
     getMyOrders()
       .then(list => { if (active) { setOrders(list); setState('ready'); loadComplaints() } })
       .catch(() => { if (active) setState('error') })
@@ -98,7 +124,7 @@ export default function Orders() {
       <div className="RoyaleOrderList">{visible.map(order => <OrderCard key={order._id || order.orderNumber} order={order} complaints={complaints.filter(c => (c.order?._id || c.order) === order._id)} onReported={loadComplaints} onUpdated={updated => setOrders(list => list.map(o => o._id === updated._id ? updated : o))} />)}</div>
     </>}
 
-    <p className="RoyaleOrdersFoot">Need help with an order? <a href={`${CLIENT_URL}/contact`}>Contact ATP</a>.</p>
+    <p className="RoyaleOrdersFoot">Need help with an order? See <Link to="/help">Help and returns</Link> or <a href={`${CLIENT_URL}/contact`}>contact ATP</a>.</p>
   </div>
 }
 
@@ -134,9 +160,10 @@ function OrderCard({ order, complaints, onReported, onUpdated }) {
         <time>{orderDate(order.createdAt)}</time>
         <ul>{items.map((item, index) => <li key={`${item.name}-${index}`}><span>{item.quantity || 1}× {item.name || 'ATP product'}</span><b>{money((item.price || 0) * (item.quantity || 1))}</b></li>)}</ul>
       </div>
-      <div className="RoyaleOrderTotal"><small>Order total</small><strong>{money(order.total)}</strong>{order.deliveryMethod && <small>{METHOD[order.deliveryMethod] || 'Delivery'}: {order.deliveryFee ? money(order.deliveryFee) : 'free'}</small>}</div>
+      <div className="RoyaleOrderTotal"><small>Order total</small><strong>{money(order.total)}</strong>{order.deliveryMethod && <small>{deliveryLabel(order)}: {order.deliveryFee ? money(order.deliveryFee) : 'free'}</small>}</div>
     </div>
     <div className="RoyaleOrderExtras">
+      {paid && ['Processing', 'Shipped', 'Delivered'].includes(order.status) && <OrderTracker order={order} />}
       {order.refund?.status === 'pending' && <p className="RoyaleOrderNote">A refund of {money(order.refund.amount)} is on its way to the card or account you paid with. Banks usually take 3–10 working days.</p>}
       {(order.refund?.status === 'processed' || order.paymentStatus === 'Refunded') && <p className="RoyaleOrderNote">Refunded {money(order.refund?.amount || order.total)}{order.refund?.processedAt ? ` on ${orderDate(order.refund.processedAt)}` : ''}.</p>}
       {order.refund?.status === 'failed' && <p className="RoyaleOrderNote warn">Your refund didn't go through first time. The ATP team has been told and will sort it out.</p>}
@@ -147,10 +174,10 @@ function OrderCard({ order, complaints, onReported, onUpdated }) {
       {canConfirm && confirming.asking && <div className="RoyaleConfirm"><p>Have you received everything in this order, and is it right?</p><div><button type="button" className="RoyaleButton" disabled={confirming.busy} onClick={confirm}>{confirming.busy ? 'Saving…' : "Yes, it's all fine"}</button> <button type="button" className="RoyaleLinkButton" onClick={() => setConfirming({ asking: false, busy: false, error: '' })}>Not yet</button></div>{confirming.error && <p className="RoyaleCheckoutError">{confirming.error}</p>}<small>If something is wrong, report a problem below instead.</small></div>}
       <div className="RoyaleOrderActions">
         {canConfirm && !confirming.asking && <button type="button" className="RoyaleButton RoyaleConfirmButton" onClick={() => setConfirming({ asking: true, busy: false, error: '' })}>I got it and it's fine</button>}
-        {order.history?.length > 0 && <button type="button" className="RoyaleLinkButton" onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Hide progress' : 'Show progress'}</button>}
+        {order.history?.length > 0 && <button type="button" className="RoyaleLinkButton" onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Hide history' : 'Order history'}</button>}
         {canReport && <ReportProblem order={order} onReported={onReported} />}
       </div>
-      {order.history?.length > 0 && showHistory && <ol className="RoyaleTimeline">{order.history.map((h, i) => <li key={i}><time>{orderTime(h.at)}</time><span>{h.status}{h.note ? ` — ${h.note}` : ''}</span></li>)}</ol>}
+      {order.history?.length > 0 && showHistory && <ol className="RoyaleTimeline">{order.history.map((h, i) => <li key={i}><time>{orderTime(h.at)}</time><span>{h.status}</span></li>)}</ol>}
     </div>
     <footer>
       <span><Icon icon="solar:bag-4-linear" />{count} {count === 1 ? 'item' : 'items'}</span>

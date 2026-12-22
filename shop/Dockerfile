@@ -42,6 +42,10 @@
       async fetch(req) { \
         const url = new URL(req.url); \
         let filePath = join(dist, url.pathname); \
+        /* Works at the root or under a path such as /shop: built files are found by their own name. */ \
+        const assetAt = url.pathname.lastIndexOf("/assets/"); \
+        if (!existsSync(filePath) && assetAt >= 0) filePath = join(dist, url.pathname.slice(assetAt)); \
+        else if (!existsSync(filePath) && extname(url.pathname)) filePath = join(dist, url.pathname.split("/").pop()); \
         let ext = extname(filePath); \
     \
         try { \

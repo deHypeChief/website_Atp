@@ -53,7 +53,7 @@ export default function StoreLayout() {
       <div className="RoyaleFooterLead"><div><img src={crest} alt="" /><span>ATP ROYALE</span></div><h2>Wear the<br/>club standard.</h2><Link to="/catalog">Shop all <Icon icon="solar:arrow-right-up-linear" /></Link></div>
       <div className="RoyaleFooterGrid">
         <div><h3>Shop</h3><Link to="/catalog">All products</Link>{categories.slice(1).map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>
-        <div><h3>Player service</h3><Link to="/cart">Your bag</Link><Link to="/orders">Track an order</Link><a href={`${CLIENT_URL}/contact`}>Contact ATP</a></div>
+        <div><h3>Player service</h3><Link to="/cart">Your bag</Link><Link to="/orders">Track an order</Link><Link to="/help">Help and returns</Link><a href={`${CLIENT_URL}/contact`}>Contact ATP</a></div>
         <div><h3>ATP International</h3><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Training</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a></div>
         <div className="RoyaleFooterNotes"><h3>Club service</h3><p>{settings.deliveryNote}</p><p>{settings.returnsNote}</p></div>
       </div>

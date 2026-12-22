@@ -137,13 +137,28 @@ function orderForVendor(order: any, vendorId: string, dropoff = "") {
 const portal = new Elysia()
   .use(vendorAuth)
   .get("/me", async ({ vendor }) => {
-    const [listings, toSend, owed] = await Promise.all([
+    // Opening the portal counts as activity, as signing in does (for the inactivity pause).
+    if (!vendor.lastLoginAt || Date.now() - new Date(vendor.lastLoginAt).getTime() > 864e5 || vendor.inactivityWarnedAt) {
+      await Vendor.updateOne({ _id: vendor._id }, { $set: { lastLoginAt: new Date() }, $unset: { inactivityWarnedAt: 1 } });
+    }
+    const [listings, changesNeeded, open, money] = await Promise.all([
       Product.countDocuments({ vendor: vendor._id, vendorArchived: { $ne: true } }),
-      StoreOrder.countDocuments({ paymentStatus: "Paid", status: "Processing", parts: { $elemMatch: { vendor: vendor._id, status: "to_send" } } }),
-      VendorPayable.aggregate([{ $match: { vendor: vendor._id, status: { $in: ["owed", "held"] } } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
+      Product.countDocuments({ vendor: vendor._id, vendorArchived: { $ne: true }, "review.status": "rejected" }),
+      StoreOrder.find({ paymentStatus: "Paid", status: "Processing", parts: { $elemMatch: { vendor: vendor._id, status: "to_send" } } }).select("parts paidAt createdAt").lean(),
+      VendorPayable.aggregate([{ $match: { vendor: vendor._id, status: { $in: ["owed", "held"] } } }, { $group: { _id: "$status", total: { $sum: "$amount" } } }]),
     ]);
+    // What the vendor has to do next, with the nearest deadline for each.
+    let toConfirm = 0, toBring = 0, confirmBy: Date | null = null, bringBy: Date | null = null;
+    for (const order of open as any[]) {
+      const part = (order.parts || []).find((p: any) => String(p.vendor) === String(vendor._id) && p.status === "to_send");
+      if (!part) continue;
+      const start = new Date(part.dueFrom || order.paidAt || order.createdAt).getTime();
+      if (!part.confirmedAt) { toConfirm++; const by = new Date(start + 24 * 3600_000); if (!confirmBy || by < confirmBy) confirmBy = by; }
+      else { toBring++; const by = new Date(start + VENDOR_BRING_DAYS * 864e5); if (!bringBy || by < bringBy) bringBy = by; }
+    }
+    const owed = money.find((m: any) => m._id === "owed")?.total || 0, held = money.find((m: any) => m._id === "held")?.total || 0;
     const s: any = await StoreSettings.findOne({ key: "primary" }).lean();
-    return { vendor: vendorView(vendor), summary: { listings, toSend, owed: owed[0]?.total || 0 }, support: { phone: s?.supportPhone || "", email: s?.supportEmail || "" } };
+    return { vendor: vendorView(vendor), summary: { listings, changesNeeded, toSend: toConfirm + toBring, toConfirm, toBring, confirmBy, bringBy, owed: owed + held, pending: owed, held }, support: { phone: s?.supportPhone || "", email: s?.supportEmail || "" } };
   })
   .put("/me", async ({ vendor, body, set }) => {
     const data = (body || {}) as any;
@@ -279,7 +294,7 @@ export default new Elysia({ prefix: "/vendor" })
     const email = clean(d.email, 120).toLowerCase();
     const application = {
       businessName: clean(d.businessName, 120), contactName: clean(d.contactName, 80), email,
-      phone: clean(d.phone, 30), city: clean(d.city, 80), address: clean(d.address, 300), sells: clean(d.sells, 1000),
+      phone: clean(d.phone, 30), city: clean(d.city, 80), address: clean(d.address, 300), sells: clean(d.sells, 1000), cacNumber: clean(d.cacNumber, 30),
     };
     if (application.businessName.length < 2 || application.contactName.length < 2) { set.status = 400; return { message: "Add your business name and your name" }; }
     if (!emailOk(email)) { set.status = 400; return { message: "Enter a valid email address" }; }

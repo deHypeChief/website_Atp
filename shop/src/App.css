@@ -524,3 +524,37 @@
 .RoyaleWants{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0;border:0}
 .RoyaleWants legend{width:100%;margin-bottom:6px;font-weight:700}
 .RoyaleWants label{display:flex;align-items:center;gap:8px;font-weight:500}
+
+/* Order tracker */
+.RoyaleTracker{display:grid;gap:10px;padding:14px 0 4px}
+.RoyaleTracker ol{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:0;list-style:none;counter-reset:none}
+.RoyaleTracker li{position:relative;display:grid;justify-items:center;gap:4px;text-align:center;font-size:.68rem;font-weight:700;color:#6b7a8c}
+.RoyaleTracker li i{position:relative;z-index:1;width:14px;height:14px;border-radius:99px;border:2px solid #c7d0da;background:#fff}
+.RoyaleTracker li::before{content:"";position:absolute;top:6px;left:-50%;width:100%;height:2px;background:#c7d0da}
+.RoyaleTracker li:first-child::before{display:none}
+.RoyaleTracker li.done,.RoyaleTracker li.current{color:#06182e}
+.RoyaleTracker li.done i{background:#06182e;border-color:#06182e}
+.RoyaleTracker li.current i{background:#9be229;border-color:#06182e}
+.RoyaleTracker li.done::before,.RoyaleTracker li.current::before{background:#06182e}
+.RoyaleTracker li small{font-weight:500;font-size:.64rem;color:#6b7a8c}
+.RoyaleTracker > p{margin:0;font-size:.82rem;color:#06182e}
+.RoyaleProofLink{display:inline-flex;align-items:center;gap:10px;font-size:.75rem;font-weight:700;color:#06182e;text-decoration:underline}
+.RoyaleProofLink img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+.RoyaleMailing .RoyaleFollow{display:grid;gap:22px;justify-items:start}
+.RoyaleMailing .RoyaleFollow > p{margin:0;color:#c2d3dc;font-size:1rem;font-weight:400;letter-spacing:0;text-transform:none;line-height:1.6}
+
+/* Help */
+.RoyaleHelp{padding-top:clamp(40px,6vw,80px);padding-bottom:clamp(60px,8vw,110px)}
+.RoyaleHelp > header{max-width:720px}
+.RoyaleHelp > header h1{margin:14px 0;font:900 clamp(2.6rem,7vw,5.5rem)/.86 var(--Royale-display);text-transform:uppercase;color:var(--Royale-ink,#06182e)}
+.RoyaleHelp > header span{color:#4a5a6b;line-height:1.6}
+.RoyaleHelpNav{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 8px}
+.RoyaleHelpNav a{padding:8px 14px;border:1px solid var(--Royale-line);font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#06182e;text-decoration:none}
+.RoyaleHelpGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+.RoyaleHelpGrid section{padding:24px;background:#fff;border:1px solid var(--Royale-line);scroll-margin-top:90px}
+.RoyaleHelpGrid h2{margin:0 0 12px;font:900 1.4rem/1 var(--Royale-display);text-transform:uppercase;color:#06182e}
+.RoyaleHelpGrid p,.RoyaleHelpGrid li{color:#33465a;line-height:1.65;font-size:.92rem}
+.RoyaleHelpGrid ol,.RoyaleHelpGrid ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+.RoyaleHelpGrid a{color:#06182e;font-weight:700}
+@media (max-width:760px){.RoyaleHelpGrid{grid-template-columns:1fr}}
+.RoyaleHelp > header > p{margin:0;font-size:.68rem;font-weight:850;letter-spacing:.17em;text-transform:uppercase;color:var(--Royale-blue)}

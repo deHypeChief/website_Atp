@@ -1,4 +1,5 @@
 import Elysia from "elysia";
+import mongoose from "mongoose";
 import { isUser_Authenticated } from "../../middleware/isUserAuth";
 import { isAdmin_Authenticated } from "../../middleware/isAdminAuth";
 import { paystack } from "../../middleware/paystack";
@@ -22,7 +23,8 @@ const readProduct=(data:any)=>({...data,...readStock(data)});
 /** A product as buyers see it. memberPriceApplies says whether the Premium discount applies (not on partners' items). */
 const publicProduct=(product:any)=>{
   const {vendor,vendorPrice,review,vendorPaused,vendorArchived,...rest}=typeof product.toObject==="function"?product.toObject():{...product};
-  return {...rest,memberPriceApplies:!vendor};
+  // Partner items take a couple of days to reach ATP before they ship.
+  return {...rest,memberPriceApplies:!vendor,shipsWithinDays:vendor?3:1};
 };
 // What a buyer may see of their order's history: ATP's own milestones, in the buyer's words.
 // Vendor steps, ATP's checks, staff names and internal notes never leave the admin.
@@ -31,6 +33,8 @@ const BUYER_EVENTS:Record<string,string>={"Awaiting payment":"Order placed","Pai
 const publicOrder=(order:any)=>{
   if(!order)return order;
   const o=typeof order.toObject==="function"?order.toObject():{...order};
+  // How soon it usually leaves ATP after payment: longer when a partner item has to reach ATP first.
+  o.shipsWithinDays=(o.items||[]).some((i:any)=>i.vendor)?3:1;
   o.items=(o.items||[]).map(({vendor,vendorPrice,...item}:any)=>item);
   delete o.parts; delete o.dispute; delete o.receivedBy; delete o.stockHeld; delete o.holdExpiresAt;
   o.history=(o.history||[]).filter((h:any)=>BUYER_EVENTS[h.status]).map((h:any)=>({status:BUYER_EVENTS[h.status],at:h.at}));
@@ -58,7 +62,7 @@ const customerStore = new Elysia()
     // One buyer can't hold the shop's stock with a pile of unpaid checkouts.
     const unpaid=await StoreOrder.countDocuments({user:user._id,stockHeld:true,paymentStatus:{$nin:["Paid","Refunded"]},status:{$nin:["Cancelled","Expired"]},holdExpiresAt:{$gt:new Date()}});
     if(unpaid>=MAX_UNPAID_ORDERS){set.status=429;return {message:"You have unpaid orders waiting. Pay for one or wait 30 minutes for them to lapse, then try again."}}
-    const products=await Product.find({_id:{$in:requested.map((item:any)=>item.productId)},active:true});
+    const products=await Product.find({_id:{$in:requested.map((item:any)=>item.productId)},active:true,price:{$gt:0}});
     const items=[] as any[];
     for(const requestedItem of requested){
       const product:any=products.find(p=>String(p._id)===String(requestedItem.productId));
@@ -116,6 +120,7 @@ const customerStore = new Elysia()
     return {premium,discount:premium?perks.storeDiscount:0,offer:perks.storeDiscount};
   })
   .get("/orders/:id/verify", async ({ params:{id}, query, user, set, paystack_VerifyTransaction }) => {
+    if(!mongoose.isValidObjectId(id)){set.status=404;return {message:"We couldn't find that order. Check your orders page."}}
     const order:any=await StoreOrder.findOne({_id:id,user:user._id});
     if(!order){set.status=404;return {message:"Order not found"}}
     if(order.paymentStatus==="Refunded")return {message:"This order was refunded. Check your orders for details.",order:publicOrder(order),refunded:true};
@@ -135,6 +140,7 @@ const customerStore = new Elysia()
     set.status=202;return {message:"Your payment hasn't come through yet. If you paid by bank transfer it can take a few minutes; we'll update your order automatically.",order:publicOrder(order),pending:true};
   })
   .post("/orders/:id/complaints", async ({ params:{id}, body, user, set }) => {
+    if(!mongoose.isValidObjectId(id)){set.status=404;return {message:"We couldn't find that order. Check your orders page."}}
     const order:any=await StoreOrder.findOne({_id:id,user:user._id});
     if(!order){set.status=404;return {message:"Order not found"}}
     if(order.paymentStatus!=="Paid"){set.status=400;return {message:"You can report a problem once an order has been paid for"}}
@@ -161,6 +167,7 @@ const customerStore = new Elysia()
   .post("/uploads/proof", async ({ body, set }) => handleImageUpload(body,set))
   // The buyer says they have the order and it's right.
   .post("/orders/:id/received", async ({ params:{id}, user, set }) => {
+    if(!mongoose.isValidObjectId(id)){set.status=404;return {message:"We couldn't find that order. Check your orders page."}}
     const order:any=await StoreOrder.findOne({_id:id,user:user._id});
     if(!order){set.status=404;return {message:"Order not found"}}
     try{await confirmReceipt(order,"buyer");return {message:"Thanks for confirming. Enjoy your order!",order:publicOrder(order)}}
@@ -343,6 +350,6 @@ export default new Elysia({prefix:"/store"})
   })
   // Where ATP delivers: the states with a price, and cities that have their own.
   .get("/delivery-states", async ()=>{const areas=deliveryAreas((await StoreSettings.findOne({key:"primary"}).lean())||{});return {states:areas.map(a=>a.state),areas}})
-  .get("/products", async ()=>({products:(await Product.find({active:true}).sort({createdAt:-1})).map(publicProduct)}))
-  .get("/products/:slug", async ({params:{slug},set})=>{const found=await Product.findOne({slug,active:true});const product=found?publicProduct(found):null;if(!product){set.status=404;return {message:"Product not found"}}return {product}})
+  .get("/products", async ()=>({products:(await Product.find({active:true,price:{$gt:0}}).sort({createdAt:-1})).map(publicProduct)}))
+  .get("/products/:slug", async ({params:{slug},set})=>{const found=await Product.findOne({slug,active:true,price:{$gt:0}});const product=found?publicProduct(found):null;if(!product){set.status=404;return {message:"Product not found"}}return {product}})
   .use(customerStore).use(adminStore);
