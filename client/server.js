@@ -1,3 +1,4 @@
+/* global process */
   import { serve } from "bun";
 import { statSync, readFileSync } from "fs";
 import { resolve, join, extname } from "path";

@@ -16,7 +16,7 @@ const getTrans = new Elysia()
         } catch (err) {
             set.status = 500;
             console.log(err)
-            return { message: "Error while getting transactions", error: err };
+            return { message: "Error while getting transactions" };
         }
     })
 

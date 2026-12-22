@@ -48,7 +48,7 @@ export default function CoachOverview() {
         </section>
         <section className="coachPanel">
           <header><h2>Training ending soon</h2></header>
-          {!endingSoon.length ? <p className="coachMuted">No one's training ends in the next two weeks.</p> : (
+          {!endingSoon.length ? <p className="coachMuted">No one&apos;s training ends in the next two weeks.</p> : (
             <ul className="cpList">
               {endingSoon.map((p) => { const d = daysUntil(p.endDate); return <li key={p._id}><div><strong>{p.fullName}</strong><span>Ends {dateOnly(p.endDate)} ({d <= 0 ? "today" : `in ${d} day${d === 1 ? "" : "s"}`})</span></div><Link className="coachRowAction" to={`/coach/messages?player=${p._id}&template=renew`}>Remind</Link></li>; })}
             </ul>

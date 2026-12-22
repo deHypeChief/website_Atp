@@ -31,7 +31,7 @@ const getUserCoach = new Elysia()
         } catch (err) {
             set.status = 500;
             console.log(err)
-            return { message: "Error while fetching user coach", error: err };
+            return { message: "Error while fetching user coach" };
         }
     })
 

@@ -6,7 +6,7 @@ mock.module("../src/config/nodemail.config", () => ({ default: { sendMail: async
 mock.module("../src/config/paystack.config", () => ({ default: { post: async () => ({ data: { status: true, data: {} } }), get: async () => ({ data: { data: {} } }) } }));
 
 test("admin roles, activity and two-step", async () => {
-  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_adminsec`); await mongoose.connection.db!.dropDatabase();
+  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_adminsec`); await mongoose.connection.db!.dropDatabase(); await mongoose.connection.db!.collection("adminsecuritypolicies").insertOne({ key: "primary", requireTwoStep: false }); // admins in these tests sign in without two-step
   (await import("../src/routes/admin/policy.model")).forgetPolicy();
   const { default: admin } = await import("../src/routes/admin/plugin");
   const { default: perks } = await import("../src/routes/perks/plugin");

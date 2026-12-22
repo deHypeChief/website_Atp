@@ -15,7 +15,7 @@ process.env.PAYSTACK_SECRET_KEY = "sk_test_x";
 process.env.CLOUDFLARE_R2_PUBLIC_URL = "https://img.test"; // photos must be ATP's own uploads
 
 test("round 3: owner decisions and security fixes", async () => {
-  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_round3`); await mongoose.connection.db!.dropDatabase();
+  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_round3`); await mongoose.connection.db!.dropDatabase(); await mongoose.connection.db!.collection("adminsecuritypolicies").insertOne({ key: "primary", requireTwoStep: false }); // admins in these tests sign in without two-step
   const { default: store } = await import("../src/routes/store/plugin");
   const { default: webhook } = await import("../src/routes/webhook.");
   const { default: vendor } = await import("../src/routes/vendor/plugin");
@@ -142,12 +142,12 @@ test("round 3: owner decisions and security fixes", async () => {
   expect((await req("PUT", "/admin/security/policy", A, { requireTwoStep: true })).message).toContain("yourself first");
   await db.collection("admins").updateOne({ _id: aid }, { $set: { totpEnabled: true } });
   expect((await req("PUT", "/admin/security/policy", A, { requireTwoStep: true })).requireTwoStep).toBe(true);
-  // Finance without two-step is limited to setting it up; Staff aren't affected.
+  // Every admin without two-step (Staff included) is limited to setting it up.
   expect((await req("GET", "/store/admin/overview", F)).status).toBe(403);
   const sec = await req("GET", "/admin/security", F);
   expect(sec.mustSetUpTwoStep).toBe(true);
   expect((await req("POST", "/admin/security/two-step/setup", F)).secret).toBeTruthy();
-  expect((await req("GET", "/store/admin/overview", S)).status).toBe(200);
+  expect((await req("GET", "/store/admin/overview", S)).status).toBe(403);
   expect((await req("GET", "/store/admin/overview", A)).status).toBe(200);
   await mongoose.disconnect();
 }, 60000);

@@ -16,7 +16,7 @@ process.env.PAYSTACK_SECRET_KEY = "sk_test_x";
 process.env.ACTIVE_ORIGIN = "https://atp.test";
 
 test("independent coach fee: apply, pay, approve, reject with refund, renew, lapse", async () => {
-  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_coachfee`); await mongoose.connection.db!.dropDatabase();
+  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_coachfee`); await mongoose.connection.db!.dropDatabase(); await mongoose.connection.db!.collection("adminsecuritypolicies").insertOne({ key: "primary", requireTwoStep: false }); // admins in these tests sign in without two-step
   (await import("../src/routes/admin/policy.model")).forgetPolicy();
   const { default: coachApply } = await import("../src/routes/coachApply/plugin");
   const { default: coach } = await import("../src/routes/coach/plugin");

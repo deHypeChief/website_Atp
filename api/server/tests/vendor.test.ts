@@ -15,7 +15,7 @@ process.env.PAYSTACK_SECRET_KEY = "sk_test_x";
 process.env.CLOUDFLARE_R2_PUBLIC_URL = "https://img.test"; // photos must be ATP's own uploads
 
 test("vendor marketplace", async () => {
-  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_vendor`); await mongoose.connection.db!.dropDatabase();
+  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_vendor`); await mongoose.connection.db!.dropDatabase(); await mongoose.connection.db!.collection("adminsecuritypolicies").insertOne({ key: "primary", requireTwoStep: false }); // admins in these tests sign in without two-step
   (await import("../src/routes/admin/policy.model")).forgetPolicy();
   const { default: store } = await import("../src/routes/store/plugin");
   const { default: webhook } = await import("../src/routes/webhook.");

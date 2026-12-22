@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Icon } from "@iconify/react";
@@ -70,6 +71,6 @@ export default function ResetPassword() {
         <p className="recoveryHint">No code, or it expired? {resendIn > 0 ? <span>You can send another in {resendIn}s.</span> : <button type="button" className="recoveryLink" onClick={resend}>Send a new code</button>}</p>
       </form>
     </section>
-    <aside><Icon icon="solar:lock-password-linear" /><h2>Back on court in a minute.</h2><p>After the password changes, sign in with the new one. We'll email you to confirm it was changed.</p></aside>
+    <aside><Icon icon="solar:lock-password-linear" /><h2>Back on court in a minute.</h2><p>After the password changes, sign in with the new one. We&apos;ll email you to confirm it was changed.</p></aside>
   </main>;
 }

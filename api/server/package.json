@@ -14,7 +14,7 @@
     "dev": "bun run --watch src/index.ts",
     "start": "bun run build/index.js ",
     "build": "bun build ./src/index.ts --outdir ./build  --target bun --sourcemap",
-    "test": "bun test tests"
+    "test": "sh scripts/test-all.sh"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1196.0",

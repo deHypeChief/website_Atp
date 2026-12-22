@@ -1,3 +1,4 @@
+/* global process, Bun, Buffer */
 // Production server for the site (copied into the image as server.js by the Dockerfile).
 // Serves the built files from ./dist, falling back to index.html for app routes, with the same
 // caching and gzip as before. A draw link (/draw/:id) gets its own link-preview tags, so it shows
@@ -36,7 +37,7 @@ const CSP = [
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
-  "upgrade-insecure-requests",
+  ...(API_ORIGIN.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 function securityHeaders(headers) {
@@ -71,7 +72,7 @@ function pageHtml(pathname) {
 }
 
 serve({
-  port: 3000,
+  port: Number(process.env.PORT || 3000),
   async fetch(req) {
     const url = new URL(req.url);
     let filePath = join(dist, url.pathname);

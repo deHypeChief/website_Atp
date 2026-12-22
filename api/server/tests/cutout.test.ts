@@ -14,7 +14,7 @@ mock.module("../src/config/nodemail.config", () => ({ default: { sendMail: async
 process.env.IMAGING_URL = "http://127.0.0.1:8077"; process.env.IMAGING_TOKEN = "test-imaging-token-0123456789";
 
 test.skipIf(!process.env.IMAGING_TEST)("item photos are cut out and items keep front, back and details", async () => {
-  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_cutout`); await mongoose.connection.db!.dropDatabase();
+  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_cutout`); await mongoose.connection.db!.dropDatabase(); await mongoose.connection.db!.collection("adminsecuritypolicies").insertOne({ key: "primary", requireTwoStep: false }); // admins in these tests sign in without two-step
   const { default: vendor } = await import("../src/routes/vendor/plugin");
   const { default: store } = await import("../src/routes/store/plugin");
   const base = `http://localhost:${new Elysia().use(vendor).use(store).listen(0).server!.port}`;

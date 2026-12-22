@@ -18,7 +18,7 @@ process.env.ACTIVE_ORIGIN = "https://site.test";
 const sign = (raw: string) => crypto.createHmac("sha512", "sk_test_x").update(raw).digest("hex");
 
 test("payments are granted only for what ATP started, once; admin roles can't be dodged", async () => {
-  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_security`); await mongoose.connection.db!.dropDatabase();
+  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_security`); await mongoose.connection.db!.dropDatabase(); await mongoose.connection.db!.collection("adminsecuritypolicies").insertOne({ key: "primary", requireTwoStep: false }); // admins in these tests sign in without two-step
   (await import("../src/routes/admin/policy.model")).forgetPolicy();
   const { default: webhook } = await import("../src/routes/webhook.");
   const { default: billing } = await import("../src/routes/subscriptions/plugin");

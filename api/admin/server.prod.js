@@ -1,3 +1,4 @@
+/* global process, Bun, Buffer */
 // Production server for the admin dashboard (copied into the image as server.js by the Dockerfile).
 // Serves the built files from ./dist, falling back to index.html for app routes, with caching,
 // gzip and security headers.
@@ -34,7 +35,7 @@ const CSP = [
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
-  "upgrade-insecure-requests",
+  ...(API_ORIGIN.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 function securityHeaders(headers) {
@@ -49,7 +50,7 @@ function securityHeaders(headers) {
 }
 
 serve({
-  port: 3000,
+  port: Number(process.env.PORT || 3000),
   async fetch(req) {
     const url = new URL(req.url);
     let filePath = join(dist, url.pathname);

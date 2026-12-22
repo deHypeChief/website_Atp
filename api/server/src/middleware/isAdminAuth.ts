@@ -41,7 +41,7 @@ export const isAdmin_Authenticated = (app: Elysia) =>
       // One spelling of the path for every check below: "/Refund/", "//refund" and "/refund" are the
       // same route to the router, so they must be the same path to the role rules.
       const path = normalizePath(new URL(request.url).pathname);
-      // When an Owner has made two-step sign-in required, an Owner or Finance admin without it
+      // While two-step sign-in is required (the default), an admin without it
       // can only set it up (Settings shows them how) until they have.
       if (!(admin as any).totpEnabled && mustUseTwoStep(normalizeRole(admin.adminRole)) && await requireTwoStep()) {
         const settingUp = (request.method === "GET" && path === "/admin/security") || (request.method === "POST" && /^\/admin\/security\/two-step\/(setup|enable)$/.test(path));

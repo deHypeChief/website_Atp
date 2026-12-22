@@ -45,7 +45,7 @@ const assignCaoch = new Elysia()
         } catch (err) {
             set.status = 500;
             console.log(err)
-            return { message: "Error while fetching assignments", error: err };
+            return { message: "Error while fetching assignments" };
         }
     })
     .get("/assigncoach/:playerId/:coachId", async ({ set, params: { coachId, playerId } }) => {
@@ -115,7 +115,7 @@ const assignCaoch = new Elysia()
         } catch (err) {
             set.status = 500;
             console.log(err)
-            return { message: "Error while updating coach", error: err };
+            return { message: "Error while updating coach" };
         }
     })
 

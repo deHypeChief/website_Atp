@@ -28,7 +28,7 @@ export function openShopWithSession(path = '/') {
   // No session, or one that has run out: open the shop as it is, signed out.
   if (!session || !sessionUsable(session)) return false
   try {
-    const safePath = path.startsWith('/') && !path.startsWith('//') ? path : '/'
+    const safePath = /^\/(?![/\\])/.test(path) ? path : '/'
     const target = new URL(`${SHOP_URL}/auth/callback`)
     target.searchParams.set('returnTo', safePath)
     target.hash = new URLSearchParams({ atp_session: encodeSession(session) }).toString()
@@ -52,7 +52,7 @@ export function completeAuthRedirect(navigate, search) {
   const requested = new URLSearchParams(search).get('redirect')
   if (!requested) { navigate('/u', { replace: true }); return }
 
-  if (requested.startsWith('/') && !requested.startsWith('//')) {
+  if (/^\/(?![/\\])/.test(requested)) {
     navigate(requested, { replace: true })
     return
   }

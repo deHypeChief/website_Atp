@@ -35,7 +35,7 @@ export default function ForgotPassword() {
       <Link to="/login"><Icon icon="solar:arrow-left-linear" /> Back to sign in</Link>
       <p>ACCOUNT RECOVERY</p>
       <h1>Reset your password.</h1>
-      <span>Enter the email you use for your ATP account. We'll email you a 6-digit code for the next step.</span>
+      <span>Enter the email you use for your ATP account. We&apos;ll email you a 6-digit code for the next step.</span>
       <form onSubmit={submit} noValidate>
         <label>Email address<input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label>
         <button disabled={sending}>{sending ? "Sending…" : "Send reset code"} <Icon icon="solar:arrow-right-linear" /></button>

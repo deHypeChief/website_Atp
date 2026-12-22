@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { Elysia } from "elysia";
 import { jwt } from "@elysiajs/jwt";
 test("payments ledger", async () => {
-  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_pay`); await mongoose.connection.db!.dropDatabase();
+  await mongoose.connect(`${process.env.TEST_MONGO_URL || "mongodb://127.0.0.1:27999"}/zz_pay`); await mongoose.connection.db!.dropDatabase(); await mongoose.connection.db!.collection("adminsecuritypolicies").insertOne({ key: "primary", requireTwoStep: false }); // admins in these tests sign in without two-step
   (await import("../src/routes/admin/policy.model")).forgetPolicy();
   const { default: admin } = await import("../src/routes/admin/plugin");
   const base = `http://localhost:${new Elysia().use(admin).listen(0).server!.port}`;

@@ -4,7 +4,7 @@
 // Each document is a list of sections: a heading, then its parts. A string is a paragraph and an
 // array is a bullet list.
 
-export const UPDATED = "22 December 2026";
+export const UPDATED = "23 December 2026";
 
 const CONTACT = "admin@atpinternational.org";
 
@@ -83,12 +83,13 @@ export const PRIVACY = [
       "Problem reports and their photos: until the report is settled, then with the order’s records.",
       "Coach and vendor records: while you work with ATP, then for at least six years for tax and contract purposes.",
       "Newsletter: until you unsubscribe.",
+      "If you delete your account, we remove your profile and what you posted, and keep payment and order records without your name, phone number or address, for the period above.",
       "Security logs: only as long as needed to keep accounts secure.",
     ],
     "When we no longer need information, we delete it or make it anonymous.",
   ]],
   ["How we protect it", [
-    "Our sites use encrypted connections. Passwords are hashed. Staff, coaches and vendors see only the information their role needs. Accounts are locked after repeated failed sign-ins. If a personal data breach puts people’s rights at risk, we will report it to the Nigeria Data Protection Commission within 72 hours of becoming aware of it, and tell the people affected without delay where the risk to them is high.",
+    "Our sites use encrypted connections. Passwords are hashed. Staff, coaches and vendors see only the information their role needs. Accounts are locked after repeated failed sign-ins, new accounts confirm their email address, and changing your password signs out every other device. If a personal data breach puts people’s rights at risk, we will report it to the Nigeria Data Protection Commission within 72 hours of becoming aware of it, and tell the people affected without delay where the risk to them is high.",
   ]],
   ["Your rights", [
     "Under the NDPA you have the right to:",
@@ -153,7 +154,7 @@ export const TERMS = [
   ["Memberships and training packages", [
     [
       "A membership or training package gives you what is described on its page when you buy it, for the period you choose.",
-      "Automatic renewal is optional. If you turn it on, we charge the card you paid with at the end of each period, at the price then in force, until you turn renewal off. You can turn it off in your dashboard or by contacting us before the renewal date. We’ll tell you before a price change applies to your renewal.",
+      "Automatic renewal is optional. If you turn it on, we charge the card you paid with at the end of each period, at the price then in force, until you turn renewal off. Paystack keeps the card details; we keep only a token that lets Paystack charge that card for renewals. You can turn it off in your dashboard or by contacting us before the renewal date. We’ll tell you before a price change applies to your renewal.",
       "If you stop renewing, your membership continues until the end of the period you’ve paid for.",
       "Member benefits, such as the member price in the shop, apply while your membership is active and may change. We’ll tell you about significant changes.",
       "If we can’t provide something you paid for, we’ll offer another time, a credit or a refund. If you think you were charged by mistake, contact us and we’ll look into it.",
@@ -211,7 +212,7 @@ export const TERMS = [
     ],
   ]],
   ["What you post", [
-    "You keep ownership of what you post in the community, but you allow ATP to show it on our sites and social media for as long as it stays posted. You confirm you have the right to post it. We may remove posts and suspend accounts that break these terms. Report anything inappropriate to us.",
+    "You keep ownership of what you post in the community, but you allow ATP to show it on our sites and social media for as long as it stays posted. You confirm you have the right to post it. We may remove posts and suspend accounts that break these terms. Posts from new accounts may wait for a check before they appear. Use the Report button on any post or comment that seems inappropriate; posts that several members report are hidden until we review them.",
   ]],
   ["Our content and brand", [
     "The ATP name and crest, ATP ROYALE, and the text, photos, video and design of our sites belong to ATP or to those who licensed them to us. Don’t copy, sell or reuse them without our written permission.",

@@ -224,7 +224,7 @@ export function VerifyEmail() {
   if (!email) return <AuthShell mode="verify"><p className="authNotice bad" role="alert"><Icon icon="solar:danger-circle-linear" />This link is missing your email address.</p><p className="authAlt"><Link to="/login">Sign in</Link> to get a new code.</p></AuthShell>;
   return <AuthShell mode="verify">
     <form className="authForm" onSubmit={submit} noValidate>
-      <p className="authNotice ok" role="status"><Icon icon="solar:letter-linear" />We sent a code to <b>{email}</b>.</p>
+      <p className="authNotice ok" role="status"><Icon icon="solar:letter-linear" /><span>We sent a code to <b>{email}</b>.</span></p>
       <Field label="6-digit code"><input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={event => setCode(event.target.value.replace(/[^\d ]/g, ""))} placeholder="123456" autoFocus /></Field>
       {notice && <p className="authNotice ok" role="status"><Icon icon="solar:check-circle-linear" />{notice}</p>}
       {error && <p className="authNotice bad" role="alert"><Icon icon="solar:danger-circle-linear" />{error}</p>}
