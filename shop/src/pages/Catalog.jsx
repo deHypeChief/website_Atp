@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Icon } from '@iconify/react'
 import { useSearchParams } from 'react-router-dom'
-import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
-import { CAMPAIGN } from '../lib/campaign'
 import { GridSkeleton, Problem } from '../components/States'
 import { useStoreData } from '../store/data'
 
@@ -30,10 +28,11 @@ export default function Catalog() {
   }, [products, query, category, sort, inStock])
   const filtered = query || category !== 'All' || inStock
 
-  const banner = { Apparel: CAMPAIGN.apparel, Equipment: CAMPAIGN.equipment, Accessories: CAMPAIGN.accessories }[category] || CAMPAIGN.court
-  return <><header className="CatBanner"><Photo photo={banner} eager sizes="100vw" /><div className="Wrap"><h1>{category === 'All' ? 'Shop all' : category}</h1>{!loading && !error && <p>{visible.length} {visible.length === 1 ? 'item' : 'items'}{query ? ` matching “${query}”` : ''}</p>}</div></header>
+  const title = category === 'All' ? ['All', 'products'] : [category, '']
+  return <><header className="ShopHead"><div className="Wrap"><p className="Label">{category === 'All' ? 'The full collection' : 'ATP ROYALE'}</p><h1>{title[0]} {title[1] && <span className="Gold">{title[1]}</span>}</h1><p>{category === 'All' ? 'Every ATP ROYALE piece in the shop: clothing, court equipment and accessories.' : `Every ${category.toLowerCase()} piece in the ATP ROYALE shop.`}</p></div></header>
   <div className="Wrap Catalog">
     <div className="Filters">
+      <p className="Count">{loading || error ? '' : `${visible.length} ${visible.length === 1 ? 'piece' : 'pieces'}${query ? ` matching “${query}”` : ''}`}</p>
       <nav className="Tabs" aria-label="Sections">{categories.map(value => <button key={value} type="button" aria-pressed={category === value} onClick={() => update('category', value)}>{value}</button>)}</nav>
       <div className="FilterTools">
         <label className="Search"><Icon icon="solar:magnifer-linear" aria-hidden="true" /><span className="sr">Search the shop</span><input ref={searchRef} type="search" value={query} onChange={event => update('q', event.target.value)} placeholder="Search the shop" /></label>

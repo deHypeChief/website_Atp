@@ -3,7 +3,7 @@ import { Icon } from '@iconify/react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import crest from '../assets/brand/crest.png'
 import { clientAuthUrl, signOut } from '../lib/auth'
-import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
+import { BASE_PATH, CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
 import { getUser } from '../lib/api'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
@@ -40,6 +40,9 @@ export default function StoreLayout() {
   const { open: drawer, setOpen: setDrawer } = useMenu(here)
   const { open: accountOpen, setOpen: setAccountOpen, ref: accountRef } = useMenu(here)
   const [user, setUser] = useState(getUser)
+  const [noticeHidden, setNoticeHidden] = useState(() => { try { return sessionStorage.getItem('atp-notice') === 'hidden' } catch { return false } })
+  const hideNotice = () => { setNoticeHidden(true); try { sessionStorage.setItem('atp-notice', 'hidden') } catch { /* private mode */ } }
+  const { open: shopOpen, setOpen: setShopOpen, ref: shopRef } = useMenu(here)
   const current = to => {
     const [path, query = ''] = to.split('?')
     if (location.pathname !== path) return false
@@ -60,16 +63,22 @@ export default function StoreLayout() {
 
   return <div className="Shop">
     <a className="Skip" href="#main">Skip to content</a>
-    <p className="Notice">{settings.announcement || 'Welcome to ATP ROYALE, the club shop of Amateur Tennis Pro'}</p>
+    {!noticeHidden && <div className="Notice"><p>{settings.announcement || 'Welcome to ATP ROYALE • The club shop of Amateur Tennis Pro'}</p><button type="button" aria-label="Hide this message" onClick={hideNotice}><Icon icon="solar:close-circle-linear" aria-hidden="true" /></button></div>}
     <header className="Top">
       <div className="TopBar">
         <button className="TopMenu" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><Icon icon="solar:hamburger-menu-linear" aria-hidden="true" /></button>
         <Link className="Brand" to="/" aria-label="ATP ROYALE, shop home"><img src={crest} alt="" /><span>ATP ROYALE</span></Link>
-        <nav className="TopNav" aria-label="Shop sections">{sections.map(([label, to]) => <Link key={label} to={to} aria-current={current(to) ? 'page' : undefined}>{label}</Link>)}</nav>
+        <nav className="TopNav" aria-label="Main">
+          <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined}>Home</Link>
+          <div className="NavDrop" ref={shopRef}><button type="button" aria-expanded={shopOpen} onClick={() => setShopOpen(v => !v)} aria-current={location.pathname === '/catalog' ? 'page' : undefined}>Shop<Icon icon="solar:alt-arrow-down-linear" aria-hidden="true" /></button>{shopOpen && <div className="NavMenu">{sections.slice(1).map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>}</div>
+          <a href={`${BASE_PATH || ''}/#lookbook`}>Lookbook</a>
+          <a href={`${CLIENT_URL}/about`}>About</a>
+          <Link to="/help" aria-current={location.pathname === '/help' ? 'page' : undefined}>Help</Link>
+        </nav>
         <div className="TopTools">
-          <Link className="TopSearch" to="/catalog?focus=search" aria-label="Search"><Icon icon="solar:magnifer-linear" aria-hidden="true" /><span>Search</span></Link>
+          <Link className="TopSearch" to="/catalog?focus=search" aria-label="Search"><Icon icon="solar:magnifer-linear" aria-hidden="true" /></Link>
           <div className="Account" ref={accountRef}>
-            <button type="button" aria-expanded={accountOpen} aria-haspopup="true" onClick={() => setAccountOpen(v => !v)}><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>{user ? firstName : 'Sign in'}</span></button>
+            <button type="button" aria-expanded={accountOpen} aria-haspopup="true" onClick={() => setAccountOpen(v => !v)}><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span className="sr">{user ? firstName : 'Sign in'}</span></button>
             {accountOpen && <div className="AccountMenu">
               {user ? <>
                 <p>Signed in as {user.fullName || user.username}</p>
@@ -79,7 +88,7 @@ export default function StoreLayout() {
               </> : <><p>Sign in as</p>{signInLinks}</>}
             </div>}
           </div>
-          <Link className="TopBag" to="/cart" aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" /><span>Bag</span>{cart.count > 0 && <b>{cart.count}</b>}</Link>
+          <Link className="TopBag" to="/cart" aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" />{cart.count > 0 && <b>{cart.count}</b>}</Link>
         </div>
       </div>
     </header>

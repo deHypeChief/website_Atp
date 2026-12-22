@@ -74,6 +74,7 @@ export default function ProductDetail() {
         {images.length > 1 && <div className="Thumbs">{images.map((item, index) => <button type="button" aria-pressed={image === index} onClick={() => setImage(index)} key={`${item}-${index}`} aria-label={`Photo ${index + 1}`}><ProductImage src={item} /></button>)}</div>}
       </div>
       <div className="Buy">
+        <p className="Label Plain">{[product.category, product.badge].filter(Boolean).join(' / ')}</p>
         <h1>{product.name}</h1>
         <p className="Price"><span>{money(product.price)}</span>{product.compareAtPrice > product.price && <del aria-label={`Was ${money(product.compareAtPrice)}`}>{money(product.compareAtPrice)}</del>}</p>
         <p className={`Stock ${available && !allSoldOut ? '' : 'out'}`}>{stockLine}</p>
