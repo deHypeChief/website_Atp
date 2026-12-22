@@ -123,3 +123,9 @@
 .legalText li+li{margin-top:8px}
 .legalText a{color:var(--atp-blue);font-weight:700}
 @media (max-width:900px){.legalBody{grid-template-columns:1fr;gap:28px;padding-top:56px;padding-bottom:72px}.legalNav{position:static}.legalNav ol,.legalNav>p{display:none}.legalSwitch{margin-top:0}.legalNav ol+.legalSwitch{margin-top:0}}
+
+/* Continue with Google: Google's own button, then a divider before the email form. */
+.googleSignIn{display:none}.googleSignIn.ready{display:grid;gap:18px;margin-bottom:6px}
+.googleSlot{min-height:44px;display:flex;justify-content:center}
+.authOr{display:flex;align-items:center;gap:14px;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--atp-muted)}
+.authOr::before,.authOr::after{content:"";flex:1;height:1px;background:var(--atp-line)}

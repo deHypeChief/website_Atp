@@ -32,6 +32,12 @@ const signUser = new Elysia()
                 return { message: 'Too many wrong passwords. Try again in 15 minutes, or reset your password.' };
             }
 
+            // An account made with Google has no password until its owner sets one.
+            if (userData && !(userData as any).password) {
+                set.status = 400;
+                return { message: 'This account signs in with Google. Use "Continue with Google", or reset your password to set one.' };
+            }
+
             // Check for user existence and password match
             if (!userData || !(await userData.comparePassword(password))) {
                 if (userData) {

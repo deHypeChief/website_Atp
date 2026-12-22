@@ -22,7 +22,7 @@ const readProduct=(data:any)=>({...data,...readStock(data)});
 // Buyers never see who supplies an item or what ATP pays for it.
 /** A product as buyers see it. memberPriceApplies says whether the Premium discount applies (not on partners' items). */
 const publicProduct=(product:any)=>{
-  const {vendor,vendorPrice,review,vendorPaused,vendorArchived,...rest}=typeof product.toObject==="function"?product.toObject():{...product};
+  const {vendor,vendorPrice,review,vendorPaused,vendorArchived,photoOriginals,...rest}=typeof product.toObject==="function"?product.toObject():{...product};
   // Partner items take a couple of days to reach ATP before they ship.
   return {...rest,memberPriceApplies:!vendor,shipsWithinDays:vendor?3:1};
 };

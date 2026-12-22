@@ -224,3 +224,35 @@
 .VdChip { border-radius: 999px; }
 .VdBottomNav { background: #000; border-top-color: #262626; }
 .VdBottomNav a.active { color: var(--gold); border-top-color: var(--gold); }
+
+/* Front and back photos: the cut-out shows on a checkerboard, so the vendor can see the background is gone. */
+.VdTip { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 13px; color: var(--muted); }
+.VdTip svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--navy); }
+.VdSlots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 6px; }
+.VdSlot { display: grid; gap: 8px; align-content: start; }
+.VdSlotLabel { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.VdSlotLabel b { color: var(--warn); margin-left: 3px; }
+.VdSlotPic { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; cursor: pointer; border: 1px dashed var(--navy-soft); background: var(--chalk-deep); }
+.VdSlot.Cut .VdSlotPic { border-style: solid; background: repeating-conic-gradient(#e8e6df 0 25%, #f7f6f1 0 50%) 0 0 / 18px 18px; }
+.VdSlotPic img { width: 100%; height: 100%; object-fit: contain; }
+.VdSlotEmpty { display: grid; justify-items: center; gap: 6px; padding: 12px; text-align: center; color: var(--navy); }
+.VdSlotEmpty svg { width: 30px; height: 30px; }
+.VdSlotEmpty small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.VdSlotBusy { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 12px; text-align: center; font-size: 12px; font-weight: 700; color: var(--navy); background: rgba(247, 246, 241, .9); }
+.VdSlotBusy svg { width: 26px; height: 26px; animation: vdPulse 1.2s ease-in-out infinite; }
+@keyframes vdPulse { 50% { opacity: .35; transform: scale(.9) rotate(-12deg); } }
+.VdSlotTools { display: grid; gap: 4px; font-size: 12px; font-weight: 400; }
+.VdOk { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--navy); }
+.VdOk svg { width: 15px; height: 15px; }
+
+/* Item details: each fact is a row with its icon; suggestions below follow the item type. */
+.VdDetails { display: grid; gap: 8px; }
+.VdDetail { display: grid; grid-template-columns: 22px minmax(70px, 120px) minmax(0, 1fr) 28px; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); background: var(--white); }
+.VdDetail > svg { width: 20px; height: 20px; color: var(--navy); }
+.VdDetail b { font-size: 13px; }
+.VdDetail input, .VdDetail select { min-width: 0; font-weight: 400; }
+.VdDetail button { border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 0; padding: 0; cursor: pointer; }
+.VdDetailAdd { display: flex; flex-wrap: wrap; gap: 8px; }
+.VdDetailAdd button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--navy-soft); border-radius: 99px; background: var(--white); color: var(--navy); font-size: 13px; font-weight: 600; cursor: pointer; }
+.VdDetailAdd button svg { width: 15px; height: 15px; }
+@media (max-width: 520px) { .VdDetail { grid-template-columns: 20px minmax(0, 1fr) 24px; } .VdDetail input, .VdDetail select { grid-column: 2 / 4; } .VdDetail button { grid-row: 1; grid-column: 3; } }

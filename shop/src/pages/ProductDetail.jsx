@@ -5,6 +5,8 @@ import { getProduct } from '../lib/api'
 import { money } from '../lib/config'
 import { revealIn } from '../lib/motion'
 import ProductImage from '../components/ProductImage'
+import { Icon } from '@iconify/react'
+import { detailInfo } from '../lib/details'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
 
@@ -74,7 +76,12 @@ export default function ProductDetail() {
     <nav aria-label="Breadcrumb"><ol className="Crumbs"><li><Link to="/catalog">Shop all</Link></li>{product.category && <li><Link to={`/catalog?category=${encodeURIComponent(product.category === 'Bags' ? 'Accessories' : product.category)}`}>{product.category}</Link></li>}</ol></nav>
     <section className="ProductMain">
       <div className="Gallery" data-rise="">
-        <ProductImage src={images[image]} alt={product.name} className="GalleryMain" />
+        {images.length > 1 && image < 2
+          ? <div className={`GalleryMain Flip${product.cutout ? ' Cutout' : ''}${image === 1 ? ' Turned' : ''}`}>
+            <span className="Flipper"><span className="Face Front"><ProductImage src={images[0]} alt={`${product.name}, front`} /></span><span className="Face Back"><ProductImage src={images[1]} alt={`${product.name}, back`} /></span></span>
+            <button type="button" className="GalleryTurn" onClick={() => setImage(image === 1 ? 0 : 1)} aria-label={image === 1 ? 'Show the front' : 'Show the back'}><Icon icon="solar:refresh-linear" aria-hidden="true" /><i aria-hidden="true"><b className={image === 0 ? 'on' : ''} /><b className={image === 1 ? 'on' : ''} /></i></button>
+          </div>
+          : <ProductImage src={images[image]} alt={product.name} className={`GalleryMain${product.cutout && image < 2 ? ' Cutout' : ''}`} />}
         {images.length > 1 && <div className="Thumbs">{images.map((item, index) => <button type="button" aria-pressed={image === index} onClick={() => setImage(index)} key={`${item}-${index}`} aria-label={`Photo ${index + 1}`}><ProductImage src={item} /></button>)}</div>}
       </div>
       <div className="Buy" data-deal="">
@@ -84,6 +91,7 @@ export default function ProductDetail() {
         <p className={`Stock ${available && !allSoldOut ? '' : 'out'}`}>{stockLine}</p>
         {colors.length > 0 && <fieldset className="Options"><legend>Colour{color && <span>: {color}</span>}</legend><div>{colors.map(option => { const left = colorStock(option); return <button type="button" aria-pressed={color === option.name} key={option.name} disabled={!left} onClick={() => { setColor(option.name); setMessage('') }}>{option.name}{!left && <small>Sold out</small>}</button> })}</div></fieldset>}
         {product.sizes?.length > 0 && <fieldset className="Options"><legend>Size{size && <span>: {size}</span>}</legend><div>{product.sizes.map(value => { const left = sizeStock(value); const out = left === 0; return <button type="button" aria-pressed={size === value} key={value} disabled={out} onClick={() => { setSize(value); setMessage('') }}>{value}{out && <small>Sold out</small>}</button> })}</div></fieldset>}
+        {product.details?.length > 0 && <ul className="Specs" aria-label="Details">{product.details.map(d => { const info = detailInfo(d.key); return <li key={`${d.key}-${d.label}-${d.value}`}><Icon icon={info.icon} aria-hidden="true" /><span><small>{info.custom ? d.label : info.label}</small><b>{d.value}</b></span></li> })}</ul>}
         {message && <p className="FormNote" role="alert">{message}</p>}
         <button type="button" className="Btn Wide" disabled={soldOut} onClick={add}>{soldOut ? 'Sold out' : quantity ? 'Add another' : 'Add to bag'}</button>
         {quantity > 0 && <p className="InBag" aria-live="polite"><span>{quantity} in your bag</span><button type="button" onClick={decrease}>Remove one</button><Link to="/cart">Go to bag</Link></p>}

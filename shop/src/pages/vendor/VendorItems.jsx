@@ -1,9 +1,58 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
+import { detailInfo, detailsFor } from '../../lib/details'
 import { vendorApi } from '../../lib/vendorApi'
 import { money } from '../../lib/config'
 
 const CATEGORIES = ['Rackets', 'Strings', 'Balls', 'Shoes', 'Apparel', 'Bags', 'Accessories', 'Other gear']
+// Item types whose back looks different, so a back photo is required (the server checks too).
+const BACK_NEEDED = ['Apparel', 'Shoes', 'Bags']
+const slotFrom = (url, original) => url ? { url, original: original || '', cutout: Boolean(original) && original !== url, message: '' } : null
+
+/** One photo, front or back: uploads it, shows the cut-out, and lets the vendor keep their own photo instead. */
+function PhotoSlot({ label, hint, photo, onChange, required }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const pick = async event => {
+    const file = event.target.files?.[0]; event.target.value = ''
+    if (!file) return
+    setBusy(true); setError('')
+    try { const data = await vendorApi.itemPhoto(file); onChange({ url: data.imageUrl, original: data.originalUrl, cutout: data.cutout, message: data.message || '' }) }
+    catch (e) { setError(e.message) }
+    finally { setBusy(false) }
+  }
+  const useOriginal = () => onChange({ ...photo, url: photo.original, cutout: false, message: 'Using your photo as it is. ATP will tidy it.' })
+  return <div className={`VdSlot${photo?.cutout ? ' Cut' : ''}`}>
+    <span className="VdSlotLabel">{label}{required && <b aria-hidden="true">*</b>}</span>
+    <label className="VdSlotPic">
+      {photo ? <img src={photo.url} alt={`${label} photo`} /> : <span className="VdSlotEmpty"><Icon icon="solar:camera-add-linear" /><small>{hint}</small></span>}
+      {busy && <span className="VdSlotBusy"><Icon icon="solar:magic-stick-linear" />Removing the background…</span>}
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" capture="environment" hidden onChange={pick} disabled={busy} />
+    </label>
+    {photo && !busy && <div className="VdSlotTools">
+      {photo.cutout ? <span className="VdOk"><Icon icon="solar:magic-stick-linear" />Background removed</span> : photo.message ? <span className="VdSmall">{photo.message}</span> : null}
+      {photo.cutout && photo.original && <button type="button" className="VdLink" onClick={useOriginal}>Use my photo instead</button>}
+    </div>}
+    {error && <p className="VdError">{error}</p>}
+  </div>
+}
+
+/** The facts shown as icons on the product page. Suggestions follow the item type. */
+function DetailsEditor({ category, details, setDetails }) {
+  const used = new Set(details.map(d => d.key))
+  const suggestions = detailsFor(category).filter(d => d.custom || !used.has(d.key))
+  const update = (i, patch) => setDetails(details.map((d, j) => j === i ? { ...d, ...patch } : d))
+  return <div className="VdField"><span>Item details <small>(shown as icons on the product page)</small></span>
+    {details.length > 0 && <div className="VdDetails">{details.map((d, i) => { const info = detailInfo(d.key); return <div className="VdDetail" key={i}>
+      <Icon icon={info.icon} aria-hidden="true" />
+      {info.custom ? <input aria-label="What it is" placeholder="What it is" value={d.label} maxLength={30} onChange={e => update(i, { label: e.target.value })} /> : <b>{info.label}</b>}
+      {info.options ? <select aria-label={info.label} value={d.value} onChange={e => update(i, { value: e.target.value })}><option value="">Choose</option>{info.options.map(o => <option key={o}>{o}</option>)}</select>
+        : <input aria-label={info.custom ? 'Value' : info.label} value={d.value} maxLength={60} onChange={e => update(i, { value: e.target.value })} />}
+      <button type="button" aria-label={`Remove ${info.custom ? 'detail' : info.label}`} onClick={() => setDetails(details.filter((_, j) => j !== i))}><Icon icon="solar:close-circle-linear" /></button>
+    </div> })}</div>}
+    <div className="VdDetailAdd">{suggestions.map(d => <button type="button" key={d.key} onClick={() => setDetails([...details, { key: d.key, label: '', value: '' }])}><Icon icon={d.icon} aria-hidden="true" />{d.label}</button>)}</div>
+  </div>
+}
 const STATE = {
   in_review: ['With ATP for review', 'wait'],
   on_sale: ['On sale', 'ok'],
@@ -65,7 +114,9 @@ function ItemForm({ item, onDone }) {
   if (!item.variants?.length) for (const c of item.colors || []) initialGrid[`|${c.name}`] = c.stock
   const [form, setForm] = useState({
     name: item.name || '', category: item.category || CATEGORIES[0], description: item.description || '',
-    vendorPrice: item.vendorPrice || '', images: item.images || [], stock: item.stock ?? 1,
+    vendorPrice: item.vendorPrice || '', stock: item.stock ?? 1,
+    front: slotFrom(item.images?.[0], item.photoOriginals?.[0]), back: slotFrom(item.images?.[1], item.photoOriginals?.[1]),
+    extras: (item.images || []).slice(2), details: item.details || [],
     sizesText: (item.sizes || []).join(', '), colorsText: (item.colors || []).map(c => c.name).join(', '),
   })
   const [grid, setGrid] = useState(initialGrid)
@@ -75,20 +126,26 @@ function ItemForm({ item, onDone }) {
   const set = key => e => setForm({ ...form, [key]: e.target.value })
 
   const upload = async event => {
-    const files = [...event.target.files].slice(0, 8 - form.images.length)
+    const files = [...event.target.files].slice(0, 4 - form.extras.length)
     event.target.value = ''
     if (!files.length) return
     setState(s => ({ ...s, uploading: true, error: '' }))
     try {
       const urls = []
       for (const file of files) urls.push((await vendorApi.upload(file)).imageUrl)
-      setForm(f => ({ ...f, images: [...f.images, ...urls] }))
+      setForm(f => ({ ...f, extras: [...f.extras, ...urls] }))
       setState(s => ({ ...s, uploading: false }))
     } catch (e) { setState(s => ({ ...s, uploading: false, error: e.message })) }
   }
   const save = async event => {
     event.preventDefault(); setState(s => ({ ...s, busy: true, error: '' }))
-    const body = { name: form.name, category: form.category, description: form.description, vendorPrice: Number(form.vendorPrice), images: form.images, ...stockFields(sizes, colors, grid, form.stock) }
+    if (!form.front) { setState(s => ({ ...s, busy: false, error: 'Add a photo of the front' })); return }
+    if (BACK_NEEDED.includes(form.category) && !form.back) { setState(s => ({ ...s, busy: false, error: 'Add a photo of the back' })); return }
+    const images = [form.front.url, form.back?.url, ...form.extras].filter(Boolean)
+    const photoOriginals = [form.front.original || '', form.back?.original || '']
+    const cutout = Boolean(form.front.cutout && (!form.back || form.back.cutout))
+    const details = form.details.filter(d => d.value.trim() && (d.key !== 'other' || d.label.trim()))
+    const body = { name: form.name, category: form.category, description: form.description, vendorPrice: Number(form.vendorPrice), images, photoOriginals, cutout, details, ...stockFields(sizes, colors, grid, form.stock) }
     try { const data = isNew ? await vendorApi.createProduct(body) : await vendorApi.updateProduct(item._id, body); onDone(data.message) }
     catch (e) { setState(s => ({ ...s, busy: false, error: e.message })) }
   }
@@ -103,12 +160,18 @@ function ItemForm({ item, onDone }) {
       <label className="VdField"><span>Your price per item (₦)</span><input required inputMode="numeric" value={form.vendorPrice} onChange={e => setForm({ ...form, vendorPrice: e.target.value.replace(/\D/g, '') })} /><small>What ATP pays you for each one sold, including bringing it to ATP.</small></label>
     </div>
     <label className="VdField"><span>Description</span><textarea required minLength={10} value={form.description} onChange={set('description')} placeholder="New or used, condition, size or weight, what's included" /></label>
-    <div className="VdField"><span>Photos <small>(up to 8; the first is the main photo)</small></span>
+    <div className="VdField"><span>Photos</span>
+      <p className="VdTip"><Icon icon="solar:camera-linear" aria-hidden="true" />Lay the item flat on a plain surface in good light, and fill the frame. The background is removed for you.</p>
+      <div className="VdSlots">
+        <PhotoSlot label="Front" hint="Photo of the front" required photo={form.front} onChange={front => setForm(f => ({ ...f, front }))} />
+        <PhotoSlot label="Back" hint="Photo of the back" required={BACK_NEEDED.includes(form.category)} photo={form.back} onChange={back => setForm(f => ({ ...f, back }))} />
+      </div>
       <div className="VdPhotos">
-        {form.images.map((url, i) => <figure key={url}><img src={url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => setForm({ ...form, images: form.images.filter(u => u !== url) })}><Icon icon="solar:close-circle-bold" /></button>{i === 0 && <figcaption>Main</figcaption>}</figure>)}
-        {form.images.length < 8 && <label className="VdAddPhoto"><Icon icon={state.uploading ? 'solar:refresh-linear' : 'solar:camera-add-linear'} /><span>{state.uploading ? 'Uploading…' : 'Add photos'}</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={upload} disabled={state.uploading} /></label>}
+        {form.extras.map(url => <figure key={url}><img src={url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => setForm({ ...form, extras: form.extras.filter(u => u !== url) })}><Icon icon="solar:close-circle-bold" /></button></figure>)}
+        {form.extras.length < 4 && <label className="VdAddPhoto"><Icon icon={state.uploading ? 'solar:refresh-linear' : 'solar:gallery-add-linear'} /><span>{state.uploading ? 'Uploading…' : 'More photos (optional)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={upload} disabled={state.uploading} /></label>}
       </div>
     </div>
+    <DetailsEditor category={form.category} details={form.details} setDetails={details => setForm(f => ({ ...f, details }))} />
     <div className="VdGrid2">
       <label className="VdField"><span>Sizes <small>(optional)</small></span><input value={form.sizesText} onChange={set('sizesText')} placeholder="e.g. 40, 41, 42 or S, M, L" /></label>
       <label className="VdField"><span>Colours <small>(optional)</small></span><input value={form.colorsText} onChange={set('colorsText')} placeholder="e.g. White, Black" /></label>
