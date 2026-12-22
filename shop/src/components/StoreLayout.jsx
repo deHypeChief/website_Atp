@@ -3,7 +3,9 @@ import { Icon } from '@iconify/react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import CrestMark, { CrestSprite } from './CrestMark'
 import Intro from './Intro'
-import { ScrollTrigger, gsap, jumpToTop, magneticButtons, reducedMotion, scrollToTarget, startSmoothScroll, tiltCards } from '../lib/motion'
+import Photo from './Photo'
+import { CAMPAIGN } from '../lib/campaign'
+import { ScrollTrigger, bigScreen, gsap, jumpToTop, magneticButtons, reducedMotion, scrollToTarget, startSmoothScroll, tiltCards } from '../lib/motion'
 import { clientAuthUrl, signOut } from '../lib/auth'
 import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
 import { getUser } from '../lib/api'
@@ -11,6 +13,14 @@ import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
 
 let pagesShown = 0
+
+// The menu's shop rows: name, where it goes, its photo and what is in it.
+const shopRows = [
+  ['Shop all', '/catalog', CAMPAIGN.all, 'Everything in the club shop'],
+  ['Apparel', '/catalog?category=Apparel', CAMPAIGN.apparel, 'Jerseys, tees and tracksuits'],
+  ['Equipment', '/catalog?category=Equipment', CAMPAIGN.equipment, 'Rackets, balls and grips'],
+  ['Accessories', '/catalog?category=Accessories', CAMPAIGN.accessories, 'Caps, bags and shades'],
+]
 
 const sections = [
   ['Home', '/'],
@@ -63,8 +73,8 @@ export default function StoreLayout() {
     const settle = setTimeout(() => ScrollTrigger.refresh(), 1200)
     return () => { clearTimeout(t); clearTimeout(settle) }
   }, [location.pathname, location.search, location.hash])
-  // A short black wipe with the crest between pages (not on the first load).
-  const wipe = pagesShown > 0 && !reducedMotion()
+  // A short black wipe with the crest between pages (large screens, not on the first load).
+  const wipe = pagesShown > 0 && !reducedMotion() && bigScreen()
   useEffect(() => { pagesShown += 1 }, [location.pathname])
   useEffect(() => {
     startSmoothScroll()
@@ -77,11 +87,7 @@ export default function StoreLayout() {
   useEffect(() => { document.body.style.overflow = drawer ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [drawer])
 
   const firstName = (user?.fullName || user?.username || 'Account').split(' ')[0]
-  const signInLinks = <>
-    <a href={clientAuthUrl('login', here)}>Player<small>Buy from the shop and track orders</small></a>
-    <a href={`${CLIENT_URL}/coach/login`}>Coach<small>The coach portal</small></a>
-    <Link to="/vendor">Vendor<small>Your items, orders and payments</small></Link>
-  </>
+  const close = () => setDrawer(false)
 
   return <div className="Shop">
     <CrestSprite />
@@ -110,7 +116,7 @@ export default function StoreLayout() {
                 <Link to="/orders">Your orders</Link>
                 <a href={`${CLIENT_URL}/u`}>Player dashboard</a>
                 <button type="button" onClick={() => { signOut(); setAccountOpen(false) }}>Sign out</button>
-              </> : <><p>Sign in as</p>{signInLinks}</>}
+              </> : <><p>Your account</p><a href={clientAuthUrl('login', here)}>Sign in<small>Track orders and check out faster</small></a></>}
             </div>}
           </div>
           <Link className="TopBag" to="/cart" aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" />{cart.count > 0 && <b key={cart.count}>{cart.count}</b>}</Link>
@@ -120,17 +126,32 @@ export default function StoreLayout() {
 
     {drawer && <div className="Drawer" role="dialog" aria-modal="true" aria-label="Menu">
       <div className="DrawerPanel">
-        <div className="DrawerHead"><Link className="Brand" to="/"><CrestMark /><span>ATP ROYALE</span></Link><button onClick={() => setDrawer(false)} aria-label="Close menu"><Icon icon="solar:close-square-linear" aria-hidden="true" /></button></div>
-        <nav className="DrawerNav" aria-label="Shop sections">{sections.map(([label, to]) => <Link key={label} to={to} aria-current={current(to) ? 'page' : undefined}>{label}</Link>)}</nav>
-        <div className="DrawerLinks">
-          <Link to="/orders">Your orders</Link>
-          <Link to="/help">Help and returns</Link>
-          {user ? <><a href={`${CLIENT_URL}/u`}>Player dashboard</a><button type="button" onClick={signOut}>Sign out</button></> : null}
+        <div className="DrawerHead">
+          <button type="button" className="DrawerClose" onClick={close} aria-label="Close menu"><Icon icon="solar:close-circle-linear" aria-hidden="true" /></button>
+          <Link className="DrawerWord" to="/" onClick={close}>ATP ROYALE</Link>
+          <Link className="TopBag" to="/cart" onClick={close} aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" />{cart.count > 0 && <b>{cart.count}</b>}</Link>
         </div>
-        {!user && <div className="DrawerSignIn"><p>Sign in as</p>{signInLinks}</div>}
-        <a className="DrawerBack" href={CLIENT_URL}>Back to atpinternational.org</a>
+        <Link className="DrawerSearch" to="/catalog?focus=search" onClick={close}><Icon icon="solar:magnifer-linear" aria-hidden="true" />Search the shop</Link>
+        <nav className="DrawerShop" aria-label="Shop">{shopRows.map(([label, to, photo, note], i) => <Link key={label} className="DrawerRow" to={to} onClick={close} aria-current={current(to) ? 'page' : undefined} style={{ '--i': i }}>
+          <span className="DrawerThumb"><Photo photo={photo} sizes="72px" widths={[160, 240]} eager /></span>
+          <span className="DrawerName"><strong>{label}</strong><small>{note}</small></span>
+          <Icon icon="solar:arrow-right-linear" aria-hidden="true" />
+        </Link>)}</nav>
+        <div className="DrawerQuick">
+          <Link to="/orders" onClick={close}><Icon icon="solar:box-linear" aria-hidden="true" />Your orders</Link>
+          <Link to="/help" onClick={close}><Icon icon="solar:question-circle-linear" aria-hidden="true" />Help</Link>
+          <Link to="/#lookbook" onClick={close}><Icon icon="solar:gallery-wide-linear" aria-hidden="true" />Lookbook</Link>
+          <Link to="/#story" onClick={close}><Icon icon="solar:tennis-2-linear" aria-hidden="true" />Our story</Link>
+        </div>
+        <div className="DrawerAccount">{user
+          ? <><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>{firstName}</span><a href={`${CLIENT_URL}/u`}>Dashboard</a><button type="button" onClick={() => { signOut(); close() }}>Sign out</button></>
+          : <><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><a href={clientAuthUrl('login', here)}>Sign in</a><span>to track your orders</span></>}</div>
+        <div className="DrawerAtp">
+          <p>Amateur Tennis Pro</p>
+          <a href={CLIENT_URL}>atpinternational.org<Icon icon="solar:arrow-right-up-linear" aria-hidden="true" /></a>
+          <a href={`${CLIENT_URL}/coaching`}>ATP coaching<Icon icon="solar:arrow-right-up-linear" aria-hidden="true" /></a>
+        </div>
       </div>
-      <button className="DrawerScrim" aria-label="Close menu" onClick={() => setDrawer(false)} />
     </div>}
 
     {wipe && <div className="PageWipe" key={`w${location.pathname}`} aria-hidden="true"><CrestMark /></div>}
@@ -139,7 +160,7 @@ export default function StoreLayout() {
     <footer className="Foot">
       <div className="FootInner">
         <div className="FootBrand">
-          <CrestMark />
+          <p className="FootWord">ATP ROYALE</p>
           <p>The club shop of Amateur Tennis Pro, Abuja.</p>
           <div className="Socials"><a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" aria-label="Instagram"><Icon icon="solar:camera-linear" aria-hidden="true" /></a><a href={CLIENT_URL} aria-label="Amateur Tennis Pro website"><Icon icon="solar:global-linear" aria-hidden="true" /></a><a href={`${CLIENT_URL}/contact`} aria-label="Contact ATP"><Icon icon="solar:letter-linear" aria-hidden="true" /></a></div>
         </div>
@@ -152,7 +173,7 @@ export default function StoreLayout() {
         <div className="FootPay"><h2>Secure payments</h2><div><span>Visa</span><span>Mastercard</span><span>Verve</span><span>Bank transfer</span></div></div>
         <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack. <span className="FootCredit">Campaign photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>
       </div>
-      <p className="FootMark" aria-hidden="true"><span>ATP</span><CrestMark tone="line" /><span>ROYALE</span></p>
+      <p className="FootMark" aria-hidden="true"><span>ATP</span><span>ROYALE</span></p>
     </footer>
   </div>
 }
