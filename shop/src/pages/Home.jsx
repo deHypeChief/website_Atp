@@ -1,89 +1,54 @@
-import { useEffect, useState } from 'react'
-import { INSTAGRAM_URL } from '../lib/config'
-import { Icon } from '@iconify/react'
 import { Link } from 'react-router-dom'
+import Court from '../components/Court'
 import ProductCard from '../components/ProductCard'
+import { INSTAGRAM_URL } from '../lib/config'
+import { hasPhoto } from '../lib/productImages'
 import { useStoreData } from '../store/data'
-import heroPlayer from '../assets/brand/hero-player.png'
-import apparelImage from '../assets/brand/apparel.png'
-import equipmentImage from '../assets/brand/equipment.png'
-import accessoriesImage from '../assets/brand/accessories.png'
-import communityImage from '../assets/brand/community.png'
+import { GridSkeleton, Problem } from '../components/States'
 
-const categories = [
-  { name: 'Apparel', note: 'Training layers / club pieces', image: apparelImage, to: '/catalog?category=Apparel' },
-  { name: 'Equipment', note: 'Match-ready / court tested', image: equipmentImage, to: '/catalog?category=Equipment' },
-  { name: 'Accessories', note: 'Finishing kit / daily carry', image: accessoriesImage, to: '/catalog?category=Accessories' },
+const SECTIONS = [
+  { name: 'Apparel', note: 'Clothing for training and match days.' },
+  { name: 'Equipment', note: 'Balls and gear for the court.' },
+  { name: 'Accessories', note: 'Caps, bags and everyday extras.' },
 ]
+const section = product => product.category === 'Bags' ? 'Accessories' : product.category
 
 export default function Home() {
   const { products, settings, loading, error, reload } = useStoreData()
-  const [activeSlide, setActiveSlide] = useState(0)
-  const [carouselFocused, setCarouselFocused] = useState(false)
-  const featured = products.filter(product => product.featured).slice(0, 4)
-  const drop = featured.length ? featured : products.slice(0, 4)
-  const heroImage = settings.heroImage || heroPlayer
-  const slides = [
-    { image: heroImage, position: 'center 24%', alt: 'ATP player wearing the club collection', eyebrow: settings.heroEyebrow, title: settings.heroTitle, subtitle: settings.heroSubtitle, primaryCta: settings.primaryCta, primaryTo: '/catalog', secondaryCta: settings.secondaryCta, secondaryTo: '/catalog?category=Equipment', boardLabel: 'The club standard', boardTitle: 'ATP ROYALE', boardNote: <>Made for court days<br/>and everything after.</> },
-    { image: apparelImage, position: 'center 34%', alt: 'ATP player serving in navy court apparel', eyebrow: 'ATP ROYALE / COURT UNIFORM', title: 'Move in club colours.', subtitle: 'Breathable layers built for first serves, long rallies and the work between matches.', primaryCta: 'Shop apparel', primaryTo: '/catalog?category=Apparel', secondaryCta: 'See the full drop', secondaryTo: '/catalog', boardLabel: 'The court uniform', boardTitle: 'Move', boardNote: <>Cut for match speed<br/>and training rhythm.</> },
-    { image: equipmentImage, position: 'center center', alt: 'ATP coach and young players training with court equipment', eyebrow: 'ATP ROYALE / MATCH DAY', title: 'Ready for every rally.', subtitle: 'Court-tested equipment and daily essentials for practice, match day and the next generation.', primaryCta: 'Shop equipment', primaryTo: '/catalog?category=Equipment', secondaryCta: 'Build your kit', secondaryTo: '/catalog?category=Accessories', boardLabel: 'The match kit', boardTitle: 'Ready', boardNote: <>Everything the next point<br/>asks you to bring.</> },
-  ]
-  const slide = slides[activeSlide]
+  const featured = products.filter(product => product.featured)
+  const newIn = (featured.length >= 4 ? featured : [...featured, ...products.filter(p => !p.featured)]).slice(0, 8)
+  const photo = hasPhoto(settings.heroImage) ? settings.heroImage : ''
 
-  useEffect(() => {
-    if (carouselFocused) return undefined
-    const timer = window.setTimeout(() => setActiveSlide(current => (current + 1) % slides.length), 6500)
-    return () => window.clearTimeout(timer)
-  }, [activeSlide, carouselFocused, slides.length])
-
-  return <div className="RoyaleHome">
-    <section className="RoyaleHero" aria-roledescription="carousel" aria-label="ATP ROYALE featured collections" onMouseEnter={() => setCarouselFocused(true)} onMouseLeave={() => setCarouselFocused(false)} onFocus={() => setCarouselFocused(true)} onBlur={() => setCarouselFocused(false)}>
-      {slides.map((item, index) => <img className={`RoyaleHeroImage ${activeSlide === index ? 'active' : ''}`} style={{ objectPosition: item.position }} src={item.image} alt={activeSlide === index ? item.alt : ''} aria-hidden={activeSlide !== index} key={`${item.title}-${index}`} />)}
-      <span className="RoyaleHeroWash" />
-      <div className="RoyaleHeroCopy" role="group" aria-roledescription="slide" aria-label={`${activeSlide + 1} of ${slides.length}`} key={`hero-copy-${activeSlide}`}>
-        <p>{slide.eyebrow}</p>
-        <h1>{slide.title}</h1>
-        <span>{slide.subtitle}</span>
-        <div><Link className="RoyaleButton RoyaleButtonLight" to={slide.primaryTo}>{slide.primaryCta} <Icon icon="solar:arrow-right-linear" /></Link><Link className="RoyaleTextLink" to={slide.secondaryTo}>{slide.secondaryCta} <Icon icon="solar:arrow-right-up-linear" /></Link></div>
+  return <div className="Home">
+    <section className={`Hero ${photo ? 'HeroWithPhoto' : ''}`}>
+      {!photo && <><Court className="HeroCourt wide" /><Court upright className="HeroCourt tall" /></>}
+      <div className="HeroText">
+        <h1>{settings.heroTitle}</h1>
+        <p>{settings.heroSubtitle}</p>
+        <div className="HeroActions"><Link className="Btn" to="/catalog">{settings.primaryCta || 'Shop the collection'}</Link><a className="TextLink" href="#new-in">See what&apos;s new</a></div>
       </div>
-      <div className="RoyaleDropBoard" key={`hero-board-${activeSlide}`}><small>{slide.boardLabel}</small><strong>{slide.boardTitle}</strong><span>{slide.boardNote}</span></div>
-      <div className={`RoyaleHeroControls ${carouselFocused ? 'paused' : ''}`} aria-label="Choose a featured collection">
-        <div className="RoyaleHeroDots">{slides.map((item, index) => <button type="button" className={activeSlide === index ? 'active' : ''} aria-label={`Show slide ${index + 1}: ${item.title}`} aria-current={activeSlide === index ? 'true' : undefined} onClick={() => setActiveSlide(index)} key={item.title} />)}</div>
+      {photo && <figure className="HeroPhoto"><img src={photo} alt="" /></figure>}
+    </section>
+
+    <section className="Wrap Block" id="new-in" aria-labelledby="new-in-title">
+      <header className="BlockHead"><h2 id="new-in-title">New in</h2>{products.length > 0 && <Link className="TextLink" to="/catalog">Shop all {products.length} items</Link>}</header>
+      {loading ? <GridSkeleton /> : error ? <Problem message={error} retry={reload} /> : newIn.length ? <div className="Grid">{newIn.map(product => <ProductCard key={product._id} product={product} />)}</div> : <p className="Quiet">The first pieces are on their way. Follow <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@amateurtennispro</a> to hear when they land.</p>}
+    </section>
+
+    {products.length > 0 && <section className="Wrap Block" aria-labelledby="sections-title">
+      <header className="BlockHead"><h2 id="sections-title">Shop by section</h2></header>
+      <ul className="Ledger">{SECTIONS.map(({ name, note }) => { const count = products.filter(p => section(p) === name).length; return <li key={name}><Link to={`/catalog?category=${name}`}><strong>{name}</strong><span>{note}</span><em>{count ? `${count} ${count === 1 ? 'item' : 'items'}` : 'Coming soon'}</em></Link></li> })}</ul>
+    </section>}
+
+    <section className="Promises" aria-label="How buying from ATP ROYALE works">
+      <div className="Wrap PromiseRow">
+        <div><h2>Delivery across Nigeria</h2><p>{settings.deliveryNote} The fee for your area is shown in your bag before you pay.</p></div>
+        <div><h2>Faulty or wrong? We put it right</h2><p>{settings.returnsNote}</p></div>
+        <div><h2>Pay with Paystack</h2><p>Card, bank transfer or USSD. ATP never asks for your card details by phone or message.</p></div>
       </div>
-      <a className="RoyaleScrollCue" href="#fresh-drop"><span>Scroll to shop</span><Icon icon="solar:arrow-down-linear" /></a>
     </section>
 
-    <section className="RoyaleTicker" aria-label="ATP ROYALE promises"><span>ATP CLUB ISSUE</span><i /> <span>SECURE PAYSTACK CHECKOUT</span><i /> <span>DELIVERY OR COLLECTION</span><i /> <span>PLAYER ACCOUNT ORDER TRACKING</span></section>
-
-    <section className="RoyaleFresh RoyaleShell" id="fresh-drop">
-      <header className="RoyaleSectionHeader"><div><p>Fresh from the locker</p><h2>New club issue.</h2></div><Link to="/catalog">View all products <Icon icon="solar:arrow-right-up-linear" /></Link></header>
-      {loading ? <LoadingGrid /> : error ? <ErrorState message={error} retry={reload} /> : drop.length ? <div className="RoyaleProductGrid">{drop.map((product, index) => <ProductCard key={product._id} product={product} index={index} />)}</div> : <EmptyProducts />}
-    </section>
-
-    <section className="RoyaleCategoryStory RoyaleShell">
-      <header className="RoyaleSectionHeader"><div><p>Build your kit</p><h2>Shop by position.</h2></div><span>Three routes into the ATP ROYALE collection.</span></header>
-      <div className="RoyaleCategoryGrid">{categories.map((category, index) => <Link key={category.name} to={category.to} className="RoyaleCategoryCard"><img src={category.image} alt="" /><span className="RoyaleCategoryShade" /><div><small>{category.note}</small><h3>{category.name}</h3><span>Explore collection <Icon icon="solar:arrow-right-up-linear" /></span></div><b>{String(index + 1).padStart(2, '0')}</b></Link>)}</div>
-    </section>
-
-    <section className="RoyaleManifesto">
-      <div className="RoyaleManifestoCopy"><p>ATP ROYALE / CLUB CULTURE</p><h2>Not merch.<br/>A uniform for<br/>the tennis life.</h2><span>Built around the rhythm of Abuja courts—early drills, hard matches, long conversations after the final point.</span><Link className="RoyaleButton" to="/catalog">Wear the standard <Icon icon="solar:arrow-right-linear" /></Link></div>
-      <div className="RoyaleManifestoImage"><img src={communityImage} alt="ATP players together after a match" /><div><strong>PLAY</strong><span>TRAIN · BELONG · REPEAT</span></div></div>
-    </section>
-
-    <section className="RoyaleServiceStrip RoyaleShell">
-      <Service icon="solar:delivery-linear" title="Local delivery" text={settings.deliveryNote} />
-      <Service icon="solar:refresh-circle-linear" title="Faults put right" text={settings.returnsNote} />
-      <Service icon="solar:shield-check-linear" title="Secure checkout" text="Paystack protects every ATP ROYALE payment." />
-    </section>
-
-    <section className="RoyaleMailing">
-      <div><p>ROYALE DISPATCH</p><h2>The next drop,<br/>before everyone else.</h2></div>
-      <div className="RoyaleFollow"><p>New pieces and restocks are announced on ATP&apos;s Instagram first.</p><a className="RoyaleButton RoyaleButtonLight" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Follow @amateurtennispro <Icon icon="solar:arrow-right-up-linear" /></a></div>
-    </section>
+    <section className="Wrap Follow"><p>New pieces and restocks are announced on Instagram first.</p><a className="TextLink" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Follow @amateurtennispro</a></section>
   </div>
 }
 
-function Service({ icon, title, text }) { return <article><Icon icon={icon} /><div><h3>{title}</h3><p>{text}</p></div></article> }
-function LoadingGrid() { return <div className="RoyaleProductGrid RoyaleLoadingGrid">{[0, 1, 2, 3].map(item => <i key={item} />)}</div> }
-function ErrorState({ message, retry }) { return <div className="RoyaleState"><Icon icon="solar:danger-triangle-linear" /><h3>The locker is temporarily closed.</h3><p>{message}</p><button onClick={retry}>Try again</button></div> }
-function EmptyProducts() { return <div className="RoyaleState"><Icon icon="solar:bag-cross-linear" /><h3>The first drop is being prepared.</h3><p>Products added in the ATP admin will appear here automatically.</p></div> }

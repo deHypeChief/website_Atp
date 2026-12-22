@@ -45,7 +45,7 @@ function OrderCard({ order, support, onUpdated }) {
   const toSend = !order.cancelled && p.status === 'to_send'
   return <article className="VdCard VdOrder">
     <header><div><small>Order</small><strong>{order.orderNumber}</strong></div><span className="VdMuted">Paid {when(order.paidAt)}</span></header>
-    <ul className="VdLines">{order.lines.map((l, i) => <li key={i}>{l.image && <img src={l.image} alt="" />}<span>{l.quantity}× {l.name}{l.size ? `, size ${l.size}` : ''}{l.color ? `, ${l.color}` : ''}</span><b>{money(l.vendorPrice * l.quantity)}</b></li>)}</ul>
+    <ul className="VdLines">{order.lines.map((l, i) => <li key={i}>{l.image && <img src={l.image} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden' }} />}<span>{l.quantity}× {l.name}{l.size ? `, size ${l.size}` : ''}{l.color ? `, ${l.color}` : ''}</span><b>{money(l.vendorPrice * l.quantity)}</b></li>)}</ul>
     {order.cancelled && <p className="VdNote warn">Cancelled. {p.droppedAt || done(order) ? 'ATP has your item and will arrange to return it.' : "Don't bring it; your stock has been put back."}</p>}
     {toSend && !p.confirmedAt && <p className="VdNote">Confirm you have it by <strong>{when(p.confirmBy)}</strong>, or the order is cancelled and the buyer refunded.</p>}
     {toSend && p.confirmedAt && <div className="VdSendTo">

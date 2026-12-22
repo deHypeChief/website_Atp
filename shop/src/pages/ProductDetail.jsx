@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Icon } from '@iconify/react'
 import { Link, useParams } from 'react-router-dom'
 import ProductCard from '../components/ProductCard'
 import { getProduct } from '../lib/api'
 import { money } from '../lib/config'
-import { productImage, recoverProductImage } from '../lib/productImages'
+import ProductImage from '../components/ProductImage'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
 
 export default function ProductDetail() {
   const { slug } = useParams()
-  const { products } = useStoreData()
+  const { products, settings } = useStoreData()
   const cart = useCart()
   const [fetched, setFetched] = useState({ slug: '', product: null, error: '', loading: false })
   const [image, setImage] = useState(0)
@@ -31,11 +30,11 @@ export default function ProductDetail() {
   const loading = !product && (fetched.slug !== slug || fetched.loading)
   const error = fetched.slug === slug ? fetched.error : ''
 
-  if (loading) return <div className="RoyalePageState">Loading the piece…</div>
-  if (error || !product) return <div className="RoyalePageState"><Icon icon="solar:bag-cross-linear" /><h1>Piece not found.</h1><p>{error || 'This product is no longer in the active collection.'}</p><Link to="/catalog">Return to the collection</Link></div>
+  if (loading) return <div className="Wrap PageState" aria-busy="true"><p>Loading…</p></div>
+  if (error || !product) return <div className="Wrap PageState"><h1>This item isn&apos;t in the shop.</h1><p>It may have sold out or been taken down.</p><Link className="Btn" to="/catalog">Shop all items</Link></div>
 
   const images = product.images?.length ? product.images : ['']
-  const related = products.filter(item => item._id !== product._id && item.category === product.category).slice(0, 3)
+  const related = products.filter(item => item._id !== product._id && item.category === product.category).slice(0, 4)
   const selectedKey = cart.keyFor({ _id: product._id, size, color })
   const selectedLine = cart.items.find(item => cart.keyFor(item) === selectedKey)
   const quantity = selectedLine?.quantity || 0
@@ -51,42 +50,46 @@ export default function ProductDetail() {
   const available = variants.length && size && (!colors.length || color) ? variantStock(size, color) : chosenColor ? chosenColor.stock : product.stock
   const allSoldOut = colors.length > 0 && colors.every(option => !option.stock)
   const add = () => {
-    if (product.sizes?.length && !size) { setMessage('Choose your size before adding this piece.'); return }
-    if (colors.length && !color) { setMessage('Choose your colour before adding this piece.'); return }
-    if (!available) { setMessage(size && variants.length ? `Size ${size}${color ? ` in ${color}` : ''} is sold out.` : chosenColor ? `${color} is sold out.` : 'This piece is sold out.'); return }
-    if (quantity >= available) { setMessage(`All ${available} available pieces are already in your bag.`); return }
-    cart.add(product, { size, color, stock: available }); setMessage('Added to your ATP ROYALE bag.')
+    if (product.sizes?.length && !size) { setMessage('Choose a size first.'); return }
+    if (colors.length && !color) { setMessage('Choose a colour first.'); return }
+    if (!available) { setMessage(size && variants.length ? `Size ${size}${color ? ` in ${color}` : ''} is sold out.` : chosenColor ? `${color} is sold out.` : 'This item is sold out.'); return }
+    if (quantity >= available) { setMessage(`All ${available} we have are already in your bag.`); return }
+    cart.add(product, { size, color, stock: available }); setMessage('')
   }
   const decrease = () => {
     if (!selectedLine) return
-    if (quantity === 1) { cart.remove(selectedKey); setMessage('Removed from your ATP ROYALE bag.'); return }
-    cart.update(selectedKey, quantity - 1); setMessage('Bag quantity updated.')
+    if (quantity === 1) { cart.remove(selectedKey); setMessage(''); return }
+    cart.update(selectedKey, quantity - 1); setMessage('')
   }
 
-  return <div className="RoyaleProductPage">
-    <nav className="RoyaleBreadcrumb"><Link to="/catalog">Collection</Link><Icon icon="solar:alt-arrow-right-linear" /><span>{product.name}</span></nav>
-    <section className="RoyaleProductDetail">
-      <div className="RoyaleGallery">
-        <div className="RoyaleMainImage"><img src={productImage(images[image], product.category)} onError={event => recoverProductImage(event, product.category)} alt={product.name} /><small>{product.badge || product.collection || 'Club issue'}</small></div>
-        {images.length > 1 && <div className="RoyaleThumbs">{images.map((item, index) => <button className={image === index ? 'active' : ''} onClick={() => setImage(index)} key={`${item}-${index}`} aria-label={`View image ${index + 1}`}><img src={productImage(item, product.category)} onError={event => recoverProductImage(event, product.category)} alt="" /></button>)}</div>}
+  const leaves = product.shipsWithinDays > 1 ? `${product.shipsWithinDays} days` : '1 day'
+  const stockLine = allSoldOut ? 'Sold out' : available ? `${available} in stock${chosenColor ? ` in ${chosenColor.name}` : ''}. Leaves ATP within ${leaves} of payment.` : chosenColor ? `${chosenColor.name} is sold out.` : 'Sold out'
+  const soldOut = allSoldOut || (!available && !colors.length && !product.sizes?.length)
+
+  return <div className="Wrap Product">
+    <nav aria-label="Breadcrumb"><ol className="Crumbs"><li><Link to="/catalog">Shop all</Link></li>{product.category && <li><Link to={`/catalog?category=${encodeURIComponent(product.category === 'Bags' ? 'Accessories' : product.category)}`}>{product.category}</Link></li>}</ol></nav>
+    <section className="ProductMain">
+      <div className="Gallery">
+        <ProductImage src={images[image]} alt={product.name} className="GalleryMain" />
+        {images.length > 1 && <div className="Thumbs">{images.map((item, index) => <button type="button" aria-pressed={image === index} onClick={() => setImage(index)} key={`${item}-${index}`} aria-label={`Photo ${index + 1}`}><ProductImage src={item} /></button>)}</div>}
       </div>
-      <div className="RoyaleProductCopy">
-        <p>{product.category} / {product.collection || 'ATP ROYALE'}</p>
+      <div className="Buy">
         <h1>{product.name}</h1>
-        <div className="RoyaleDetailPrice"><strong>{money(product.price)}</strong>{product.compareAtPrice > product.price && <del>{money(product.compareAtPrice)}</del>}</div>
-        <span className="RoyaleStock"><i className={available && !allSoldOut ? '' : 'sold'} />{allSoldOut ? 'Currently sold out' : available ? `${available} in stock${chosenColor ? ` in ${chosenColor.name}` : ''} · leaves ATP within ${product.shipsWithinDays > 1 ? `${product.shipsWithinDays} days` : '1 day'}` : chosenColor ? `${chosenColor.name} is sold out` : 'Currently sold out'}</span>
-        <p className="RoyaleDescription">{product.description}</p>
-        {colors.length > 0 && <fieldset className="RoyaleOptions"><legend>Colour <span>{color || 'Select one'}</span></legend><div>{colors.map(option => { const left = colorStock(option); return <button type="button" className={`${color === option.name ? 'active' : ''} ${left ? '' : 'soldOut'}`} key={option.name} disabled={!left} title={left ? `${left} available` : 'Sold out'} onClick={() => { setColor(option.name); setMessage('') }}>{option.name}{!left && <em>Sold out</em>}</button> })}</div></fieldset>}
-        {product.sizes?.length > 0 && <fieldset className="RoyaleOptions RoyaleSizes"><legend>Size <span>{size || 'Select one'}</span></legend><div>{product.sizes.map(value => { const left = sizeStock(value); const out = left === 0; return <button type="button" className={`${size === value ? 'active' : ''} ${out ? 'soldOut' : ''}`} key={value} disabled={out} title={out ? 'Sold out' : left ? `${left} available` : undefined} onClick={() => { setSize(value); setMessage('') }}>{value}{out && <em>Sold out</em>}</button> })}</div></fieldset>}
-        {message && <p className="RoyaleAddMessage" aria-live="polite">{message}</p>}
-        <div className="RoyaleQuantityControl" aria-label={`${product.name} quantity in bag`}>
-          <button type="button" aria-label={`Decrease ${product.name} quantity`} disabled={!quantity} onClick={decrease}>−</button>
-          <span><small>{available ? 'Quantity in bag' : 'Sold out'}</small><strong>{String(quantity).padStart(2, '0')}</strong></span>
-          <button type="button" aria-label={`Increase ${product.name} quantity`} disabled={!available || quantity >= available} onClick={add}>+</button>
-        </div>
-        <div className="RoyaleProductService"><div><Icon icon="solar:delivery-linear" /><span><strong>Delivery or collection</strong>Fees are shown in your bag before you pay.</span></div><div><Icon icon="solar:shield-check-linear" /><span><strong>Secure payment</strong>Protected checkout with Paystack.</span></div><div><Icon icon="solar:user-check-rounded-linear" /><span><strong>Player account</strong>Order updates live in your ATP dashboard.</span></div></div>
+        <p className="Price"><span>{money(product.price)}</span>{product.compareAtPrice > product.price && <del aria-label={`Was ${money(product.compareAtPrice)}`}>{money(product.compareAtPrice)}</del>}</p>
+        <p className={`Stock ${available && !allSoldOut ? '' : 'out'}`}>{stockLine}</p>
+        {colors.length > 0 && <fieldset className="Options"><legend>Colour{color && <span>: {color}</span>}</legend><div>{colors.map(option => { const left = colorStock(option); return <button type="button" aria-pressed={color === option.name} key={option.name} disabled={!left} onClick={() => { setColor(option.name); setMessage('') }}>{option.name}{!left && <small>Sold out</small>}</button> })}</div></fieldset>}
+        {product.sizes?.length > 0 && <fieldset className="Options"><legend>Size{size && <span>: {size}</span>}</legend><div>{product.sizes.map(value => { const left = sizeStock(value); const out = left === 0; return <button type="button" aria-pressed={size === value} key={value} disabled={out} onClick={() => { setSize(value); setMessage('') }}>{value}{out && <small>Sold out</small>}</button> })}</div></fieldset>}
+        {message && <p className="FormNote" role="alert">{message}</p>}
+        <button type="button" className="Btn Wide" disabled={soldOut} onClick={add}>{soldOut ? 'Sold out' : quantity ? 'Add another' : 'Add to bag'}</button>
+        {quantity > 0 && <p className="InBag" aria-live="polite"><span>{quantity} in your bag</span><button type="button" onClick={decrease}>Remove one</button><Link to="/cart">Go to bag</Link></p>}
+        {product.description && <div className="Desc"><p>{product.description}</p></div>}
+        <dl className="Facts">
+          <div><dt>Delivery</dt><dd>{settings.deliveryNote} The fee for your area is shown in your bag before you pay.</dd></div>
+          <div><dt>If something&apos;s wrong</dt><dd>Report it within {settings.problemReportDays || 30} days of delivery and choose a replacement or a full refund. <Link to="/help#faults">How it works</Link></dd></div>
+          <div><dt>Payment</dt><dd>Card, bank transfer or USSD through Paystack.</dd></div>
+        </dl>
       </div>
     </section>
-    {related.length > 0 && <section className="RoyaleRelated RoyaleShell"><header className="RoyaleSectionHeader"><div><p>Complete the kit</p><h2>Same court code.</h2></div><Link to={`/catalog?category=${encodeURIComponent(product.category)}`}>See {product.category} <Icon icon="solar:arrow-right-linear" /></Link></header><div className="RoyaleProductGrid">{related.map((item, index) => <ProductCard key={item._id} product={item} index={index} />)}</div></section>}
+    {related.length > 0 && <section className="Block" aria-labelledby="related-title"><header className="BlockHead"><h2 id="related-title">More {product.category ? product.category.toLowerCase() : 'from the shop'}</h2><Link className="TextLink" to={`/catalog?category=${encodeURIComponent(product.category)}`}>Shop all {product.category ? product.category.toLowerCase() : 'items'}</Link></header><div className="Grid">{related.map(item => <ProductCard key={item._id} product={item} />)}</div></section>}
   </div>
 }

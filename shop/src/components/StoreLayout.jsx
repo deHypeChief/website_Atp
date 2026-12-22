@@ -1,63 +1,115 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import crest from '../assets/brand/atp-royale-crest.jpg'
+import crest from '../assets/brand/crest.png'
 import { clientAuthUrl, signOut } from '../lib/auth'
-import { CLIENT_URL } from '../lib/config'
+import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
 import { getUser } from '../lib/api'
 import { useCart } from '../store/cart'
 import { useStoreData } from '../store/data'
 
-const categories = [
-  ['New drop', '/catalog?sort=newest'],
+const sections = [
+  ['Shop all', '/catalog'],
   ['Apparel', '/catalog?category=Apparel'],
   ['Equipment', '/catalog?category=Equipment'],
   ['Accessories', '/catalog?category=Accessories'],
 ]
 
+/** Opens on click; closes on outside click, Escape, or moving to another page (it belongs to the page it opened on). */
+function useMenu(page) {
+  const [openOn, setOpenOn] = useState(null)
+  const open = openOn === page
+  const setOpen = value => setOpenOn(current => (typeof value === 'function' ? value(current === page) : value) ? page : null)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const away = event => { if (ref.current && !ref.current.contains(event.target)) setOpen(false) }
+    const esc = event => { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc) }
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { open, setOpen, ref }
+}
+
 export default function StoreLayout() {
   const location = useLocation()
   const { settings } = useStoreData()
   const cart = useCart()
-  const [menuOpen, setMenuOpen] = useState(false)
+  const here = `${location.pathname}${location.search}`
+  const { open: drawer, setOpen: setDrawer } = useMenu(here)
+  const { open: accountOpen, setOpen: setAccountOpen, ref: accountRef } = useMenu(here)
   const [user, setUser] = useState(getUser)
-  const isCurrentCategory = to => {
-    if (location.pathname !== '/catalog') return false
-    const target = new URLSearchParams(to.split('?')[1] || '')
-    const current = new URLSearchParams(location.search)
-    if (target.has('category')) return current.get('category') === target.get('category')
-    if (target.has('sort')) return current.get('sort') === target.get('sort')
-    return false
+  const current = to => {
+    const [path, query = ''] = to.split('?')
+    if (location.pathname !== path) return false
+    const want = new URLSearchParams(query).get('category')
+    return (new URLSearchParams(location.search).get('category') || null) === want
   }
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [location.pathname, location.search])
   useEffect(() => { const sync = () => setUser(getUser()); window.addEventListener('atp-auth-change', sync); return () => window.removeEventListener('atp-auth-change', sync) }, [])
+  useEffect(() => { document.body.style.overflow = drawer ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [drawer])
 
-  return <div className="RoyaleApp">
-    <a className="skipLink" href="#Royale-main">Skip to products</a>
-    <header className="RoyaleHeader">
-      <nav aria-label="Main navigation">
-        <button className="RoyaleMenuButton" onClick={() => setMenuOpen(value => !value)} aria-expanded={menuOpen} aria-label={menuOpen ? 'Close menu' : 'Open menu'}><Icon aria-hidden="true" icon={menuOpen ? 'solar:close-circle-linear' : 'solar:hamburger-menu-linear'} /></button>
-        <div className="RoyaleCategoryNav">{categories.map(([label, to]) => <Link className={isCurrentCategory(to) ? 'active' : undefined} aria-current={isCurrentCategory(to) ? 'page' : undefined} key={label} to={to}>{label}</Link>)}</div>
-        <Link className="RoyaleBrand" to="/" aria-label="ATP ROYALE home"><img src={crest} alt="" /><span><strong>ATP ROYALE</strong><small>OFFICIAL CLUB STORE</small></span></Link>
-        <div className="RoyaleTools">
-          <a className="RoyaleBackHome" href={CLIENT_URL} aria-label="Back to the ATP International website"><Icon icon="solar:arrow-left-linear" /><b>ATP</b></a>
-          <Link className="RoyaleSearchLink" to="/catalog?focus=search" aria-label="Search products"><Icon icon="solar:magnifer-linear" /><span>Search</span></Link>
-          {user ? <div className="RoyaleAccount"><a href={`${CLIENT_URL}/u`}>{(user.fullName || user.username || 'Player').split(' ')[0]}</a><button onClick={signOut}>Sign out</button></div> : <Link to={clientAuthUrl('login', `${location.pathname}${location.search}`)} aria-label="Sign in"><Icon icon="solar:user-rounded-linear" /><span>Sign in</span></Link>}
-          <Link className="RoyaleBag" to="/cart" aria-label={`Bag with ${cart.count} items`}><Icon icon="solar:bag-3-linear" /><span>Bag</span><b>{cart.count}</b></Link>
+  const firstName = (user?.fullName || user?.username || 'Account').split(' ')[0]
+  const signInLinks = <>
+    <a href={clientAuthUrl('login', here)}>Player<small>Buy from the shop and track orders</small></a>
+    <a href={`${CLIENT_URL}/coach/login`}>Coach<small>The coach portal</small></a>
+    <Link to="/vendor">Vendor<small>Your items, orders and payments</small></Link>
+  </>
+
+  return <div className="Shop">
+    <a className="Skip" href="#main">Skip to content</a>
+    {settings.announcement && <p className="Notice">{settings.announcement}</p>}
+    <header className="Top">
+      <div className="TopBar">
+        <button className="TopMenu" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><Icon icon="solar:hamburger-menu-linear" aria-hidden="true" /></button>
+        <Link className="Brand" to="/" aria-label="ATP ROYALE, shop home"><img src={crest} alt="" /><span>ATP ROYALE</span></Link>
+        <nav className="TopNav" aria-label="Shop sections">{sections.map(([label, to]) => <Link key={label} to={to} aria-current={current(to) ? 'page' : undefined}>{label}</Link>)}</nav>
+        <div className="TopTools">
+          <Link className="TopSearch" to="/catalog?focus=search" aria-label="Search"><Icon icon="solar:magnifer-linear" aria-hidden="true" /><span>Search</span></Link>
+          <div className="Account" ref={accountRef}>
+            <button type="button" aria-expanded={accountOpen} aria-haspopup="true" onClick={() => setAccountOpen(v => !v)}><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>{user ? firstName : 'Sign in'}</span></button>
+            {accountOpen && <div className="AccountMenu">
+              {user ? <>
+                <p>Signed in as {user.fullName || user.username}</p>
+                <Link to="/orders">Your orders</Link>
+                <a href={`${CLIENT_URL}/u`}>Player dashboard</a>
+                <button type="button" onClick={() => { signOut(); setAccountOpen(false) }}>Sign out</button>
+              </> : <><p>Sign in as</p>{signInLinks}</>}
+            </div>}
+          </div>
+          <Link className="TopBag" to="/cart" aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" /><span>Bag</span>{cart.count > 0 && <b>{cart.count}</b>}</Link>
         </div>
-      </nav>
-      {menuOpen && <div className="RoyaleMobileNav"><a className="RoyaleMobileBack" href={CLIENT_URL} onClick={() => setMenuOpen(false)}><Icon icon="solar:arrow-left-linear" />Back to ATP International</a>{categories.map(([label, to]) => <Link className={isCurrentCategory(to) ? 'active' : undefined} aria-current={isCurrentCategory(to) ? 'page' : undefined} key={label} to={to} onClick={() => setMenuOpen(false)}>{label}<Icon icon="solar:arrow-right-linear" /></Link>)}<Link to="/catalog?focus=search" onClick={() => setMenuOpen(false)}>Search products</Link>{user ? <a href={`${CLIENT_URL}/u`}>Player dashboard</a> : <><Link to={clientAuthUrl('login', location.pathname)}>Sign in</Link><Link to={clientAuthUrl('signup', location.pathname)}>Create ATP account</Link></>}</div>}
-    </header>
-    <main id="Royale-main"><Outlet /></main>
-    <footer className="RoyaleFooter">
-      <div className="RoyaleFooterLead"><div><img src={crest} alt="" /><span>ATP ROYALE</span></div><h2>Wear the<br/>club standard.</h2><Link to="/catalog">Shop all <Icon icon="solar:arrow-right-up-linear" /></Link></div>
-      <div className="RoyaleFooterGrid">
-        <div><h3>Shop</h3><Link to="/catalog">All products</Link>{categories.slice(1).map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>
-        <div><h3>Player service</h3><Link to="/cart">Your bag</Link><Link to="/orders">Track an order</Link><Link to="/help">Help and returns</Link><a href={`${CLIENT_URL}/contact`}>Contact ATP</a></div>
-        <div><h3>ATP International</h3><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Training</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a></div>
-        <div className="RoyaleFooterNotes"><h3>Club service</h3><p>{settings.deliveryNote}</p><p>{settings.returnsNote}</p></div>
       </div>
-      <div className="RoyaleFooterBottom"><span>© {new Date().getFullYear()} Amateur Tennis Pro</span><span>ATP ROYALE / Abuja, Nigeria</span><Link to="/vendor">Sell through ATP</Link></div>
+    </header>
+
+    {drawer && <div className="Drawer" role="dialog" aria-modal="true" aria-label="Menu">
+      <div className="DrawerPanel">
+        <div className="DrawerHead"><Link className="Brand" to="/"><img src={crest} alt="" /><span>ATP ROYALE</span></Link><button onClick={() => setDrawer(false)} aria-label="Close menu"><Icon icon="solar:close-square-linear" aria-hidden="true" /></button></div>
+        <nav className="DrawerNav" aria-label="Shop sections">{sections.map(([label, to]) => <Link key={label} to={to} aria-current={current(to) ? 'page' : undefined}>{label}</Link>)}</nav>
+        <div className="DrawerLinks">
+          <Link to="/orders">Your orders</Link>
+          <Link to="/help">Help and returns</Link>
+          {user ? <><a href={`${CLIENT_URL}/u`}>Player dashboard</a><button type="button" onClick={signOut}>Sign out</button></> : null}
+        </div>
+        {!user && <div className="DrawerSignIn"><p>Sign in as</p>{signInLinks}</div>}
+        <a className="DrawerBack" href={CLIENT_URL}>Back to atpinternational.org</a>
+      </div>
+      <button className="DrawerScrim" aria-label="Close menu" onClick={() => setDrawer(false)} />
+    </div>}
+
+    <main id="main"><Outlet /></main>
+
+    <footer className="Foot">
+      <div className="FootInner">
+        <div className="FootBrand"><img src={crest} alt="" /><p><strong>ATP ROYALE</strong>The club shop of Amateur Tennis Pro, Abuja.</p></div>
+        <nav className="FootCols" aria-label="Footer">
+          <div><h2>Shop</h2>{sections.map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>
+          <div><h2>Orders and help</h2><Link to="/cart">Your bag</Link><Link to="/orders">Your orders</Link><Link to="/help">Help and returns</Link><a href={`${CLIENT_URL}/contact`}>Contact ATP</a></div>
+          <div><h2>Amateur Tennis Pro</h2><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Coaching</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a><a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram</a></div>
+          <div className="FootSell"><h2>Sell through ATP</h2><p>Make or stock tennis gear? Sell it in the ATP ROYALE shop.</p><Link to="/vendor/apply">Create a vendor account</Link><Link to="/vendor">Vendor sign-in</Link></div>
+        </nav>
+        <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack.</p>
+      </div>
     </footer>
   </div>
 }

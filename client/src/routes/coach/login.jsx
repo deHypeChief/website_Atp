@@ -5,8 +5,9 @@ import { Icon } from "@iconify/react";
 import logo from "../../libs/images/logo.svg";
 import { coachForgot, coachLogin, coachSession, coachSetPassword, problem, saveCoachSession } from "../../libs/api/coach.api";
 import "../../libs/styles/coach-portal.css";
+import RoleSwitch from "../../components/RoleSwitch";
 
-export function CoachAuthShell({ eyebrow, title, text, children, wide = false }) {
+export function CoachAuthShell({ eyebrow, title, text, children, wide = false, roles }) {
   useEffect(() => {
     const footer = document.querySelector("footer");
     if (footer) footer.style.display = "none";
@@ -16,7 +17,7 @@ export function CoachAuthShell({ eyebrow, title, text, children, wide = false })
     <main className={`coachAuth${wide ? " coachAuthWide" : ""}`}>
       <section>
         <Link to="/" className="coachAuthLogo"><img src={logo} alt="ATP International" /></Link>
-        <span>{eyebrow}</span>
+        {roles ? <RoleSwitch current="coach" mode={roles} /> : <span>{eyebrow}</span>}
         <h1>{title}</h1>
         <p>{text}</p>
         {children}
@@ -51,7 +52,7 @@ export function CoachLogin() {
     finally { setBusy(false); }
   };
   return (
-    <CoachAuthShell eyebrow="COACH PORTAL" title="Coach sign in" text="Your players, class times, progress reports and reviews in one place.">
+    <CoachAuthShell roles="login" eyebrow="COACH PORTAL" title="Coach sign in" text="Your players, class times, progress reports and reviews in one place.">
       <form onSubmit={submit} className="coachAuthForm">
         <label>Email<input type="email" required autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
         <PasswordField label="Password" autoComplete="current-password" value={form.password} onChange={(v) => setForm({ ...form, password: v })} />

@@ -37,11 +37,11 @@ function ItemRow({ item, onEdit, onChanged, onError }) {
   const soldOut = item.stock === 0
   const act = async fn => { try { onChanged((await fn()).message) } catch (e) { onError(e.message) } }
   return <article className="VdItem">
-    <img src={item.images?.[0]} alt="" />
+    {item.images?.[0] ? <img src={item.images[0]} alt="" onError={e => { e.currentTarget.style.visibility = 'hidden' }} /> : <img alt="" />}
     <div className="VdItemInfo">
       <h3>{item.name}</h3>
       <p><span className={`VdChip ${tone}`}>{label}</span>{soldOut && <span className="VdChip warn">Out of stock</span>}</p>
-      <p className="VdMuted">Your price {money(item.vendorPrice)} · {item.stock} in stock</p>
+      <p className="VdMuted">Your price {money(item.vendorPrice)}, {item.stock} in stock</p>
       {item.state === 'changes_needed' && item.review?.note && <p className="VdNote warn">ATP: {item.review.note}</p>}
     </div>
     <div className="VdItemActions">
