@@ -5,7 +5,7 @@ import { paystack } from "../../middleware/paystack";
 import Product from "./product.model";
 import StoreOrder from "./order.model";
 import { handleImageUpload } from "../uploads/plugin";
-import StoreSettings, { OLD_RETURNS_NOTE, RETURNS_NOTE } from "./settings.model";
+import StoreSettings, { OLD_RETURNS_NOTE, REPLACEMENT_ONLY_NOTE, RETURNS_NOTE } from "./settings.model";
 import StoreComplaint from "./complaint.model";
 import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
 import { hasRole } from "../../lib/adminRoles";
@@ -35,7 +35,7 @@ const publicOrder=(order:any)=>{
 /** The store settings, with the old returns note swapped for the owner's new wording (once). */
 async function currentSettings(){
   const settings:any=await StoreSettings.findOne({key:"primary"});
-  if(settings&&settings.returnsNote===OLD_RETURNS_NOTE){settings.returnsNote=RETURNS_NOTE;await settings.save()}
+  if(settings&&[OLD_RETURNS_NOTE,REPLACEMENT_ONLY_NOTE].includes(settings.returnsNote)){settings.returnsNote=RETURNS_NOTE;await settings.save()}
   return settings;
 }
 const adminName=(admin:any)=>admin?.adminName||admin?.adminEmail||"admin";
@@ -135,12 +135,15 @@ const customerStore = new Elysia()
     // Proof: photos of the item, which ATP checks against its own record of what was sent.
     const photos=(Array.isArray((body as any)?.photos)?(body as any).photos:[]).map((u:any)=>String(u)).filter((u:string)=>/^https:\/\//.test(u)).slice(0,4);
     if(["faulty","not_as_described","wrong_item"].includes(type)&&!photos.length){set.status=400;return {message:"Add at least one photo of the item showing the problem"}}
+    // The buyer chooses: FCCPA s.122 lets them return faulty goods for a full refund.
+    const wants=["refund","replacement"].includes((body as any)?.wants)?(body as any).wants:"";
+    if(["faulty","not_as_described","wrong_item"].includes(type)&&!wants){set.status=400;return {message:"Choose a replacement or a refund"}}
     if(String(message||"").trim().length<10){set.status=400;return {message:"Tell us a little more about the problem"}}
     const days=await problemReportDays();
     if(order.deliveredAt&&type!=="not_received"&&Date.now()-new Date(order.deliveredAt).getTime()>days*86400_000){set.status=400;return {message:`Problems with an item need to be reported within ${days} days of delivery. Contact ATP if you need help.`}}
     if(await StoreComplaint.exists({order:order._id,status:"open"})){set.status=409;return {message:"You already have an open report on this order. We'll be in touch."}}
     const now=new Date();
-    const complaint=await StoreComplaint.create({order:order._id,user:user._id,type,message:String(message).trim(),photos,acknowledgedAt:now,respondBy:addBusinessDays(now,15)});
+    const complaint=await StoreComplaint.create({order:order._id,user:user._id,type,message:String(message).trim(),photos,wants,acknowledgedAt:now,respondBy:addBusinessDays(now,15)});
     addHistory(order,"Problem reported","buyer",type);await order.save();
     await holdForComplaint(order._id);
     await notifyBuyer(order,"complaint_received",complaint.respondBy!.toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"}));

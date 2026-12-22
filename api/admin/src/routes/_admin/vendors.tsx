@@ -32,7 +32,7 @@ function VendorsPage() {
   const finance = role === 'owner' || role === 'finance'
   const tabs: Array<[Tab, string]> = [['vendors', 'Vendors'], ['review', 'Items to review'], ...(finance ? [['payouts', 'Payouts']] as Array<[Tab, string]> : [])]
   return <div className="space-y-6">
-    <PageHeader title="Vendors" description="Businesses that supply items to ATP Royale. They keep the stock and send orders to buyers; ATP sets the shop price and pays them for delivered sales." />
+    <PageHeader title="Vendors" description="Businesses that supply items to ATP Royale. They keep their stock until it sells, then bring each sold item to ATP within 2 days. ATP sets the shop price, checks every item, ships it to the buyer and pays the vendor once it passes." />
     <div className="flex gap-1 overflow-x-auto border-b" role="tablist">
       {tabs.map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === value ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`} onClick={() => setTab(value)}>{label}</button>)}
     </div>
@@ -58,7 +58,7 @@ function VendorsTab({ role }: { role?: string }) {
           <span className="flex flex-wrap items-center gap-2"><strong>{v.businessName}</strong><span className={`${chip} ${v.status === 'pending' ? 'bg-amber-100 text-amber-900' : v.status === 'approved' ? 'bg-[#e3f5d0] text-[#2f5a07]' : 'bg-muted'}`}>{STATUS[v.status]}</span>{v.bankNeedsCheck && <span className={`${chip} bg-amber-100 text-amber-900`}>Bank details to confirm</span>}</span>
           <span className="mt-1 block text-sm text-muted-foreground">{v.contactName} · {v.phone} · {v.city || 'City not given'}</span>
         </span>
-        <span className="text-sm text-muted-foreground">{v.liveItems} on sale{v.inReview ? ` · ${v.inReview} to review` : ''}{v.owed ? ` · owed ${money(v.owed)}` : ''}</span>
+        <span className="text-sm text-muted-foreground">{v.liveItems} on sale{v.inReview ? ` · ${v.inReview} to review` : ''}{v.owed ? ` · ${money(v.owed)} pending payment` : ''}</span>
       </button>)}
     <VendorSheet vendor={open} role={role} onClose={() => setOpenId(null)} onChanged={() => qc.invalidateQueries({ queryKey: ['vendors'] })} />
   </div>
@@ -175,17 +175,17 @@ function PayoutsTab() {
   const open = vendors.find(v => v.vendor._id === openId)
   return <div className="space-y-6">
     <section className="space-y-2">
-      <h2 className="font-medium">Owed to vendors</h2>
-      <p className="text-sm text-muted-foreground">A vendor is owed for their items once they're marked delivered. Pay by bank transfer from ATP's account, then record the transfer here so both sides have the same record.</p>
-      {!vendors.length ? <EmptyState title="Nothing owed." text="Delivered vendor sales appear here." />
+      <h2 className="font-medium">Pending payment</h2>
+      <p className="text-sm text-muted-foreground">A vendor's sale appears here once ATP has received and checked their item. Transfer the money from ATP's bank account, then open the vendor and press <span className="font-medium">Payment disbursed</span>. Until you do, it stays pending here and in the vendor's portal.</p>
+      {!vendors.length ? <EmptyState title="Nothing pending." text="Vendor items that pass ATP's check appear here." />
         : vendors.map(v => <button key={v.vendor._id} onClick={() => setOpenId(v.vendor._id)} className="flex w-full items-center justify-between gap-4 rounded-lg border bg-card p-4 text-left hover:bg-muted/40">
           <span><strong>{v.vendor.businessName}</strong><span className="block text-sm text-muted-foreground">{v.lines.length} {v.lines.length === 1 ? 'line' : 'lines'}{v.held ? ` · ${money(v.held)} on hold` : ''}{v.vendor.bankNeedsCheck ? ' · bank details to confirm' : ''}{!v.vendor.bank?.accountNumber ? ' · no bank details yet' : ''}</span></span>
-          <strong>{money(v.owed)}</strong>
+          <span className="text-right"><strong>{money(v.owed)}</strong><span className="block text-xs text-amber-700 dark:text-amber-400">Pending</span></span>
         </button>)}
     </section>
     <section className="space-y-2">
-      <h2 className="font-medium">Recently paid</h2>
-      {!recent.length ? <p className="text-sm text-muted-foreground">No payouts recorded yet.</p>
+      <h2 className="font-medium">Disbursed</h2>
+      {!recent.length ? <p className="text-sm text-muted-foreground">No payments disbursed yet.</p>
         : <div className="overflow-x-auto rounded-lg border"><table className="w-full text-sm"><thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr><th className="p-2">Paid</th><th className="p-2">Vendor</th><th className="p-2">Order</th><th className="p-2">Amount</th><th className="p-2">Transfer ref</th><th className="p-2">By</th></tr></thead>
           <tbody>{recent.map(r => <tr key={r._id} className="border-t"><td className="p-2">{day(r.paidAt)}</td><td className="p-2">{r.vendor?.businessName}</td><td className="p-2">{r.orderNumber}</td><td className="p-2">{money(r.amount)}</td><td className="p-2">{r.transferReference}</td><td className="p-2">{r.paidBy}</td></tr>)}</tbody></table></div>}
     </section>
@@ -208,7 +208,7 @@ function PayoutSheet({ entry, onClose, onChanged }: { entry: any, onClose: () =>
   return <Sheet open={!!entry} onOpenChange={o => { if (!o) { onClose(); reset() } }}>
     <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
       {entry && <>
-        <SheetHeader><SheetTitle>Pay {v.businessName}</SheetTitle><SheetDescription>Record a bank transfer you've already made from ATP's account.</SheetDescription></SheetHeader>
+        <SheetHeader><SheetTitle>Pay {v.businessName}</SheetTitle><SheetDescription>Make the bank transfer from ATP's account first, then record it here. Lines stay pending until you do.</SheetDescription></SheetHeader>
         <div className="space-y-5 px-4 pb-6 text-sm">
           <section><h3 className="mb-1 font-medium">Send to</h3>{v.bank?.accountNumber ? <p>{v.bank.bankName} · <strong>{v.bank.accountNumber}</strong> · {v.bank.accountName}</p> : <p className="text-destructive">No bank details yet. Ask the vendor to add them in their portal.</p>}
             {v.bankNeedsCheck && <label className="mt-2 flex items-start gap-2 rounded-md bg-amber-50 p-2 text-amber-900"><input type="checkbox" className="mt-1" checked={confirmBank} onChange={e => setConfirmBank(e.target.checked)} /> These details are new or changed. I called {v.contactName} on {v.phone} and confirmed them.</label>}
@@ -223,7 +223,7 @@ function PayoutSheet({ entry, onClose, onChanged }: { entry: any, onClose: () =>
           <section className="space-y-2">
             <label className="block space-y-1"><span className="text-xs text-muted-foreground">Bank transfer reference</span><Input value={reference} onChange={e => setReference(e.target.value)} placeholder="From your bank's receipt" /></label>
             <label className="block space-y-1"><span className="text-xs text-muted-foreground">Note (optional)</span><Input value={note} onChange={e => setNote(e.target.value)} /></label>
-            <Button disabled={pay.isPending || total <= 0 || reference.trim().length < 4 || !v.bank?.accountNumber || (v.bankNeedsCheck && !confirmBank)} onClick={() => pay.mutate({ vendorId: v._id, ids: chosen, transferReference: reference.trim(), note, confirmBank: confirmBank || undefined })}>Record {money(total)} as paid</Button>
+            <Button disabled={pay.isPending || total <= 0 || reference.trim().length < 4 || !v.bank?.accountNumber || (v.bankNeedsCheck && !confirmBank)} onClick={() => pay.mutate({ vendorId: v._id, ids: chosen, transferReference: reference.trim(), note, confirmBank: confirmBank || undefined })}>Payment disbursed: {money(total)}</Button>
             <p className="text-xs text-muted-foreground">The vendor gets an email with the amount and reference.</p>
           </section>
           {msg && <p role="status" className={msg.ok ? 'text-[#4d7a00] dark:text-[#a6e22e]' : 'text-destructive'}>{msg.text}</p>}

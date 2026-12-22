@@ -51,7 +51,7 @@ export const VENDOR_TERMS = [
   'Your stock stays yours and stays with you until it sells.',
   'You set your price per item. ATP sets the price buyers pay and keeps the difference.',
   'Items are sold as ATP ROYALE. Buyers pay ATP, not you, and don\'t see your business name.',
-  'When an order is paid, you confirm here within 24 hours that you have it, or the order is cancelled. Then you bring it to ATP within 2 working days.',
+  'When an order is paid, you confirm here within 24 hours that you have it, or the order is cancelled. Then you bring it to ATP within 2 days. ATP tells you where when you contact us.',
   'ATP checks every item before it goes to the buyer, and delivers it to the buyer itself. Your price includes bringing the item to ATP.',
   'You guarantee every item is genuine and exactly as described and photographed.',
   'You never contact buyers, and you don\'t put your own details on or in the package: all contact goes through ATP.',

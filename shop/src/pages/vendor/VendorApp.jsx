@@ -196,7 +196,7 @@ function Overview({ me }) {
         <li><strong>List an item</strong> with photos, your price and how many you have.</li>
         <li><strong>ATP reviews it</strong> and puts it on sale in the ATP store.</li>
         <li><strong>When someone buys it</strong>, you get an email. Confirm in Orders within 24 hours that you have it.</li>
-        <li><strong>Bring it to ATP</strong> within 2 working days. ATP checks it and delivers it to the buyer.</li>
+        <li><strong>Bring it to ATP</strong> within 2 days. ATP checks it and delivers it to the buyer.</li>
         <li><strong>ATP pays you</strong> by bank transfer once it has received and checked your item.</li>
       </ol>
     </section>

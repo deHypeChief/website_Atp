@@ -12,6 +12,8 @@ const complaintSchema = new mongoose.Schema({
   message: { type: String, required: true, trim: true, maxlength: 2000 },
   // Photos the buyer sent as proof (required for faulty, wrong or misdescribed items).
   photos: [String],
+  // What the buyer asked for on a faulty, wrong or misdescribed item. The choice is theirs (FCCPA s.122).
+  wants: { type: String, enum: ["", "refund", "replacement"], default: "" },
   status: { type: String, enum: ["open", "resolved", "rejected"], default: "open" },
   acknowledgedAt: Date,
   respondBy: Date,

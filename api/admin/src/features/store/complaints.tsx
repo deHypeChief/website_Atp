@@ -13,8 +13,8 @@ import { money } from './orders'
  * the FCCPC's draft consumer regulations ask for.
  */
 const TYPE: Record<string, string> = { not_received: 'Not received', faulty: 'Faulty', not_as_described: 'Not as described', wrong_item: 'Wrong item', other: 'Other' }
-// The owner's rule: faulty items are collected and replaced; a refund only when no replacement is possible.
-const OUTCOME: Record<string, string> = { replacement: 'Replace it (collect the faulty item)', refund: 'Full refund (only if no replacement is possible)', partial: 'Partial refund (outside the website)', no_action: 'No action' }
+// The buyer chooses refund or replacement for faulty goods (FCCPA s.122); staff follow their choice.
+const OUTCOME: Record<string, string> = { replacement: 'Replace it (collect the faulty item)', refund: 'Full refund', partial: 'Partial refund (outside the website)', no_action: 'No action' }
 const day = (d?: string) => d ? new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 const errorText = (e: any) => e?.response?.data?.message || 'Something went wrong. Try again.'
 
@@ -44,7 +44,7 @@ export function ComplaintsTab({ onChanged }: { onChanged: () => void }) {
 
 function ComplaintSheet({ complaint, onClose, onChanged }: { complaint: any, onClose: () => void, onChanged: () => void }) {
   const [resolution, setResolution] = useState('')
-  const [outcome, setOutcome] = useState('replacement')
+  const [outcome, setOutcome] = useState(complaint.wants || 'replacement')
   const [alsoRefund, setAlsoRefund] = useState(false)
   const [restock, setRestock] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null)
@@ -67,6 +67,7 @@ function ComplaintSheet({ complaint, onClose, onChanged }: { complaint: any, onC
       </SheetHeader>
       <div className="mt-4 space-y-4 text-sm">
         <section><h3 className="mb-1 font-medium">{complaint.user?.fullName}</h3><p className="text-muted-foreground">{complaint.user?.phoneNumber} · {complaint.user?.email}</p></section>
+        {complaint.wants && <p className="rounded-md bg-amber-50 p-2 text-amber-900">The buyer asked for <strong>{complaint.wants === 'refund' ? 'a full refund' : 'a replacement'}</strong>. For a faulty, wrong or misdescribed item, the law lets them choose.</p>}
         <blockquote className="rounded-md border bg-muted/40 p-3">{complaint.message}</blockquote>
         {complaint.photos?.length > 0 && <div className="flex flex-wrap gap-2">{complaint.photos.map((u: string) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="Buyer's photo" className="h-24 w-24 rounded border object-cover" /></a>)}</div>}
         <section><h3 className="mb-1 font-medium">Order</h3><p>{(order.items || []).map((i: any) => `${i.quantity}× ${i.name}${i.size ? ` (${i.size})` : ''}`).join(', ')}</p><p className="text-muted-foreground">{money(order.total)} · {order.status}{order.deliveredAt ? ` on ${day(order.deliveredAt)}` : ''}{order.refund?.status ? ` · refund ${order.refund.status}` : ''}</p></section>

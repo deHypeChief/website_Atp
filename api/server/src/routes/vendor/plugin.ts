@@ -8,7 +8,7 @@ import Product from "../store/product.model";
 import StoreOrder from "../store/order.model";
 import StoreSettings from "../store/settings.model";
 import { readStock } from "../store/stock";
-import { addBusinessDays, addHistory } from "../store/service";
+import { VENDOR_BRING_DAYS, addHistory } from "../store/service";
 import { handleImageUpload } from "../uploads/plugin";
 import { dropoffNote, ensureParts, esc, mailAtpTeam, mailVendor } from "./service";
 
@@ -127,7 +127,7 @@ function orderForVendor(order: any, vendorId: string, dropoff = "") {
       status: part.status, confirmedAt: part.confirmedAt, droppedAt: part.droppedAt, checkedAt: part.checkedAt, note: part.note,
       lastCheck: lastCheck ? { ok: lastCheck.ok, note: lastCheck.note, at: lastCheck.at } : null,
       confirmBy: new Date(start.getTime() + 24 * 3600_000),
-      bringBy: addBusinessDays(start, 2),
+      bringBy: new Date(start.getTime() + VENDOR_BRING_DAYS * 864e5),
     },
     dropoff,
     lines, amount: lines.reduce((s: number, l: any) => s + l.vendorPrice * l.quantity, 0),
@@ -261,7 +261,7 @@ const portal = new Elysia()
       await mailAtpTeam(`Order ${order.orderNumber}: vendor items to check`, `<p>${esc(vendor.businessName)} says they've brought their items for order ${esc(order.orderNumber)} to ATP. Check them in the admin (Store → Orders) so the order can go out.</p>`);
     }
     await order.save();
-    return { message: step === "have-it" ? "Thanks. Now bring it to ATP within 2 working days." : "Thanks. ATP will check it and tell you when you're owed.", order: orderForVendor(order, String(vendor._id), await dropoffNote()) };
+    return { message: step === "have-it" ? "Thanks. Now bring it to ATP within 2 days. Contact ATP if you need to know where." : "Thanks. ATP will check it and tell you when you're owed.", order: orderForVendor(order, String(vendor._id), await dropoffNote()) };
   })
   // ---- Money ----
   .get("/payouts", async ({ vendor, set }) => {
