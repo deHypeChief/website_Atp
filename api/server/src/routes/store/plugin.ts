@@ -50,7 +50,7 @@ async function currentSettings(){
   if(!settings) return settings;
   let changed=false;
   if([OLD_RETURNS_NOTE,REPLACEMENT_ONLY_NOTE].includes(settings.returnsNote)){settings.returnsNote=RETURNS_NOTE;changed=true}
-  for(const key of ["heroTitle","heroSubtitle"] as const) if(settings[key]===OLD_HERO[key]){settings[key]=HERO[key];changed=true}
+  for(const key of ["heroTitle","heroSubtitle","primaryCta"] as const) if(settings[key]===OLD_HERO[key]){settings[key]=HERO[key];changed=true}
   if(changed) await settings.save();
   return settings;
 }

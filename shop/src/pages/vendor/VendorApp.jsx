@@ -9,6 +9,8 @@ import VendorMoney from './VendorMoney'
 import VendorAccount from './VendorAccount'
 import crest from '../../assets/brand/crest.png'
 import { clientAuthUrl } from '../../lib/auth'
+import Photo from '../../components/Photo'
+import { CAMPAIGN } from '../../lib/campaign'
 import './vendor.css'
 
 /** The vendor portal (/vendor). Lives in the shop for now; it can move to its own subdomain unchanged. */
@@ -19,7 +21,8 @@ export default function VendorApp() {
     window.addEventListener('atp-vendor-auth', sync)
     return () => window.removeEventListener('atp-vendor-auth', sync)
   }, [])
-  return <div className="Vd">
+  return <div className={`Vd${session ? '' : ' VdOut'}`}>
+    {!session && <div className="VdAuthPhoto" aria-hidden="true"><Photo photo={CAMPAIGN.court} eager sizes="45vw" widths={[800, 1200, 1600]} /></div>}
     <Routes>
       <Route path="apply" element={session ? <Navigate to="/vendor" replace /> : <Apply />} />
       <Route path="reset" element={<Reset />} />

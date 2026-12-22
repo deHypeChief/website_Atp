@@ -58,7 +58,7 @@ export default function StoreLayout() {
 
   return <div className="Shop">
     <a className="Skip" href="#main">Skip to content</a>
-    {settings.announcement && <p className="Notice">{settings.announcement}</p>}
+    <p className="Notice">{settings.announcement || 'Delivery across Nigeria. Faulty? We put it right.'}</p>
     <header className="Top">
       <div className="TopBar">
         <button className="TopMenu" onClick={() => setDrawer(true)} aria-label="Open menu" aria-expanded={drawer}><Icon icon="solar:hamburger-menu-linear" aria-hidden="true" /></button>
@@ -108,7 +108,7 @@ export default function StoreLayout() {
           <div><h2>Amateur Tennis Pro</h2><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Coaching</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a><a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram</a></div>
           <div className="FootSell"><h2>Sell through ATP</h2><p>Make or stock tennis gear? Sell it in the ATP ROYALE shop.</p><Link to="/vendor/apply">Create a vendor account</Link><Link to="/vendor">Vendor sign-in</Link></div>
         </nav>
-        <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack.</p>
+        <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack. <span className="FootCredit">Campaign photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>
       </div>
     </footer>
   </div>

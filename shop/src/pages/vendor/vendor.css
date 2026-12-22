@@ -1,17 +1,17 @@
 /* Vendor portal: the shop's modern heritage style, built for daily use on a phone. */
 .Vd { min-height: 100vh; background: var(--chalk); color: var(--navy); font-size: 15px; line-height: 1.5; }
-.Vd a { color: var(--navy); text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.Vd a { color: var(--navy); text-decoration-color: var(--lime); text-underline-offset: 3px; }
 .VdBrand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
 .VdBrand img { width: 30px; height: auto; }
 .VdBrand span { display: grid; line-height: 1.1; }
-.VdBrand strong { font-family: var(--serif); font-weight: 400; font-size: 21px; letter-spacing: .04em; }
+.VdBrand strong { font-family: var(--display); font-weight: 400; font-size: 21px; letter-spacing: .04em; }
 .VdBrand small { font-size: 12px; font-weight: 600; color: var(--muted); }
 .VdAuth { max-width: 480px; margin: 0 auto; padding: 32px 20px 64px; display: grid; gap: 20px; }
 .VdAuthWide { max-width: 760px; }
 .VdCard { background: var(--white); border: 1px solid var(--line); border-radius: 2px; padding: 24px; }
 .VdCardSoft { background: var(--chalk-deep); }
-.VdCard h1, .VdTitle { margin: 0 0 8px; font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 5vw, 40px); line-height: 1.08; }
-.VdCard h2 { margin: 0 0 6px; font-family: var(--serif); font-weight: 400; font-size: 23px; line-height: 1.15; }
+.VdCard h1, .VdTitle { margin: 0 0 8px; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 5vw, 40px); line-height: 1.08; }
+.VdCard h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1.15; }
 .VdCard h3 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
 .VdMuted { color: var(--muted); margin: 0 0 10px; }
 .VdSmall { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
@@ -32,10 +32,10 @@
 .VdButtonGhost:hover { background: var(--chalk-deep); }
 .Vd a.VdButton { color: var(--chalk); text-decoration: none; }
 .Vd a.VdButtonGhost { color: var(--navy); }
-.VdLink { background: none; border: 0; padding: 6px 0; font: inherit; font-weight: 600; color: var(--navy); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; cursor: pointer; }
+.VdLink { background: none; border: 0; padding: 6px 0; font: inherit; font-weight: 600; color: var(--navy); text-decoration: underline; text-decoration-color: var(--lime); text-underline-offset: 4px; cursor: pointer; }
 .VdLink.danger { color: var(--warn); text-decoration-color: currentColor; }
 .VdError { margin: 0; padding: 10px 14px; border-left: 2px solid var(--warn); background: #f7ebe3; color: var(--warn); font-size: 14px; }
-.VdNote { margin: 0 0 12px; padding: 10px 14px; border-left: 2px solid var(--gold); background: var(--chalk); font-size: 14px; }
+.VdNote { margin: 0 0 12px; padding: 10px 14px; border-left: 2px solid var(--lime); background: var(--chalk); font-size: 14px; }
 .VdNote.warn { border-left-color: var(--warn); background: #f7ebe3; color: #5e2a0e; }
 .VdCheck { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
 .VdCheck input { width: 20px; height: 20px; margin-top: 2px; }
@@ -57,8 +57,8 @@
 .VdShell { min-height: 100vh; }
 .VdTop { display: flex; align-items: center; gap: 16px; padding: 12px var(--gutter); background: var(--navy); color: var(--chalk); position: sticky; top: 0; z-index: 5; }
 .VdTop .VdBrand strong { color: var(--chalk); }
-.VdTop .VdBrand small { color: var(--gold-soft); }
-.VdTop .VdLink { color: var(--chalk); text-decoration-color: var(--gold-soft); }
+.VdTop .VdBrand small { color: var(--lime); }
+.VdTop .VdLink { color: var(--chalk); text-decoration-color: var(--lime); }
 .VdWho { margin-left: auto; font-weight: 500; color: #c9cfd8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .VdTabs { display: flex; gap: 28px; padding: 0 max(var(--gutter), calc((100% - 980px) / 2 + var(--gutter))); background: var(--chalk); border-bottom: 1px solid var(--line); overflow-x: auto; }
 .VdTabs a { display: flex; align-items: center; gap: 8px; padding: 14px 0 12px; color: var(--muted); font-weight: 500; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
@@ -72,12 +72,12 @@
 .VdStats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; border: 1px solid var(--line); background: var(--line); }
 .VdStats > * { display: grid; gap: 2px; padding: 18px 20px; background: var(--white); text-decoration: none; }
 .VdStats small { color: var(--muted); font-weight: 600; font-size: 13px; }
-.VdStats strong { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.VdStats strong { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .VdStats a:hover { background: var(--chalk); }
-.VdStatus { display: grid; gap: 8px; padding: 36px 28px; border-top: 2px solid var(--gold); }
+.VdStatus { display: grid; gap: 8px; padding: 36px 28px; border-top: 2px solid var(--lime); }
 .VdStatus > svg { display: none; }
 .VdSteps { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 10px; list-style: decimal; }
-.VdSteps li::marker { font-family: var(--serif); color: var(--gold); }
+.VdSteps li::marker { font-family: var(--display); color: var(--lime); }
 .VdEmpty { display: grid; gap: 6px; padding: 32px 24px; }
 .VdEmpty > svg { display: none; }
 .VdEmpty h2 { margin: 0; }
@@ -85,11 +85,11 @@
 .VdItem { display: grid; grid-template-columns: 84px 1fr auto; gap: 16px; align-items: center; padding: 16px; background: var(--white); border: 1px solid var(--line); }
 .VdItem img { width: 84px; height: 84px; object-fit: cover; background: var(--chalk-deep); }
 .VdItem img:not([src]), .VdItem img[src=''] { visibility: hidden; }
-.VdItemInfo h3 { margin: 0 0 4px; font-family: var(--serif); font-weight: 400; font-size: 20px; }
+.VdItemInfo h3 { margin: 0 0 4px; font-family: var(--display); font-weight: 400; font-size: 20px; }
 .VdItemInfo p { margin: 0 0 4px; }
 .VdItemActions { display: grid; gap: 4px; justify-items: end; }
 .VdChip { display: inline-block; margin-right: 6px; padding: 2px 9px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
-.VdChip.ok { border-color: var(--green); color: var(--green); }
+.VdChip.ok { border-color: var(--lime-ink); color: var(--lime-ink); }
 .VdChip.wait { border-color: var(--navy); color: var(--navy); }
 .VdChip.warn { border-color: var(--warn); color: var(--warn); }
 .VdPhotos { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -108,13 +108,13 @@
 .VdFilter b { margin-left: 4px; font-weight: 600; }
 .VdOrder header { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .VdOrder header small { display: block; color: var(--muted); font-size: 12px; }
-.VdOrder header strong { font-family: var(--serif); font-weight: 400; font-size: 22px; }
+.VdOrder header strong { font-family: var(--display); font-weight: 400; font-size: 22px; }
 .VdLines { list-style: none; margin: 0 0 14px; padding: 0; display: grid; border-top: 1px solid var(--line); }
 .VdLines li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .VdLines img { width: 44px; height: 44px; object-fit: cover; }
 .VdLines span { flex: 1; }
 .VdLines b { font-variant-numeric: tabular-nums; }
-.VdSendTo { padding: 14px 16px; background: var(--chalk); border-left: 2px solid var(--gold); margin-bottom: 12px; }
+.VdSendTo { padding: 14px 16px; background: var(--chalk); border-left: 2px solid var(--lime); margin-bottom: 12px; }
 .VdSendTo p { margin: 0 0 4px; }
 .VdOrderActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .VdTable { overflow-x: auto; padding: 0; }
@@ -135,7 +135,7 @@
 .VdTodo span { display: grid; gap: 2px; }
 .VdTodo small { color: var(--muted); font-size: 14px; }
 .VdAllDone { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
-.VdAllDone svg { width: 20px; height: 20px; color: var(--green); }
+.VdAllDone svg { width: 20px; height: 20px; color: var(--lime-ink); }
 .VdContact .VdContactButtons { display: flex; flex-wrap: wrap; gap: 10px; }
 .VdContact.compact { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; }
 .VdContact.compact .VdContactButtons { grid-column: 2; grid-row: 1 / 3; }
@@ -151,7 +151,7 @@
 .VdPayList li { padding: 16px 18px; }
 .VdPayList p { margin: 4px 0; }
 .VdPayTop { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.VdPayTop strong { font-family: var(--serif); font-weight: 400; font-size: 20px; }
+.VdPayTop strong { font-family: var(--display); font-weight: 400; font-size: 20px; }
 .VdPayTop small { color: var(--muted); }
 .VdPayTop .neg { color: var(--warn); font-weight: 700; }
 
@@ -174,4 +174,19 @@
   .VdNavIcon svg { width: 22px; height: 22px; }
   .VdNavIcon b { position: absolute; top: -6px; right: -14px; min-width: 18px; text-align: center; padding: 0 5px; }
   .VdMain { padding-top: 24px; padding-bottom: 100px; }
+}
+/* Brand type for the portal */
+.VdCard h1, .VdTitle, .VdCard h2, .VdBrand strong, .VdStats strong, .VdOrder header strong, .VdItemInfo h3, .VdPayTop strong { text-transform: uppercase; letter-spacing: .01em; }
+.VdBrand img { width: 34px; }
+.VdButton { text-transform: uppercase; letter-spacing: .06em; font-size: 13px; font-weight: 700; border-radius: 0; }
+.VdRoles a[aria-current] { background: var(--navy); color: var(--lime); }
+.VdCardSoft { background: var(--lime); border-color: var(--lime); }
+.VdCardSoft .VdMuted { color: var(--navy); }
+.VdAuthPhoto { display: none; }
+@media (min-width: 900px) {
+  .VdOut .VdAuthPhoto { display: block; position: fixed; inset: 0 auto 0 0; width: 44vw; background: var(--navy); }
+  .VdOut .VdAuthPhoto .Photo { width: 100%; height: 100%; object-fit: cover; }
+  .VdOut .VdAuth { margin-left: 44vw; margin-right: 0; padding-left: clamp(32px, 5vw, 80px); padding-right: clamp(32px, 5vw, 80px); max-width: none; }
+  .VdOut .VdAuth > * { max-width: 520px; }
+  .VdOut .VdAuthWide > * { max-width: 760px; }
 }

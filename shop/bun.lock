@@ -5,8 +5,8 @@
     "": {
       "name": "shop",
       "dependencies": {
-        "@fontsource-variable/hanken-grotesk": "^5.3.1",
-        "@fontsource/libre-caslon-display": "^5.3.1",
+        "@fontsource-variable/montserrat": "^5.3.1",
+        "@fontsource/anton": "^5.3.1",
         "@iconify/react": "^5.0.2",
         "react": "^19.2.7",
         "react-dom": "^19.2.7",
@@ -84,9 +84,9 @@
 
     "@eslint/plugin-kit": ["@eslint/plugin-kit@0.7.2", "", { "dependencies": { "@eslint/core": "^1.2.1", "levn": "^0.4.1" } }, "sha512-+CNAzxglkrpNf/kKywqQfk74QjtceuOE7Qm+AF8miRvPF/wmmK5+OJOgVh3AVTT3RP2mH3+FOaxlE5v72owk0A=="],
 
-    "@fontsource-variable/hanken-grotesk": ["@fontsource-variable/hanken-grotesk@5.3.1", "", {}, "sha512-ySeVPck2WO9F12RQchVM102SIfKWVR7mnP0cMBMO9XN2hKduqluDJkZ3mCVKRcWP9YaZj4ZZ9gKNitzGc9izFA=="],
+    "@fontsource-variable/montserrat": ["@fontsource-variable/montserrat@5.3.1", "", {}, "sha512-KlgXE1upHkZ4oVuzjI1RgIvHweICnltgti0Z5UA+Yq9bUuHb/1KL9NSeQlqNWLFNmvyfoeffak00DBmW1XfQRg=="],
 
-    "@fontsource/libre-caslon-display": ["@fontsource/libre-caslon-display@5.3.1", "", {}, "sha512-5Nc28Fl9cfQ88xfA0WxKARu708b+TNDLxMwBRG+9dVh+Hg520FG3U1K2aBnT8TKR9G8YJIaWd1sxFOtkLKlNiA=="],
+    "@fontsource/anton": ["@fontsource/anton@5.3.1", "", {}, "sha512-pwBxmiujC534yqy9tn2AXtBTavn9tXFADurVOSJmcu6W3QFTNr4A9r+u/BP50dJBDljkByH+neXr7ISteKt0Fg=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 

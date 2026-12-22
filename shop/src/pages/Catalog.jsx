@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Icon } from '@iconify/react'
 import { useSearchParams } from 'react-router-dom'
+import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
+import { CAMPAIGN } from '../lib/campaign'
 import { GridSkeleton, Problem } from '../components/States'
 import { useStoreData } from '../store/data'
 
@@ -28,8 +30,9 @@ export default function Catalog() {
   }, [products, query, category, sort, inStock])
   const filtered = query || category !== 'All' || inStock
 
-  return <div className="Wrap Catalog">
-    <header className="PageHead"><h1>{category === 'All' ? 'Shop all' : category}</h1>{!loading && !error && <p>{visible.length} {visible.length === 1 ? 'item' : 'items'}{query ? ` matching “${query}”` : ''}</p>}</header>
+  const banner = { Apparel: CAMPAIGN.apparel, Equipment: CAMPAIGN.equipment, Accessories: CAMPAIGN.accessories }[category] || CAMPAIGN.court
+  return <><header className="CatBanner"><Photo photo={banner} eager sizes="100vw" /><div className="Wrap"><h1>{category === 'All' ? 'Shop all' : category}</h1>{!loading && !error && <p>{visible.length} {visible.length === 1 ? 'item' : 'items'}{query ? ` matching “${query}”` : ''}</p>}</div></header>
+  <div className="Wrap Catalog">
     <div className="Filters">
       <nav className="Tabs" aria-label="Sections">{categories.map(value => <button key={value} type="button" aria-pressed={category === value} onClick={() => update('category', value)}>{value}</button>)}</nav>
       <div className="FilterTools">
@@ -41,5 +44,5 @@ export default function Catalog() {
     {loading ? <GridSkeleton count={8} /> : error ? <Problem message={error} retry={reload} /> : visible.length
       ? <div className="Grid">{visible.map(product => <ProductCard key={product._id} product={product} />)}</div>
       : <div className="Empty"><h2>{filtered ? 'Nothing matches that search.' : 'No items yet.'}</h2><p>{filtered ? 'Try a shorter word, another section, or include sold-out items.' : 'New pieces are added often. Check back soon.'}</p>{filtered && <button className="Btn Ghost" onClick={() => setParams({})}>Clear search and filters</button>}</div>}
-  </div>
+  </div></>
 }
