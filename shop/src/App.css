@@ -103,6 +103,13 @@ h3 { font-weight: 700; }
 .TopNav a:hover, .NavDrop > button:hover, .TopNav a[aria-current], .NavDrop > button[aria-current] { color: var(--text); }
 .TopNav > a::after, .NavDrop > button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--metal); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s var(--ease-out); }
 .TopNav > a:hover::after, .NavDrop > button:hover::after, .TopNav > a[aria-current]::after, .NavDrop > button[aria-current]::after { transform: scaleX(1); }
+/* Only the link under the pointer is underlined while you move along the menu. */
+.TopNav:hover > a[aria-current]:not(:hover)::after, .TopNav:hover .NavDrop > button[aria-current]:not(:hover)::after { transform: scaleX(0); transform-origin: 100% 50%; }
+.TopNav:hover > a[aria-current]:not(:hover), .TopNav:hover .NavDrop > button[aria-current]:not(:hover) { color: var(--soft); }
+/* Signed out: the account icon is a direct Sign in link, labelled on larger screens. */
+.TopSignIn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 14px; font-weight: 500; color: var(--soft); transition: color .2s; }
+.TopSignIn:hover { color: var(--text); }
+.TopSignIn svg { width: 22px; height: 22px; color: var(--text); }
 .NavDrop { position: relative; }
 .NavMenu { position: absolute; left: -18px; top: calc(100% + 16px); min-width: 220px; background: rgba(14, 14, 14, .96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--line-2); padding: 8px; box-shadow: 0 30px 70px rgba(0, 0, 0, .7); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); animation: menuIn .35s var(--ease-out); }
 @keyframes menuIn { from { opacity: 0; transform: translateY(-8px); } }
@@ -602,7 +609,7 @@ h3 { font-weight: 700; }
 @media (max-width: 960px) {
   .TopBar { grid-template-columns: auto 1fr auto; gap: 8px; height: 64px; }
   .TopMenu { display: inline-grid; place-items: center; }
-  .TopNav, .TopSearch span, .Account > button span, .TopBag span { display: none; }
+  .TopNav, .TopSearch span, .Account > button span, .TopBag span, .TopSignIn span { display: none; }
   .Brand { justify-self: center; }
   .Brand .Crest { width: 32px; height: 40px; }
   .TopTools { gap: 16px; }

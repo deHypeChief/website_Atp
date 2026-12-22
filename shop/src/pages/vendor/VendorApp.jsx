@@ -85,9 +85,8 @@ function SignIn() {
       <p className="VdSmall"><Link to="/vendor/reset">Forgot your password?</Link></p>
     </section>
     <section className="VdCard VdCardSoft">
-      <h2>New to selling with ATP?</h2>
-      <p className="VdMuted">List your tennis gear and ATP sells it in the ATP ROYALE shop. When something sells, you bring it to ATP and ATP pays you once it&apos;s checked.</p>
-      <Link className="VdButton VdButtonGhost" to="/vendor/apply">Create a vendor account</Link>
+      <h2>Want to sell through ATP?</h2>
+      <p className="VdMuted">Vendor accounts are by invitation. Contact ATP and we&apos;ll send you a link to apply.</p>
     </section>
     <p className="VdSmall"><Link to="/">Back to the shop</Link></p>
   </main>

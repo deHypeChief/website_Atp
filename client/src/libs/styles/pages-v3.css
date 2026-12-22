@@ -112,6 +112,7 @@
 .legalNav li a{display:block;padding:7px 0 7px 16px;color:var(--atp-muted);font-size:.92rem;text-decoration:none}
 .legalNav li a:hover{color:var(--atp-navy)}
 .legalNav ol+.legalSwitch{margin-top:28px}
+.authFormV3.signup>.authAgree{grid-column:1/-1}
 .authAgree{margin-top:14px;font-size:.82rem;line-height:1.55;color:var(--atp-muted)}.authAgree a{font-size:inherit;color:var(--atp-blue);font-weight:700;text-decoration:underline}
 .legalSwitch{display:block;margin-top:14px;font-weight:800;color:var(--atp-blue);text-decoration:none}
 .legalText section{padding:0 0 36px;margin-bottom:36px;border-bottom:1px solid var(--atp-line);scroll-margin-top:100px}
@@ -124,8 +125,12 @@
 .legalText a{color:var(--atp-blue);font-weight:700}
 @media (max-width:900px){.legalBody{grid-template-columns:1fr;gap:28px;padding-top:56px;padding-bottom:72px}.legalNav{position:static}.legalNav ol,.legalNav>p{display:none}.legalSwitch{margin-top:0}.legalNav ol+.legalSwitch{margin-top:0}}
 
-/* Continue with Google: Google's own button, then a divider before the email form. */
-.googleSignIn{display:none}.googleSignIn.ready{display:grid;gap:18px;margin-bottom:6px}
-.googleSlot{min-height:44px;display:flex;justify-content:center}
-.authOr{display:flex;align-items:center;gap:14px;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--atp-muted)}
-.authOr::before,.authOr::after{content:"";flex:1;height:1px;background:var(--atp-line)}
+/* The line under the player forms that takes coaches to their own pages. */
+.authSwitch{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;border:1px solid var(--atp-line);background:#fff;color:var(--atp-navy);text-decoration:none;font-size:.85rem;line-height:1.4;transition:border-color .2s,transform .2s}
+.authSwitch:hover{border-color:var(--atp-navy);transform:translateY(-1px)}
+.authSwitch:focus-visible{outline:3px solid var(--atp-lime);outline-offset:3px}
+.authSwitch .authSwitchIcon{flex:none;width:24px;display:grid;place-items:center;font-size:1.3rem;font-style:normal;color:var(--atp-blue)}
+.authSwitch .authSwitchText{flex:1 1 auto;min-width:0;text-align:left}
+.authSwitch b{font-weight:800;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.authSwitch .authSwitchGo{flex:none;width:20px;display:grid;place-items:center;font-size:1.05rem;font-style:normal;transition:transform .2s}
+.authSwitch:hover .authSwitchGo{transform:translateX(3px)}

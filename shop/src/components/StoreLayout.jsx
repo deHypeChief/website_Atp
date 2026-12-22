@@ -113,17 +113,15 @@ export default function StoreLayout() {
         </nav>
         <div className="TopTools">
           <Link className="TopSearch" to="/catalog?focus=search" aria-label="Search"><Icon icon="solar:magnifer-linear" aria-hidden="true" /></Link>
-          <div className="Account" ref={accountRef}>
-            <button type="button" aria-expanded={accountOpen} aria-haspopup="true" onClick={() => setAccountOpen(v => !v)}><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span className="sr">{user ? firstName : 'Sign in'}</span></button>
+          {user ? <div className="Account" ref={accountRef}>
+            <button type="button" aria-expanded={accountOpen} aria-haspopup="true" onClick={() => setAccountOpen(v => !v)}><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span className="sr">{firstName}</span></button>
             {accountOpen && <div className="AccountMenu">
-              {user ? <>
-                <p>Signed in as {user.fullName || user.username}</p>
-                <Link to="/orders">Your orders</Link>
-                <a href={`${CLIENT_URL}/u`}>Player dashboard</a>
-                <button type="button" onClick={() => { signOut(); setAccountOpen(false) }}>Sign out</button>
-              </> : <><p>Your account</p><a href={clientAuthUrl('login', here)}>Sign in<small>Track orders and check out faster</small></a></>}
+              <p>Signed in as {user.fullName || user.username}</p>
+              <Link to="/orders">Your orders</Link>
+              <a href={`${CLIENT_URL}/u`}>Player dashboard</a>
+              <button type="button" onClick={() => { signOut(); setAccountOpen(false) }}>Sign out</button>
             </div>}
-          </div>
+          </div> : <a className="TopSignIn" href={clientAuthUrl('login', here)} aria-label="Sign in"><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>Sign in</span></a>}
           <Link className="TopBag" to="/cart" aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" />{cart.count > 0 && <b key={cart.count}>{cart.count}</b>}</Link>
         </div>
       </div>
@@ -173,7 +171,7 @@ export default function StoreLayout() {
           <div><h2>Shop</h2>{sections.slice(1).map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>
           <div><h2>Help</h2><Link to="/orders">Your orders</Link><Link to="/help">Help and returns</Link><Link to="/help#delivery">Delivery</Link><a href={`${CLIENT_URL}/contact`}>Contact ATP</a></div>
           <div><h2>Amateur Tennis Pro</h2><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Coaching</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a></div>
-          <div className="FootSell"><h2>Sell through ATP</h2><Link to="/vendor/apply">Create a vendor account</Link><Link to="/vendor">Vendor sign-in</Link><Link to="/vendor-terms">Vendor terms</Link></div>
+          <div className="FootSell"><h2>Vendors</h2><Link to="/vendor">Vendor sign-in</Link><Link to="/vendor-terms">Vendor terms</Link></div>
         </nav>
         <div className="FootPay"><h2>Secure payments</h2><div><span>Visa</span><span>Mastercard</span><span>Verve</span><span>Bank transfer</span></div></div>
         <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link>. <span className="FootCredit">Campaign photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>

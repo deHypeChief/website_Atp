@@ -5,12 +5,10 @@ import { useMutation } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { useAuth } from "../libs/hooks/use-auth";
 import { completeAuthRedirect } from "../libs/shop";
-import GoogleSignIn from "../components/google/GoogleSignIn";
 import heroImage from "../assets/brand/hero-pro-player.jpg";
-import RoleSwitch from "../components/RoleSwitch";
 
 function AuthShell({ mode, children }) {
-  return <main className="authV3"><section><Link className="authBack" to="/"><Icon icon="solar:arrow-left-linear" /> ATP website</Link><div><RoleSwitch current="player" mode={mode === "login" ? "login" : "signup"} /><h1>{mode === "login" ? "Welcome back." : "Join the club."}</h1><span>{mode === "login" ? "Your training, tournaments and tennis community are waiting." : "Create your player profile and put everything ATP in one place."}</span>{children}</div></section><aside><img src={heroImage} alt="Professional tennis player" /><span /><div><small>PLAY · TRAIN · BELONG</small><h2>Own your next point.</h2></div></aside></main>;
+  return <main className="authV3"><section><Link className="authBack" to="/"><Icon icon="solar:arrow-left-linear" /> ATP website</Link><div><h1>{mode === "login" ? "Welcome back." : "Join the club."}</h1><span>{mode === "login" ? "Your training, tournaments and tennis community are waiting." : "Create your player profile and put everything ATP in one place."}</span>{children}</div></section><aside><img src={heroImage} alt="Professional tennis player" /><span /><div><small>PLAY · TRAIN · BELONG</small><h2>Own your next point.</h2></div></aside></main>;
 }
 
 // Forms check themselves (noValidate) instead of relying on the browser's pop-up bubbles: the in-app
@@ -66,7 +64,7 @@ export function Login() {
     login.mutate(payload);
   };
 
-  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit} noValidate><GoogleSignIn onSignedIn={() => completeAuthRedirect(navigate, location.search)} onError={setError} />{new URLSearchParams(location.search).get("reset") && <p className="formMessage success" role="status">Your password has been changed. Sign in with your new password.</p>}{new URLSearchParams(location.search).get("expired") && <p className="formMessage" role="status">You were signed out because you weren&apos;t active for a while. Sign in again to carry on.</p>}<Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field><Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field><Link className="authForgot" to="/forgot-password">Forgot password?</Link>{error && <p className="formMessage error" role="alert">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span></div></AuthShell>;
+  return <AuthShell mode="login"><form className="authFormV3" onSubmit={submit} noValidate>{new URLSearchParams(location.search).get("reset") && <p className="formMessage success" role="status">Your password has been changed. Sign in with your new password.</p>}{new URLSearchParams(location.search).get("expired") && <p className="formMessage" role="status">You were signed out because you weren&apos;t active for a while. Sign in again to carry on.</p>}<Field label="Email" error={errors.email}><input name="email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" value={payload.email} onChange={change} placeholder="you@example.com" /></Field><Field label="Password" error={errors.password}><PasswordInput name="password" autoComplete="current-password" value={payload.password} onChange={change} placeholder="Your password" /></Field><Link className="authForgot" to="/forgot-password">Forgot password?</Link>{error && <p className="formMessage error" role="alert">{error}</p>}<button disabled={login.isPending}>{login.isPending ? "Signing in…" : "Sign in"}<Icon icon="solar:arrow-right-linear" /></button></form><div className="authLinks"><span>New to ATP? <Link to={`/signup${location.search}`}>Create an account</Link></span></div><Link className="authSwitch" to="/coach/login"><i className="authSwitchIcon"><Icon icon="solar:whistle-linear" /></i><span className="authSwitchText">Coaching with ATP? <b>Sign in to the coach portal</b></span><i className="authSwitchGo"><Icon icon="solar:arrow-right-linear" /></i></Link></AuthShell>;
 }
 
 function checkSignUp(p) {
@@ -126,7 +124,7 @@ export function SignUp() {
   };
   const noFix = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false };
 
-  return <AuthShell mode="signup"><form className="authFormV3 signup" onSubmit={submit} noValidate><GoogleSignIn onSignedIn={() => completeAuthRedirect(navigate, location.search)} onError={setError} />
+  return <AuthShell mode="signup"><form className="authFormV3 signup" onSubmit={submit} noValidate>
     <Field label="Full name" error={errors.fullName}><input name="fullName" autoComplete="name" value={payload.fullName} onChange={change} /></Field>
     <Field label="Username" error={errors.username}><input name="username" autoComplete="username" {...noFix} value={payload.username} onChange={change} placeholder="e.g. ada_obi" /></Field>
     <Field label="Email" error={errors.email}><input type="email" name="email" inputMode="email" autoComplete="email" {...noFix} value={payload.email} onChange={change} /></Field>
@@ -139,5 +137,5 @@ export function SignUp() {
     {error && <p className="formMessage error" role="alert">{error}</p>}
     <button disabled={signup.isPending}>{signup.isPending ? "Creating account…" : "Create player account"}<Icon icon="solar:arrow-right-linear" /></button>
     <p className="authAgree">By creating an account, you agree to ATP&apos;s <Link to="/terms">Terms of use</Link> and confirm you&apos;ve read the <Link to="/privacy">Privacy policy</Link>. If you&apos;re under 18, a parent or guardian must agree for you.</p>
-  </form><div className="authLinks"><span>Already a member? <Link to={`/login${location.search}`}>Sign in</Link></span></div></AuthShell>;
+  </form><div className="authLinks"><span>Already a member? <Link to={`/login${location.search}`}>Sign in</Link></span></div><Link className="authSwitch" to="/coach/apply"><i className="authSwitchIcon"><Icon icon="solar:whistle-linear" /></i><span className="authSwitchText">Are you a coach? <b>Create a coach account</b></span><i className="authSwitchGo"><Icon icon="solar:arrow-right-linear" /></i></Link></AuthShell>;
 }
