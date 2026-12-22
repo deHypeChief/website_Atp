@@ -113,17 +113,15 @@ export default function StoreLayout() {
         </nav>
         <div className="TopTools">
           <Link className="TopSearch" to="/catalog?focus=search" aria-label="Search"><Icon icon="solar:magnifer-linear" aria-hidden="true" /></Link>
-          <div className="Account" ref={accountRef}>
-            <button type="button" aria-expanded={accountOpen} aria-haspopup="true" onClick={() => setAccountOpen(v => !v)}><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span className="sr">{user ? firstName : 'Sign in'}</span></button>
+          {user ? <div className="Account" ref={accountRef}>
+            <button type="button" aria-expanded={accountOpen} aria-haspopup="true" onClick={() => setAccountOpen(v => !v)}><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span className="sr">{firstName}</span></button>
             {accountOpen && <div className="AccountMenu">
-              {user ? <>
-                <p>Signed in as {user.fullName || user.username}</p>
-                <Link to="/orders">Your orders</Link>
-                <a href={`${CLIENT_URL}/u`}>Player dashboard</a>
-                <button type="button" onClick={() => { signOut(); setAccountOpen(false) }}>Sign out</button>
-              </> : <><p>Your account</p><a href={clientAuthUrl('login', here)}>Sign in<small>Track orders and check out faster</small></a></>}
+              <p>Signed in as {user.fullName || user.username}</p>
+              <Link to="/orders">Your orders</Link>
+              <a href={`${CLIENT_URL}/u`}>Player dashboard</a>
+              <button type="button" onClick={() => { signOut(); setAccountOpen(false) }}>Sign out</button>
             </div>}
-          </div>
+          </div> : <a className="TopSignIn" href={clientAuthUrl('login', here)} aria-label="Sign in"><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>Sign in</span></a>}
           <Link className="TopBag" to="/cart" aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" />{cart.count > 0 && <b key={cart.count}>{cart.count}</b>}</Link>
         </div>
       </div>

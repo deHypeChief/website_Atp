@@ -124,8 +124,13 @@
 .legalText a{color:var(--atp-blue);font-weight:700}
 @media (max-width:900px){.legalBody{grid-template-columns:1fr;gap:28px;padding-top:56px;padding-bottom:72px}.legalNav{position:static}.legalNav ol,.legalNav>p{display:none}.legalSwitch{margin-top:0}.legalNav ol+.legalSwitch{margin-top:0}}
 
-/* Continue with Google: Google's own button, then a divider before the email form. */
-.googleSignIn{display:none}.googleSignIn.ready{display:grid;gap:18px;margin-bottom:6px}
-.googleSlot{min-height:44px;display:flex;justify-content:center}
-.authOr{display:flex;align-items:center;gap:14px;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--atp-muted)}
+/* Continue with Google: the first choice, above the email form, in the site's own type. */
+.googleSignIn{display:grid;gap:22px;margin-top:32px}
+.googleButton{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;padding:0 22px;border:1px solid var(--atp-line);border-radius:99px;background:#fff;color:var(--atp-navy);font:900 .78rem var(--atp-body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 1px 0 rgba(6,24,46,.04),0 10px 24px -18px rgba(6,24,46,.45);transition:border-color .2s,box-shadow .2s,transform .2s}
+.googleButton:hover:not(:disabled){border-color:var(--atp-navy);box-shadow:0 1px 0 rgba(6,24,46,.04),0 14px 28px -16px rgba(6,24,46,.5);transform:translateY(-1px)}
+.googleButton:focus-visible{outline:3px solid var(--atp-lime);outline-offset:3px}
+.googleButton:disabled{cursor:progress;opacity:.75}
+.googleMark{width:22px;height:22px;flex:none}
+.authOr{display:flex;align-items:center;gap:14px;margin:0;font-size:.66rem;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--atp-muted)}
 .authOr::before,.authOr::after{content:"";flex:1;height:1px;background:var(--atp-line)}
+.googleSignIn+.authFormV3{margin-top:22px}
