@@ -619,6 +619,10 @@ h3 { font-weight: 700; }
   .HelpNav { display: flex; overflow-x: auto; }
   .HelpNav a { white-space: nowrap; }
   .FootCols { grid-template-columns: 1fr 1fr; }
+  /* One photo across the screen, the words over it on a dark shadow. */
+  .HeroHalf.R { display: none; }
+  .HeroHalf.L { width: 100%; }
+  .HeroSlide.on .HeroHalf.L, .HeroSlide.was .HeroHalf.L { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
   .HeroDots { right: 14px; }
   .Badge { right: var(--gutter); bottom: auto; top: 24px; width: 104px; height: 104px; }
   .Split { grid-template-columns: 1fr; }
@@ -707,29 +711,12 @@ h3 { font-weight: 700; }
   :root { --gutter: 20px; --pic: max(420px, min(66svh, 580px)); }
   .Home .Label, .ShopHead .Label { justify-content: center; padding-right: 52px; background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, .45)) right center / 38px 1px no-repeat; }
   .Home .Label::after, .ShopHead .Label::after { left: 50%; transform: translateX(-50%); }
+  /* The hero keeps its left-aligned label, like its heading. */
+  .Home .HeroText .Label { justify-content: flex-start; padding-right: 0; background: none; }
+  .Home .HeroText .Label::after { left: -2px; transform: none; }
   .Btn.After { display: inline-flex; align-self: center; margin-top: 34px; }
   .Home .Lines { font-size: clamp(32px, 9.4vw, 42px); }
 
-  /* Hero: the pair of photos on top, the words underneath them. */
-  .Hero { display: block; height: auto; min-height: 0; max-height: none; }
-  .HeroMedia { position: relative; inset: auto; height: var(--pic); }
-  .HeroHalf.R { display: block; width: 56%; }
-  .HeroHalf.L { width: 60%; }
-  .HeroSlide.on .HeroHalf.L, .HeroSlide.was .HeroHalf.L { clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
-  .HeroSlide.on .HeroHalf.R, .HeroSlide.was .HeroHalf.R { clip-path: polygon(27% 0, 100% 0, 100% 100%, 10% 100%); }
-  .HeroShade { bottom: auto; height: var(--pic); background: linear-gradient(0deg, #000 0%, rgba(0, 0, 0, .55) 13%, transparent 30%), linear-gradient(180deg, rgba(0, 0, 0, .4), transparent 16%); }
-  .HeroText { display: flex; flex-direction: column; align-items: center; margin-top: -40px; padding-bottom: 52px; text-align: center; }
-  .HeroTitle { margin-top: 18px; font-size: clamp(38px, 11vw, 54px); }
-  .HeroTitle .LnIn { padding: 0 .05em; }
-  .HeroSub { margin: 16px auto 0; font-size: 15px; max-width: 32ch; color: var(--soft); }
-  .HeroCtas { justify-content: center; margin-top: 26px; }
-  /* Story-style bars across the top of the photos; the current one fills while it shows. */
-  .HeroDots { top: 12px; bottom: auto; left: var(--gutter); right: var(--gutter); transform: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .HeroDots button { position: relative; width: 100%; height: 18px; padding: 0; font-size: 0; }
-  .HeroDots button::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: rgba(255, 255, 255, .28); }
-  .HeroDots button::after, .HeroDots button[aria-current]::after { display: block; position: absolute; left: 0; top: 8px; width: 100%; height: 2px; background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: none; }
-  .HeroDots button[aria-current]::after { animation: heroBar 6.5s linear forwards; }
-  .Badge { display: none; }
 
   .Ticker { padding: 16px 0; }
   .TickerRow { gap: 22px; padding-right: 22px; }
