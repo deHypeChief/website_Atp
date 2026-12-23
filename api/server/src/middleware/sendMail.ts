@@ -3,7 +3,7 @@ import { transporter } from "../config/nodemail.config";
 
 import { atpLayout, shopLayout } from "../lib/emailLayout";
 export { esc } from "../lib/escape";
-export { emailButton, emailCode, emailNote, orderSummary } from "../lib/emailLayout";
+export { emailButton, emailCode, emailNote, emailPanel, orderSummary } from "../lib/emailLayout";
 
 /** The sender line: a display name and the address in angle brackets, as mail servers expect. */
 export const mailFrom = (name = "ATP Team") => ({ name, address: String(process.env.MAIL || "") });
