@@ -1,6 +1,7 @@
 import Elysia from "elysia";
 import validator from "validator";
 import { randomInt } from "crypto";
+import StoreOrder from "./order.model";
 import User from "../user/model";
 import Notify from "../notifications/model";
 import { Subscription } from "../subscriptions/model";
@@ -30,7 +31,7 @@ const sentCode = (email: string) => ({
 });
 
 /** A username nobody has, made from the email, since shoppers never see or use one. */
-async function freeUsername(email: string) {
+export async function freeUsername(email: string) {
   const base = (email.split("@")[0] || "shopper").toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 24) || "shopper";
   for (let i = 0; i < 6; i++) {
     const name = `${base.length >= 3 ? base : `${base}shop`}.${randomInt(1000, 10_000)}`;
@@ -56,14 +57,22 @@ export default new Elysia({ prefix: "/store/account" })
     try {
       const existing: any = await findUserByEmail(email);
       if (existing) {
-        const stale = isUnconfirmed(existing) && Date.now() - new Date(existing.createdAt || 0).getTime() > UNCONFIRMED_HOLD_MS;
+        // Never one with store orders: those stay with the account they were bought under.
+            const stale = isUnconfirmed(existing) && Date.now() - new Date(existing.createdAt || 0).getTime() > UNCONFIRMED_HOLD_MS && !(await StoreOrder.exists({ user: existing._id }));
         if (stale) {
           // Never confirmed: whoever really owns the address can start again.
           await Promise.all([User.deleteOne({ _id: existing._id }), Subscription.deleteMany({ user: existing._id }), Notify.deleteMany({ userID: existing._id })]);
         } else {
           // Same answer as a new account, so the form can't be used to find out who has one.
           // The owner hears about it instead (at most once an hour).
-          if (!isUnconfirmed(existing) && hit(`shop-join-notice:${existing._id}`, 1, 60 * 60_000).ok) {
+          if (!isUnconfirmed(existing) && existing.guest && !existing.password && hit(`shop-join-notice:${existing._id}`, 1, 60 * 60_000).ok) {
+            // Bought as a guest: the account exists without a password. Choosing one claims it, orders and all.
+            const shop = shopOriginSetting();
+            sendAtpMail(existing.email, "Finish your ATP ROYALE account", shopEmail({
+              title: "Choose a password",
+              content: `<p>Hi ${esc(existing.fullName || "there")},</p><p>You've already bought from ATP ROYALE with this email, so your account is waiting. Choose a password to finish it, and your orders will be there when you sign in.</p><p><a href="${shop}/account/reset?email=${encodeURIComponent(existing.email)}">Choose a password</a></p><p>If this wasn't you, you can ignore this email.</p>`,
+            }), "ATP ROYALE");
+          } else if (!isUnconfirmed(existing) && hit(`shop-join-notice:${existing._id}`, 1, 60 * 60_000).ok) {
             const shop = shopOriginSetting();
             sendAtpMail(existing.email, "You already have an account", shopEmail({
               title: "You already have an account",

@@ -867,3 +867,29 @@ h3 { font-weight: 700; }
 
 /* The product page's button says so for a moment after adding. */
 .Btn.Done { background: var(--gold); border-color: var(--gold); color: #0a0a0a; }
+
+/* ---------- Buying without an account ---------- */
+.FormNote.ok { color: var(--soft); border-left: 2px solid var(--gold); padding-left: 12px; }
+.GuestOrders { display: grid; gap: 8px; }
+.DeviceOrders, .FindOrder { border-top: 1px solid var(--line); padding: 40px 0 8px; max-width: 56ch; }
+.DeviceOrders h2, .FindOrder h2 { font-style: italic; text-transform: uppercase; font-size: 26px; line-height: 1; margin-bottom: 12px; }
+.FindOrder > p { color: var(--muted); margin-bottom: 20px; }
+.FindOrder form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.FindOrder .Field { margin: 0; }
+.FindOrder .FormNote { margin-top: 14px; }
+@media (max-width: 560px) { .FindOrder form { grid-template-columns: 1fr; } }
+.DeviceOrders ul { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.DeviceOrders a { display: flex; justify-content: space-between; gap: 12px; padding: 16px 18px; background: var(--raise); text-decoration: none; }
+.DeviceOrders a:hover { outline: 1px solid var(--gold); }
+.DeviceOrders a span { color: var(--soft); }
+/* The bag, checking out as a guest. */
+.GuestBar { display: grid; gap: 6px; margin: 22px 0 4px; padding: 14px 16px; background: var(--raise); border-left: 2px solid var(--gold); font-size: 14px; color: var(--soft); }
+.GuestBar strong { color: var(--text); font-size: 15px; }
+.GuestBar a { color: var(--text); font-weight: 600; text-decoration-color: var(--gold); text-underline-offset: 4px; }
+.GuestNote { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* One guest order, opened from its private link. */
+.OrderPage .Order { margin-top: 8px; }
+.ClaimAccount { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; align-items: center; margin: 0 0 24px; padding: 20px 22px; background: var(--raise); border-top: 2px solid var(--gold); }
+.ClaimAccount h2 { font-family: var(--font); font-stretch: normal; font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.ClaimAccount p { color: var(--soft); font-size: 14.5px; }
+@media (max-width: 640px) { .ClaimAccount { grid-template-columns: 1fr; } .ClaimAccount .Btn { width: 100%; } }

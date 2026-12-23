@@ -45,7 +45,12 @@ const signUser = new Elysia()
             // An account without a password (made before passwords were required) is sent a link to
             // set one. The answer stays the same as a wrong password, so it reveals nothing.
             if (userData && !userData.password) {
-                if (hit(`set-password-link:${userData._id}`, 1, 60 * 60_000).ok) {
+                if (userData.shopper && hit(`set-password-link:${userData._id}`, 1, 60 * 60_000).ok) {
+                    sendAtpMail(userData.email, "Choose a password for your ATP ROYALE account", shopEmail({
+                        title: "Choose your password",
+                        content: `<p>Hi ${esc(userData.fullName || "there")},</p><p>Someone tried to sign in to your ATP ROYALE account, which doesn't have a password yet. <a href="${shopOriginSetting()}/account/reset?email=${encodeURIComponent(userData.email)}">Choose a password</a> to sign in.</p><p>If this wasn't you, you can ignore this email.</p>`,
+                    }), "ATP ROYALE");
+                } else if (hit(`set-password-link:${userData._id}`, 1, 60 * 60_000).ok) {
                     sendAtpMail(userData.email, "Set a password for your ATP account", atpEmail({
                         title: "Set your password",
                         content: `<p>Hi ${esc(userData.fullName || "there")},</p><p>Someone tried to sign in to your ATP account, which doesn't have a password yet. <a href="${site()}/forgot-password">Choose a password</a> to sign in.</p><p>If this wasn't you, ignore this email.</p>`,

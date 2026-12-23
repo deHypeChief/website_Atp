@@ -12,6 +12,7 @@ import './App.css'
 const pages = {
   cart: () => import('./pages/Cart'),
   orders: () => import('./pages/Orders'),
+  order: () => import('./pages/GuestOrder'),
   help: () => import('./pages/Help'),
   lookbook: () => import('./pages/Lookbook'),
   legal: () => import('./pages/Legal'),
@@ -23,6 +24,7 @@ const pages = {
 }
 const Cart = lazy(pages.cart)
 const Orders = lazy(pages.orders)
+const GuestOrder = lazy(pages.order)
 const Help = lazy(pages.help)
 const Lookbook = lazy(pages.lookbook)
 const Privacy = lazy(() => pages.legal().then(m => ({ default: m.Privacy })))
@@ -40,5 +42,5 @@ if (typeof window !== 'undefined') {
 const Wait = ({ children }) => <Suspense fallback={<div className="PageWait" />}>{children}</Suspense>
 
 export default function App() {
-  return <BrowserRouter basename={BASE_PATH || undefined}><StoreDataProvider><Routes><Route path="vendor/*" element={<Wait><VendorApp /></Wait>} /><Route path="account/*" element={<Wait><AccountApp /></Wait>} /><Route element={<StoreLayout />}><Route index element={<Home />} /><Route path="catalog" element={<Catalog />} /><Route path="product/:slug" element={<ProductDetail />} /><Route path="cart" element={<Wait><Cart /></Wait>} /><Route path="orders" element={<Wait><Orders /></Wait>} /><Route path="help" element={<Wait><Help /></Wait>} /><Route path="lookbook" element={<Wait><Lookbook /></Wait>} /><Route path="privacy" element={<Wait><Privacy /></Wait>} /><Route path="terms" element={<Wait><Terms /></Wait>} /><Route path="vendor-terms" element={<Wait><VendorTerms /></Wait>} /><Route path="payment/callback" element={<Wait><PaymentCallback /></Wait>} /><Route path="auth/callback" element={<Wait><AuthCallback /></Wait>} /><Route path="*" element={<Wait><NotFound /></Wait>} /></Route></Routes></StoreDataProvider></BrowserRouter>
+  return <BrowserRouter basename={BASE_PATH || undefined}><StoreDataProvider><Routes><Route path="vendor/*" element={<Wait><VendorApp /></Wait>} /><Route path="account/*" element={<Wait><AccountApp /></Wait>} /><Route element={<StoreLayout />}><Route index element={<Home />} /><Route path="catalog" element={<Catalog />} /><Route path="product/:slug" element={<ProductDetail />} /><Route path="cart" element={<Wait><Cart /></Wait>} /><Route path="orders" element={<Wait><Orders /></Wait>} /><Route path="order/:id" element={<Wait><GuestOrder /></Wait>} /><Route path="help" element={<Wait><Help /></Wait>} /><Route path="lookbook" element={<Wait><Lookbook /></Wait>} /><Route path="privacy" element={<Wait><Privacy /></Wait>} /><Route path="terms" element={<Wait><Terms /></Wait>} /><Route path="vendor-terms" element={<Wait><VendorTerms /></Wait>} /><Route path="payment/callback" element={<Wait><PaymentCallback /></Wait>} /><Route path="auth/callback" element={<Wait><AuthCallback /></Wait>} /><Route path="*" element={<Wait><NotFound /></Wait>} /></Route></Routes></StoreDataProvider></BrowserRouter>
 }

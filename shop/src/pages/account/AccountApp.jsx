@@ -196,8 +196,11 @@ function Join({ returnTo }) {
 
 function Reset({ returnTo }) {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  // From an order email or the order page: the email is known, and they're choosing a first password.
+  const given = params.get('email') || ''
   const [step, setStep] = useState('email')
-  const [form, setForm] = useState({ email: '', code: '', newPassword: '' })
+  const [form, setForm] = useState({ email: given, code: '', newPassword: '' })
   const [state, setState] = useState({ busy: false, error: '', message: '' })
   const run = async (fn, next) => {
     setState({ busy: true, error: '', message: '' })
@@ -206,8 +209,10 @@ function Reset({ returnTo }) {
   return <main className="VdAuth">
     <Brand />
     <section className="VdCard">
-      <h1>Reset your password</h1>
-      <p className="VdMuted">For shopper accounts and ATP membership accounts alike: it&apos;s one account, so the new password works on both.</p>
+      <h1>{given ? 'Choose a password' : 'Reset your password'}</h1>
+      <p className="VdMuted">{given
+        ? "We'll email you a 6-digit code to prove the address is yours, then you choose your password. Your orders will be there when you sign in."
+        : "For shopper accounts and ATP membership accounts alike: it's one account, so the new password works on both."}</p>
       {step === 'email' ? <form className="VdForm" onSubmit={e => { e.preventDefault(); run(() => forgotPassword(form.email), () => setStep('code')) }}>
         <Field label="Email"><input type="email" required autoComplete="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
         {state.error && <p className="VdError">{state.error}</p>}
@@ -217,10 +222,11 @@ function Reset({ returnTo }) {
         <Field label="6-digit code" hint="From the email we just sent you"><input className="AccCodeInput" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={form.code} onChange={e => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })} /></Field>
         <Field label="New password" hint="At least 8 characters"><PasswordInput required minLength={8} autoComplete="new-password" value={form.newPassword} onChange={e => setForm({ ...form, newPassword: e.target.value })} /></Field>
         {state.error && <p className="VdError">{state.error}</p>}
-        <button className="VdButton" disabled={state.busy}>{state.busy ? 'Saving…' : 'Change password'}</button>
+        <button className="VdButton" disabled={state.busy}>{state.busy ? 'Saving…' : given ? 'Save my password' : 'Change password'}</button>
       </form> : <div className="VdForm">
         <p className="VdNote">{state.message || 'Your password has been changed.'}</p>
         <button type="button" className="VdButton" onClick={() => navigate(accountPath(returnTo))}>Sign in</button>
+        <p className="VdSmall">Sign in with your email and the password you just chose.</p>
       </div>}
       <p className="VdSmall"><Link to={accountPath(returnTo)}>Back to sign in</Link></p>
     </section>

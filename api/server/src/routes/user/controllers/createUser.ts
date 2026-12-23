@@ -1,4 +1,5 @@
 import Elysia from "elysia";
+import StoreOrder from "../../store/order.model";
 import User from "../model";
 import { userSchemas } from "../setup";
 import Notify from "../../notifications/model";
@@ -32,7 +33,8 @@ const createUser = new Elysia()
 
             const existing: any = await findUserByEmail(email);
             if (existing) {
-                const stale = isUnconfirmed(existing) && Date.now() - new Date(existing.createdAt || 0).getTime() > UNCONFIRMED_HOLD_MS;
+                // Never one with store orders: those stay with the account they were bought under.
+            const stale = isUnconfirmed(existing) && Date.now() - new Date(existing.createdAt || 0).getTime() > UNCONFIRMED_HOLD_MS && !(await StoreOrder.exists({ user: existing._id }));
                 if (stale) {
                     // Never confirmed: whoever really owns the address can start again.
                     await Promise.all([User.deleteOne({ _id: existing._id }), Subscription.deleteMany({ user: existing._id }), Notify.deleteMany({ userID: existing._id })]);

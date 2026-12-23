@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import { CLIENT_URL } from '../lib/config'
 import { useStoreData } from '../store/data'
+import FindOrder from '../components/FindOrder'
 
-const TOPICS = [['ordering', 'Ordering'], ['delivery', 'Delivery and collection'], ['faults', 'Return claims and refunds'], ['payment', 'Payment'], ['contact', 'Contact']]
+const TOPICS = [['ordering', 'Ordering'], ['find', 'Find my order'], ['delivery', 'Delivery and collection'], ['faults', 'Return claims and refunds'], ['payment', 'Payment'], ['contact', 'Contact']]
 
 /** Help and policies: ordering, delivery, faults and refunds, payment, and how to reach ATP. */
 export default function Help() {
@@ -15,12 +16,13 @@ export default function Help() {
       <nav className="HelpNav" aria-label="Help topics">{TOPICS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>
       <div className="HelpBody">
         <section id="ordering"><h2>Ordering</h2><ol className="Steps">
-          <li>Add items to your bag, then sign in: with your shopper account, or with your ATP membership account if you have one.</li>
+          <li>Add items to your bag and check out. You don&apos;t need an account: buy as a guest with your email, or sign in with your shopper or ATP membership account.</li>
           <li>Choose delivery or collection. The fee for your area is shown before you pay.</li>
           <li>Pay through Paystack. Your items are held for 30 minutes while you pay.</li>
-          <li>Follow the order in <Link to="/orders">Your orders</Link>: paid, being prepared, on its way, delivered.</li>
+          <li>Follow the order: paid, being prepared, on its way, delivered. Signed in, it&apos;s in <Link to="/orders">Your orders</Link>; as a guest, use the link in your order email.</li>
           <li>When it arrives, tap &ldquo;It arrived&rdquo;, or make a return claim if something&apos;s wrong.</li>
         </ol></section>
+        <FindOrder title="Find my order" />
         <section id="delivery"><h2>Delivery and collection</h2>
           <p>{settings.deliveryNote}</p>
           <p>Prices depend on your state or city and are shown at checkout. One fee covers the whole order. Most orders leave ATP within 1 to 3 days of payment, and your order page shows the expected date.</p>

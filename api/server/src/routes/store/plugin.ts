@@ -1,6 +1,12 @@
 import { shopOriginSetting } from "../../lib/env";
 import Elysia from "elysia";
 import mongoose from "mongoose";
+import { randomBytes } from "crypto";
+import validator from "validator";
+import { findUserByEmail } from "../user/findByEmail";
+import { freeUsername } from "./account";
+import { esc, sendAtpMail, shopEmail } from "../../middleware/sendMail";
+import { hit } from "../../lib/rateLimit";
 import { isUser_Authenticated } from "../../middleware/isUserAuth";
 import { isOwnImageUrl } from "../../config/r2.config";
 import { isAdmin_Authenticated } from "../../middleware/isAdminAuth";
@@ -41,7 +47,7 @@ const publicOrder=(order:any)=>{
   // How soon it usually leaves ATP after payment: longer when a partner item has to reach ATP first.
   o.shipsWithinDays=(o.items||[]).some((i:any)=>i.vendor)?3:1;
   o.items=(o.items||[]).map(({vendor,vendorPrice,...item}:any)=>item);
-  delete o.parts; delete o.dispute; delete o.receivedBy; delete o.stockHeld; delete o.holdExpiresAt;
+  delete o.accessKey; delete o.parts; delete o.dispute; delete o.receivedBy; delete o.stockHeld; delete o.holdExpiresAt;
   o.history=(o.history||[]).filter((h:any)=>BUYER_EVENTS[h.status]).map((h:any)=>({status:BUYER_EVENTS[h.status],at:h.at}));
   o.itemRefunds=(o.itemRefunds||[]).map(({name,quantity,amount,status,requestedAt,processedAt}:any)=>({name,quantity,amount,status,requestedAt,processedAt}));
   if(o.refund)o.refund={status:o.refund.status,amount:o.refund.amount,processedAt:o.refund.processedAt};
@@ -62,11 +68,12 @@ async function currentSettings(){
 const adminName=(admin:any)=>admin?.adminName||admin?.adminEmail||"admin";
 const COMPLAINT_TYPES=["not_received","faulty","not_as_described","wrong_item","other"];
 
-const customerStore = new Elysia()
-  .use(isUser_Authenticated)
-  .use(paystack)
-  .post("/checkout", async ({ body, user, set, paystack_Transaction }) => {
-    const payload=body as any; const requested=Array.isArray(payload.items)?payload.items:[];
+/**
+ * Places an order and starts its Paystack payment. Signed-in buyers and guests go through the
+ * same checks; a guest gets no member price and a private key for following the order.
+ */
+async function placeOrder(user:any, payload:any, set:any, paystack_Transaction:any, opts:{guest?:boolean}={}){
+     const requested=Array.isArray(payload.items)?payload.items:[];
     if(!requested.length){set.status=400;return {message:"Your cart is empty"}}
     // One buyer can't hold the shop's stock with a pile of unpaid checkouts.
     const unpaid=await StoreOrder.countDocuments({user:user._id,stockHeld:true,paymentStatus:{$nin:["Paid","Refunded"]},status:{$nin:["Cancelled","Expired"]},holdExpiresAt:{$gt:new Date()}});
@@ -101,7 +108,8 @@ const customerStore = new Elysia()
     if(!delivery.name||delivery.phone.replace(/\D/g,"").length<10){set.status=400;return {message:"Add your name and a phone number we can reach you on"}}
     if(chosen.method!=="collection"&&delivery.address.length<8){set.status=400;return {message:"Add your full delivery address"}}
     // Premium perk: the member price on ATP's own items only (not on vendors' items, not on delivery).
-    const [{premium},perks]=await Promise.all([membershipOf(user._id),getPerks()]);
+    // Not for guest checkouts: the email typed in isn't proof of membership. Members sign in for it.
+    const [{premium},perks]=opts.guest?[{premium:false},{storeDiscount:0}]:await Promise.all([membershipOf(user._id),getPerks()]);
     const memberDiscount=premium?perks.storeDiscount:0;
     const ownItems=items.filter(item=>!item.vendor).reduce((sum,item)=>sum+item.price*item.quantity,0);
     const itemsTotal=memberDiscount&&ownItems?subtotal-ownItems+memberPrice(ownItems,memberDiscount):subtotal;
@@ -109,29 +117,25 @@ const customerStore = new Elysia()
     // Hold the stock now, so it can't be sold to someone else while this buyer pays.
     const held=await holdStock(items);
     if(!held.ok){set.status=409;return {message:`${held.line.name} has just sold out in that option. Please update your bag.`}}
+    // A guest follows the order through a private link instead of signing in.
+    const accessKey=opts.guest?randomBytes(24).toString("base64url"):undefined;
     const reference=`ATP-STORE-${Date.now()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`;
     let order:any=null;
     for(let attempt=0;attempt<3&&!order;attempt++){
-      try{order=await StoreOrder.create({orderNumber:newOrderNumber(),user:user._id,items,subtotal,total,memberDiscount,deliveryMethod:chosen.method,deliveryFee:chosen.fee,delivery,parts:buildParts(items),paymentReference:reference,stockHeld:true,holdExpiresAt:new Date(Date.now()+HOLD_MINUTES*60_000),history:[{status:"Awaiting payment",at:new Date(),by:"buyer"}]})}
+      try{order=await StoreOrder.create({orderNumber:newOrderNumber(),user:user._id,items,subtotal,total,memberDiscount,deliveryMethod:chosen.method,deliveryFee:chosen.fee,delivery,parts:buildParts(items),paymentReference:reference,stockHeld:true,holdExpiresAt:new Date(Date.now()+HOLD_MINUTES*60_000),history:[{status:"Awaiting payment",at:new Date(),by:opts.guest?"guest":"buyer"}],...(opts.guest?{guest:true,accessKey}:{})})}
       catch(error:any){if(error?.code!==11000||!String(error?.message).includes("orderNumber")){await releaseStock(items);throw error}}
     }
     if(!order){await releaseStock(items);set.status=500;return {message:"Your order could not be created. Please try again."}}
     try{
       const shopOrigin=shopOriginSetting();
-      const payment=await paystack_Transaction({amount:String(Math.round(total*100)),email:user.email,reference,callback_url:`${shopOrigin}/payment/callback?orderId=${order._id}`});
-      return {order:publicOrder(order),paymentUrl:payment.data.authorization_url};
+      const payment=await paystack_Transaction({amount:String(Math.round(total*100)),email:user.email,reference,callback_url:`${shopOrigin}/payment/callback?orderId=${order._id}${accessKey?`&key=${accessKey}`:""}`});
+      return {order:publicOrder(order),paymentUrl:payment.data.authorization_url,...(accessKey?{key:accessKey}:{})};
     }catch(error){await releaseStock(items);await StoreOrder.findByIdAndDelete(order._id);set.status=502;return {message:"Payment could not be started"}}
-  })
-  .get("/orders/me", async ({ user }) => ({orders:(await StoreOrder.find({user:user._id,status:{$ne:"Expired"}}).sort({createdAt:-1})).map(publicOrder)}))
-  // The cart shows the member price before checkout.
-  .get("/member-price", async ({ user }) => {
-    const [{premium},perks]=await Promise.all([membershipOf(user._id),getPerks()]);
-    return {premium,discount:premium?perks.storeDiscount:0,offer:perks.storeDiscount};
-  })
-  .get("/orders/:id/verify", async ({ params:{id}, query, user, set, paystack_VerifyTransaction }) => {
-    if(!mongoose.isValidObjectId(id)){set.status=404;return {message:"We couldn't find that order. Check your orders page."}}
-    const order:any=await StoreOrder.findOne({_id:id,user:user._id});
-    if(!order){set.status=404;return {message:"Order not found"}}
+  
+}
+
+/** Checks a payment with Paystack after the buyer comes back from paying. */
+async function verifyPayment(order:any, query:any, set:any, paystack_VerifyTransaction:any){
     if(order.paymentStatus==="Refunded")return {message:"This order was refunded. Check your orders for details.",order:publicOrder(order),refunded:true};
     if(order.paymentStatus==="Paid")return {message:order.refund?.status==="pending"?"Payment received, and a refund is on its way.":"Payment already confirmed",order:publicOrder(order),refunded:order.refund?.status==="pending"||undefined};
     const reference=String((query as any).reference||"");
@@ -147,11 +151,11 @@ const customerStore = new Elysia()
     if(status==="failed"||status==="reversed"){await failStoreOrder(order,"Payment failed");set.status=400;return {message:"Payment was not successful"}}
     // Abandoned, pending or still processing: not a failure yet. The background check settles it.
     set.status=202;return {message:"Your payment hasn't come through yet. If you paid by bank transfer it can take a few minutes; we'll update your order automatically.",order:publicOrder(order),pending:true};
-  })
-  .post("/orders/:id/complaints", async ({ params:{id}, body, user, set }) => {
-    if(!mongoose.isValidObjectId(id)){set.status=404;return {message:"We couldn't find that order. Check your orders page."}}
-    const order:any=await StoreOrder.findOne({_id:id,user:user._id});
-    if(!order){set.status=404;return {message:"Order not found"}}
+  
+}
+
+/** A return claim on a paid order, from its buyer (signed in, or a guest with the order's link). */
+async function fileClaim(order:any, body:any, set:any){
     if(order.paymentStatus!=="Paid"){set.status=400;return {message:"You can report a problem once an order has been paid for"}}
     const {type,message}=(body||{}) as any;
     if(!COMPLAINT_TYPES.includes(type)){set.status=400;return {message:"Choose what the problem is"}}
@@ -168,11 +172,116 @@ const customerStore = new Elysia()
     if(order.deliveredAt&&type!=="not_received"&&Date.now()-new Date(order.deliveredAt).getTime()>days*86400_000){set.status=400;return {message:`Problems with an item need to be reported within ${days} days of delivery. Contact ATP if you need help.`}}
     if(await StoreComplaint.exists({order:order._id,status:"open"})){set.status=409;return {message:"You already have an open report on this order. We'll be in touch."}}
     const now=new Date();
-    const complaint=await StoreComplaint.create({order:order._id,user:user._id,type,message:String(message).trim(),photos,wants,acknowledgedAt:now,respondBy:addBusinessDays(now,15)});
-    addHistory(order,"Problem reported","buyer",type);await order.save();
+    const complaint=await StoreComplaint.create({order:order._id,user:order.user,type,message:String(message).trim(),photos,wants,acknowledgedAt:now,respondBy:addBusinessDays(now,15)});
+    addHistory(order,"Problem reported",order.guest?"guest":"buyer",type);await order.save();
     await holdForComplaint(order._id);
     await notifyBuyer(order,"complaint_received",complaint.respondBy!.toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"}));
     set.status=201;return {message:"Thanks. We've received your return claim. It's processed within 30 days, and we'll then replace the item, take it back or refund you.",complaint};
+  
+}
+
+
+// ---- Buying as a guest ----
+// No sign-in before paying. The order is kept under an account for the email typed at checkout:
+// the buyer's own ATP account if they have one, or a new shopper account without a password,
+// which they can claim later from the email we send once they've paid. Until then they follow
+// the order, say it arrived and make return claims through a private link to it.
+const GUEST_KEY=/^[A-Za-z0-9_-]{24,64}$/;
+const noGuestOrder={message:"We couldn't find that order. Open it from the link in your order email, or use Find my order on the Help page."};
+/** A guest's order, found by its id and its private key. */
+async function guestOrder(id:string, key:unknown){
+  if(!mongoose.isValidObjectId(id)||!GUEST_KEY.test(String(key||"")))return null;
+  return StoreOrder.findOne({_id:id,accessKey:String(key)});
+}
+/** The account a guest's order is kept under. */
+async function guestBuyer(email:string, fullName:string, phoneNumber:string){
+  const existing:any=await findUserByEmail(email);
+  if(existing)return existing;
+  const user=await User.create({fullName,username:await freeUsername(email),email,phoneNumber,shopper:true,guest:true});
+  await Subscription.create({user:user._id,membership:{status:"Not Paid",plan:"none",autoRenew:false},training:{status:"Not Paid",plan:"none"},paymentHistory:[]});
+  return user;
+}
+const shortDate=(d:any)=>new Date(d).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"});
+
+const guestStore = new Elysia({prefix:"/guest"})
+  .use(paystack)
+  .post("/checkout", async ({ body, set, paystack_Transaction }) => {
+    const payload:any=body||{};
+    if(!Array.isArray(payload.items)||!payload.items.length){set.status=400;return {message:"Your cart is empty"}}
+    const email=String(payload.email||"").trim().toLowerCase();
+    if(!validator.isEmail(email)||email.length>200){set.status=400;return {message:"Enter your email address: we send your receipt and order updates there."}}
+    const name=String(payload.delivery?.name||"").trim().replace(/\s+/g," ").slice(0,120);
+    const phone=String(payload.delivery?.phone||"").trim().slice(0,30);
+    if(!name||phone.replace(/\D/g,"").length<10){set.status=400;return {message:"Add your name and a phone number we can reach you on"}}
+    return placeOrder(await guestBuyer(email,name,phone),payload,set,paystack_Transaction,{guest:true});
+  })
+  .get("/orders/:id", async ({ params:{id}, query, set }) => {
+    const order:any=await guestOrder(id,(query as any).key);
+    if(!order){set.status=404;return noGuestOrder}
+    const [complaints,user]:any=await Promise.all([StoreComplaint.find({order:order._id}).sort({createdAt:-1}).lean(),User.findById(order.user).select("email password").lean()]);
+    return {order:publicOrder(order),complaints:complaints.map(({resolvedBy,...c}:any)=>c),account:{email:user?.email||"",hasPassword:Boolean(user?.password)}};
+  })
+  .get("/orders/:id/verify", async ({ params:{id}, query, set, paystack_VerifyTransaction }) => {
+    const order:any=await guestOrder(id,(query as any).key);
+    if(!order){set.status=404;return noGuestOrder}
+    return verifyPayment(order,query,set,paystack_VerifyTransaction);
+  })
+  .post("/orders/:id/complaints", async ({ params:{id}, query, body, set }) => {
+    const order:any=await guestOrder(id,(query as any).key);
+    if(!order){set.status=404;return noGuestOrder}
+    return fileClaim(order,body,set);
+  })
+  .post("/orders/:id/received", async ({ params:{id}, query, set }) => {
+    const order:any=await guestOrder(id,(query as any).key);
+    if(!order){set.status=404;return noGuestOrder}
+    try{await confirmReceipt(order,"buyer");return {message:"Thanks for confirming. Enjoy your order!",order:publicOrder(order)}}
+    catch(error:any){set.status=400;return {message:error.message}}
+  })
+  // A photo for a return claim on this order.
+  .post("/orders/:id/uploads/proof", async ({ params:{id}, query, body, set }) => {
+    const order:any=await guestOrder(id,(query as any).key);
+    if(!order){set.status=404;return noGuestOrder}
+    if(order.paymentStatus!=="Paid"){set.status=403;return {message:"You can add photos once the order is paid."}}
+    return handleImageUpload(body,set);
+  })
+  // Lost the email? We send the links to every recent order to the address, never to the screen,
+  // and the answer is the same whether or not it has orders.
+  .post("/find", async ({ body, set }) => {
+    const email=String((body as any)?.email||"").trim().toLowerCase();
+    if(!validator.isEmail(email)){set.status=400;return {message:"Enter the email address you used at checkout."}}
+    const sent={message:`If ${email} has orders with ATP ROYALE, we've emailed the links to them. Check your spam folder if nothing arrives in a few minutes.`};
+    const user:any=await findUserByEmail(email);
+    if(!user||!hit(`order-links:${user._id}`,3,60*60_000).ok)return sent;
+    const orders:any[]=await StoreOrder.find({user:user._id,paymentStatus:{$in:["Paid","Refunded"]}}).select("+accessKey").sort({createdAt:-1}).limit(10);
+    if(!orders.length)return sent;
+    for(const order of orders)if(!order.accessKey){order.accessKey=randomBytes(24).toString("base64url");await order.save()}
+    const shop=shopOriginSetting();
+    const list=orders.map(o=>`<li><a href="${shop}/order/${o._id}?key=${o.accessKey}">Order ${esc(o.orderNumber)}</a>, ${shortDate(o.createdAt)}, ${esc(o.status)}</li>`).join("");
+    await sendAtpMail(user.email,"Your ATP ROYALE orders",shopEmail({title:"Your orders",content:`<p>Hi ${esc(String(user.fullName||"there").split(" ")[0])},</p><p>Here are your recent orders. Each link opens the order, where you can follow it, say it arrived, or make a return claim.</p><ul>${list}</ul><p>Keep these links to yourself: anyone with one can see that order. If you didn't ask for this email, you can ignore it.</p>`}),"ATP ROYALE");
+    return sent;
+  });
+
+const customerStore = new Elysia()
+  .use(isUser_Authenticated)
+  .use(paystack)
+  .post("/checkout", ({ body, user, set, paystack_Transaction }) => placeOrder(user, body as any, set, paystack_Transaction))
+  .get("/orders/me", async ({ user }) => ({orders:(await StoreOrder.find({user:user._id,status:{$ne:"Expired"}}).sort({createdAt:-1})).map(publicOrder)}))
+  // The cart shows the member price before checkout.
+  .get("/member-price", async ({ user }) => {
+    const [{premium},perks]=await Promise.all([membershipOf(user._id),getPerks()]);
+    return {premium,discount:premium?perks.storeDiscount:0,offer:perks.storeDiscount};
+  })
+  .get("/orders/:id/verify", async ({ params:{id}, query, user, set, paystack_VerifyTransaction }) => {
+    if(!mongoose.isValidObjectId(id)){set.status=404;return {message:"We couldn't find that order. Check your orders page."}}
+    const order:any=await StoreOrder.findOne({_id:id,user:user._id});
+    if(!order){set.status=404;return {message:"Order not found"}}
+    return verifyPayment(order, query, set, paystack_VerifyTransaction);
+  })
+  .post("/orders/:id/complaints", async ({ params:{id}, body, user, set }) => {
+    if(!mongoose.isValidObjectId(id)){set.status=404;return {message:"We couldn't find that order. Check your orders page."}}
+    const order:any=await StoreOrder.findOne({_id:id,user:user._id});
+    if(!order){set.status=404;return {message:"Order not found"}}
+    return fileClaim(order, body, set);
   })
   // A photo for a problem report.
   // Only buyers with a paid order can upload, since only they can report a problem.
@@ -200,12 +309,12 @@ const adminStore = new Elysia({prefix:"/admin"})
   .get("/customers", async ()=>{
     const bought:any[]=await StoreOrder.aggregate([{$match:{paymentStatus:{$in:["Paid","Refunded"]}}},{$group:{_id:"$user",orders:{$sum:1},spent:{$sum:{$cond:[{$eq:["$paymentStatus","Paid"]},"$total",0]}},lastOrderAt:{$max:"$createdAt"}}}]);
     const byUser=new Map(bought.map(b=>[String(b._id),b]));
-    const users:any[]=await User.find({$or:[{shopper:true},{_id:{$in:bought.map(b=>b._id)}}]}).select("fullName email phoneNumber shopper emailVerified createdAt").sort({createdAt:-1}).limit(2000).lean();
+    const users:any[]=await User.find({$or:[{shopper:true,guest:{$ne:true}},{_id:{$in:bought.map(b=>b._id)}}]}).select("fullName email phoneNumber shopper guest password emailVerified createdAt").sort({createdAt:-1}).limit(2000).lean();
     const subs:any[]=await Subscription.find({user:{$in:users.map(u=>u._id)}},{user:1,membership:1}).lean();
     const subByUser=new Map(subs.map(x=>[String(x.user),x]));
     const now=new Date();
     const customers=users.map(u=>{const b=byUser.get(String(u._id));const m=planState(subByUser.get(String(u._id))?.membership,now);
-      return {_id:u._id,fullName:u.fullName,email:u.email,phoneNumber:u.phoneNumber,kind:u.shopper?"shopper":"member",member:m==="active"||m==="grace",confirmed:u.emailVerified!==false,joinedAt:u.createdAt,orders:b?.orders||0,spent:b?.spent||0,lastOrderAt:b?.lastOrderAt||null}});
+      return {_id:u._id,fullName:u.fullName,email:u.email,phoneNumber:u.phoneNumber,kind:u.guest&&!u.password?"guest":u.shopper?"shopper":"member",member:m==="active"||m==="grace",confirmed:u.emailVerified!==false,joinedAt:u.createdAt,orders:b?.orders||0,spent:b?.spent||0,lastOrderAt:b?.lastOrderAt||null}});
     return {customers};
   })
   .post("/products", async ({body,set})=>{try{const data=body as any;const product=await Product.create({...readProduct(data),slug:slugify(data.slug||data.name)});set.status=201;return {message:"Product created",product}}catch(error:any){set.status=error?.code===11000?409:400;return {message:error?.code===11000?"That product slug already exists":"Product could not be created"}}})
@@ -383,4 +492,4 @@ export default new Elysia({prefix:"/store"})
   .get("/delivery-states", async ()=>{const areas=deliveryAreas((await StoreSettings.findOne({key:"primary"}).lean())||{});return {states:areas.map(a=>a.state),areas}})
   .get("/products", async ()=>({products:(await Product.find({active:true,price:{$gt:0}}).sort({createdAt:-1})).map(publicProduct)}))
   .get("/products/:slug", async ({params:{slug},set})=>{const found=await Product.findOne({slug,active:true,price:{$gt:0}});const product=found?publicProduct(found):null;if(!product){set.status=404;return {message:"Product not found"}}return {product}})
-  .use(customerStore).use(adminStore);
+  .use(guestStore).use(customerStore).use(adminStore);
