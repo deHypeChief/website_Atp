@@ -55,7 +55,7 @@ function StoreManager() {
   const [form, setForm] = useState<any>(emptyProduct)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
-  const { data = { products: [], orders: [], revenue: 0, paidOrders: 0, settings: null, openComplaints: 0 }, isLoading } = useQuery({ queryKey: ['store-overview'], queryFn: getStoreOverview })
+  const { data = { products: [], orders: [], revenue: 0, paidOrders: 0, settings: null, openComplaints: 0 }, isLoading } = useQuery({ queryKey: ['store-overview'], queryFn: getStoreOverview, refetchInterval: 30_000 })
   const refresh = () => qc.invalidateQueries({ queryKey: ['store-overview'] })
   const close = () => { setEditing(null); setForm(emptyProduct); setError('') }
 
@@ -246,7 +246,7 @@ function StoreManager() {
           ? <Button asChild size="sm"><Link to="/vendors" search={{ tab: 'review' } as never}>Review and set price</Link></Button>
           : <Button variant="outline" size="sm" onClick={() => edit(product)}><Pencil className="h-4 w-4 mr-2" />Edit</Button>}
       </article>
-    })}</div> : tab === 'orders' ? <OrdersTab orders={data.orders} onChanged={refresh} /> : tab === 'complaints' ? <ComplaintsTab onChanged={refresh} /> : tab === 'customers' ? <CustomersTab /> : null}
+    })}</div> : tab === 'orders' ? <OrdersTab orders={data.orders} onChanged={refresh} deadlines={(data as any).vendorDeadlines} /> : tab === 'complaints' ? <ComplaintsTab onChanged={refresh} /> : tab === 'customers' ? <CustomersTab /> : null}
   </div>
 }
 

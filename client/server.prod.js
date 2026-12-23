@@ -71,6 +71,12 @@ function pageHtml(pathname) {
   return setMeta(html, "property", "og:url", `${SITE}${pathname}`);
 }
 
+// A built file that no longer exists (an open tab from before an update asking for an old
+// script) gets a real "not found". Sending the page instead would break that tab until a hard
+// refresh; with a 404 the app notices and reloads itself onto the new version.
+const BUILT_FILE = /\.(js|mjs|css|map|json|woff2?|ttf|png|jpe?g|webp|avif|gif|svg|ico|mp4|webm)$/i;
+const gone = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } });
+
 serve({
   port: Number(process.env.PORT || 3000),
   async fetch(req) {
@@ -81,6 +87,7 @@ serve({
     try {
       let data;
       let type;
+      if (!existsSync(filePath) && BUILT_FILE.test(url.pathname)) return gone();
       if (!existsSync(filePath) || url.pathname.endsWith("/") || url.pathname === "/index.html") {
         ext = ".html";
         data = Buffer.from(pageHtml(url.pathname === "/index.html" ? "/" : url.pathname));

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/page/page'
+import { DEFAULT_DEADLINES, NowCard, VendorPartCard, nowLine, orderNow, partNow, type Deadlines } from './vendorParts'
 import { cancelStoreOrder, checkVendorPart, markStoreOrderReceived, refundStoreItem, refundStoreOrder, updateStoreOrderStatus, uploadDeliveryProof } from '@/apis/endpoints'
 
 /**
@@ -16,11 +17,11 @@ import { cancelStoreOrder, checkVendorPart, markStoreOrderReceived, refundStoreI
 export const money = (value: number) => `₦${Number(value || 0).toLocaleString('en-NG')}`
 const when = (d?: string) => d ? new Date(d).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 const errorText = (e: any) => e?.response?.data?.message || 'Something went wrong. Try again.'
-const PART: Record<string, string> = { to_send: 'Not at ATP yet', checked: 'Checked at ATP', shipped: 'Checked at ATP', delivered: 'Checked at ATP', cancelled: 'Cancelled' }
 const METHOD: Record<string, string> = { abuja: 'Delivery in Abuja', nationwide: 'Delivery outside Abuja', collection: 'Collect from ATP' }
 
 const FILTERS = [
   ['action', 'To pack and ship', (o: any) => o.paymentStatus === 'Paid' && o.status === 'Processing'],
+  ['vendors', 'Waiting on vendors', (o: any) => o.paymentStatus === 'Paid' && o.status === 'Processing' && (o.parts || []).some((p: any) => p.vendor && partNow(o, p).who === 'vendor')],
   ['shipped', 'On the way', (o: any) => o.status === 'Shipped'],
   ['delivered', 'Delivered', (o: any) => o.status === 'Delivered'],
   ['unpaid', 'Awaiting payment', (o: any) => o.status === 'Awaiting payment'],
@@ -39,7 +40,7 @@ export function OrderBadges({ order }: { order: any }) {
   </span>
 }
 
-export function OrdersTab({ orders, onChanged }: { orders: any[], onChanged: () => void }) {
+export function OrdersTab({ orders, onChanged, deadlines = DEFAULT_DEADLINES }: { orders: any[], onChanged: () => void, deadlines?: Deadlines }) {
   const [filter, setFilter] = useState<string>('action')
   const [openId, setOpenId] = useState<string | null>(null)
   const test = FILTERS.find(f => f[0] === filter)![2]
@@ -55,15 +56,16 @@ export function OrdersTab({ orders, onChanged }: { orders: any[], onChanged: () 
           <span className="flex flex-wrap items-center gap-2"><strong>{order.orderNumber}</strong><OrderBadges order={order} /></span>
           <span className="mt-1 block text-sm">{order.user?.fullName || order.delivery?.name || 'Customer'} · {METHOD[order.deliveryMethod] || 'Delivery'}</span>
           <span className="block text-sm text-muted-foreground">{order.items.map((i: any) => `${i.quantity}× ${i.name}${i.size ? ` / ${i.size}` : ''}${i.color ? ` / ${i.color}` : ''}`).join(', ')}</span>
+          {(() => { const line = nowLine(order, deadlines); return line && <span className={`mt-1 block text-sm font-medium ${line.late ? 'text-destructive' : line.who === 'vendor' ? 'text-amber-700 dark:text-amber-300' : 'text-sky-700 dark:text-sky-300'}`}>{line.late ? 'Late: ' : ''}{line.text}</span> })()}
         </span>
         <span className="text-right"><strong>{money(order.total)}</strong><span className="block text-xs text-muted-foreground">{when(order.createdAt)}</span></span>
       </button>)}
     </div>}
-    <OrderSheet order={open} onClose={() => setOpenId(null)} onChanged={onChanged} />
+    <OrderSheet order={open} onClose={() => setOpenId(null)} onChanged={onChanged} deadlines={deadlines} />
   </div>
 }
 
-function OrderSheet({ order, onClose, onChanged }: { order: any, onClose: () => void, onChanged: () => void }) {
+function OrderSheet({ order, onClose, onChanged, deadlines }: { order: any, onClose: () => void, onChanged: () => void, deadlines: Deadlines }) {
   const [mode, setMode] = useState<'' | 'cancel' | 'refund' | 'item' | 'received' | 'check' | 'delivered'>('')
   const [checkVendor, setCheckVendor] = useState('')
   const [failAction, setFailAction] = useState<'replace' | 'refund'>('replace')
@@ -99,14 +101,6 @@ function OrderSheet({ order, onClose, onChanged }: { order: any, onClose: () => 
   // ATP ships only once every vendor's items have reached ATP and passed the check.
   const waitingParts = (order.parts || []).filter((p: any) => p.vendor && p.status === 'to_send')
   const vendorName = (id: string) => order.parts.find((p: any) => String(p.vendor?._id || p.vendor) === id)?.vendor?.businessName || 'the vendor'
-  const partState = (p: any) => {
-    if (p.status !== 'to_send') return ''
-    const last = (p.checks || []).at(-1)
-    if (last && !last.ok) return `Failed check: ${last.note}. Waiting for a replacement`
-    if (p.droppedAt) return `Vendor says they brought it ${when(p.droppedAt)}`
-    if (p.confirmedAt) return `Vendor has it (confirmed ${when(p.confirmedAt)}), bringing it to ATP`
-    return 'Waiting for the vendor to confirm they have it'
-  }
   const pickPhoto = async (file?: File) => {
     if (!file) return
     setUploading(true)
@@ -121,6 +115,27 @@ function OrderSheet({ order, onClose, onChanged }: { order: any, onClose: () => 
       </SheetHeader>
       <div className="mt-4 space-y-5 text-sm">
         <OrderBadges order={order} />
+        <NowCard now={orderNow(order, deadlines)} />
+        {msg && <p role="status" className={msg.ok ? 'text-[#4d7a00] dark:text-[#a6e22e]' : 'text-destructive'}>{msg.text}</p>}
+        {(order.parts || []).some((p: any) => p.vendor) && <section className="space-y-2">
+          <h3 className="font-medium">Vendors <span className="font-normal text-muted-foreground">· they bring their items to ATP; ATP checks them and ships the order</span></h3>
+          {order.parts.filter((p: any) => p.vendor).map((p: any) => <VendorPartCard key={String(p.vendor._id || p.vendor)} order={order} part={p} deadlines={deadlines} busy={check.isPending}
+            onDone={done}
+            onCheck={() => { if (window.confirm(`Have you got ${p.vendor.businessName}'s items in hand and checked them? This makes the vendor owed for them.`)) check.mutate({ id: order._id, vendorId: String(p.vendor._id), ok: true }) }}
+            onFailCheck={() => { setMode('check'); setCheckVendor(String(p.vendor._id)); setReason(''); setMsg(null) }} />)}
+        {mode === 'check' && <form className="space-y-3 rounded-lg border border-destructive/40 p-3" onSubmit={e => {
+          e.preventDefault()
+          if (failAction === 'refund' && !confirmMoney(`Refund the buyer for ${vendorName(checkVendor)}'s items through Paystack?`)) return
+          check.mutate({ id: order._id, vendorId: checkVendor, ok: false, note: reason, failAction })
+        }}>
+          <h3 className="font-medium">{vendorName(checkVendor)}'s items failed the check</h3>
+          <label className="grid gap-1.5">What's wrong (the vendor sees this)<Textarea required minLength={3} value={reason} placeholder="e.g. Frame cracked near the throat; not the colour ordered" onChange={e => setReason(e.target.value)} /></label>
+          <label className="flex items-start gap-2"><input type="radio" className="mt-1" checked={failAction === 'replace'} onChange={() => setFailAction('replace')} /><span>Ask the vendor for a replacement<span className="block text-xs text-muted-foreground">They collect this one and have 2 days to bring another.</span></span></label>
+          <label className="flex items-start gap-2"><input type="radio" className="mt-1" checked={failAction === 'refund'} onChange={() => setFailAction('refund')} /><span>Refund the buyer for these items<span className="block text-xs text-muted-foreground">Needs Finance or Owner. The vendor collects their item and isn't paid.</span></span></label>
+          <div className="flex gap-2"><Button type="submit" variant={failAction === 'refund' ? 'destructive' : 'default'} disabled={check.isPending}>{check.isPending ? 'Saving…' : 'Save'}</Button><Button type="button" variant="ghost" onClick={reset}>Back</Button></div>
+        </form>}
+
+        </section>}
         {order.dispute?.status && !order.dispute?.resolvedAt && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-destructive">The buyer's bank has opened a chargeback ({order.dispute.reason || 'no reason given'}). Respond in the Paystack Dashboard with the delivery proof.</p>}
         {order.refund?.status === 'failed' && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-destructive">The refund failed: {order.refund.error}. Try again, or refund from the Paystack Dashboard.</p>}
         <section>
@@ -137,19 +152,6 @@ function OrderSheet({ order, onClose, onChanged }: { order: any, onClose: () => 
           <h3 className="mb-1 font-medium">Items</h3>
           <ul className="space-y-1">{order.items.map((i: any, n: number) => <li key={n} className="flex justify-between gap-3"><span>{i.quantity}× {i.name}{i.size ? ` · size ${i.size}` : ''}{i.color ? ` · ${i.color}` : ''}{i.vendor && <span className="block text-xs text-muted-foreground">From {i.vendor.businessName || 'a vendor'} ({i.vendor.phone}) · they get {money((i.vendorPrice || 0) * i.quantity)}</span>}</span><span className="text-right">{money(i.price * i.quantity)}{i.refundedQuantity > 0 && <span className="block text-xs text-muted-foreground">{i.refundedQuantity} refunded</span>}{paid && !refundUnderway && !closed && lineLeft(i) > 0 && !mode && <button type="button" className="block text-xs underline" onClick={() => { setMode('item'); setItemIndex(n); setItemQty(lineLeft(i)); setReason(''); setRestock(true); setMsg(null) }}>Refund this item</button>}</span></li>)}</ul>
           {(order.itemRefunds || []).length > 0 && <div className="mt-2 space-y-1 text-xs">{order.itemRefunds.map((r: any, n: number) => <p key={n} className={r.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}>Item refund: {r.quantity}× {r.name}, {money(r.amount)}, {r.status === 'processed' ? 'refunded' : r.status === 'failed' ? `failed (${r.error})` : 'on its way'} · {r.by}</p>)}</div>}
-          {(order.parts || []).some((p: any) => p.vendor) && <div className="mt-2 space-y-2 rounded-md bg-muted/50 p-2 text-xs">
-            <p className="font-medium">Vendor items coming to ATP</p>
-            {order.parts.filter((p: any) => p.vendor).map((p: any, n: number) => <div key={n} className="space-y-1">
-              <p className="flex justify-between gap-3"><span className="font-medium">{p.vendor.businessName} ({p.vendor.phone})</span><span>{PART[p.status] || p.status}</span></p>
-              {partState(p) && <p className="text-muted-foreground">{partState(p)}</p>}
-              {p.note && <p className="text-muted-foreground">Vendor says: {p.note}</p>}
-              {p.status !== 'to_send' && p.status !== 'cancelled' && p.checkedAt && <p className="text-muted-foreground">Checked {when(p.checkedAt)}{p.checkedBy ? ` by ${p.checkedBy}` : ''}. The vendor is owed for it.</p>}
-              {paid && p.status === 'to_send' && !closed && !mode && <div className="flex flex-wrap gap-2 pt-1">
-                <Button size="sm" onClick={() => { if (window.confirm(`Have you got ${p.vendor.businessName}'s items in hand and checked them? This makes the vendor owed for them.`)) check.mutate({ id: order._id, vendorId: String(p.vendor._id), ok: true }) }} disabled={check.isPending}>Received and checked OK</Button>
-                <Button size="sm" variant="outline" onClick={() => { setMode('check'); setCheckVendor(String(p.vendor._id)); setReason(''); setMsg(null) }}>Failed check</Button>
-              </div>}
-            </div>)}
-          </div>}
           <dl className="mt-2 space-y-1 border-t pt-2">
             {order.memberDiscount > 0 && <div className="flex justify-between text-muted-foreground"><dt>Premium member price ({order.memberDiscount}% off)</dt><dd>{money(itemsTotal)}</dd></div>}
             <div className="flex justify-between text-muted-foreground"><dt>Delivery</dt><dd>{order.deliveryFee ? money(order.deliveryFee) : 'Free'}</dd></div>
@@ -161,8 +163,6 @@ function OrderSheet({ order, onClose, onChanged }: { order: any, onClose: () => 
           <ol className="space-y-1">{(order.history || []).map((h: any, n: number) => <li key={n} className="flex justify-between gap-3"><span>{h.status}{h.note ? ` · ${h.note}` : ''}{h.by && h.by !== 'system' ? <span className="text-muted-foreground"> · {h.by}</span> : null}</span><span className="text-muted-foreground">{when(h.at)}</span></li>)}</ol>
           <p className="mt-1 text-xs text-muted-foreground">Paystack reference: {order.paymentReference}</p>
         </section>
-
-        {msg && <p role="status" className={msg.ok ? 'text-[#4d7a00] dark:text-[#a6e22e]' : 'text-destructive'}>{msg.text}</p>}
 
         {order.deliveryProof && (order.deliveryProof.photo || order.deliveryProof.note) && <div className="rounded-md bg-muted/50 p-2 text-xs"><p className="font-medium">Proof of delivery</p>{order.deliveryProof.note && <p>{order.deliveryProof.note}</p>}{order.deliveryProof.photo && <a href={order.deliveryProof.photo} target="_blank" rel="noreferrer"><img src={order.deliveryProof.photo} alt="Delivery proof" className="mt-1 h-24 rounded object-cover" /></a>}<p className="text-muted-foreground">{order.deliveryProof.by} · {when(order.deliveryProof.at)}</p></div>}
         {order.receivedAt && <p className="rounded-md bg-muted/50 p-2 text-xs">Buyer confirmed receipt {when(order.receivedAt)}{order.receivedBy && order.receivedBy !== 'buyer' ? ` (recorded by ${order.receivedBy})` : ''}.</p>}
@@ -180,18 +180,6 @@ function OrderSheet({ order, onClose, onChanged }: { order: any, onClose: () => 
           <p className="text-xs text-muted-foreground">Only after you've spoken to the buyer and they've said everything arrived and is right. This closes the order.</p>
           <label className="grid gap-1.5">Note (optional)<Textarea value={reason} placeholder="e.g. Called Amaka at 3pm, all fine" onChange={e => setReason(e.target.value)} /></label>
           <div className="flex gap-2"><Button type="submit" disabled={received.isPending}>{received.isPending ? 'Saving…' : 'Confirm'}</Button><Button type="button" variant="ghost" onClick={reset}>Back</Button></div>
-        </form>}
-
-        {mode === 'check' && <form className="space-y-3 border-t pt-4" onSubmit={e => {
-          e.preventDefault()
-          if (failAction === 'refund' && !confirmMoney(`Refund the buyer for ${vendorName(checkVendor)}'s items through Paystack?`)) return
-          check.mutate({ id: order._id, vendorId: checkVendor, ok: false, note: reason, failAction })
-        }}>
-          <h3 className="font-medium">{vendorName(checkVendor)}'s items failed the check</h3>
-          <label className="grid gap-1.5">What's wrong (the vendor sees this)<Textarea required minLength={3} value={reason} placeholder="e.g. Frame cracked near the throat; not the colour ordered" onChange={e => setReason(e.target.value)} /></label>
-          <label className="flex items-start gap-2"><input type="radio" className="mt-1" checked={failAction === 'replace'} onChange={() => setFailAction('replace')} /><span>Ask the vendor for a replacement<span className="block text-xs text-muted-foreground">They collect this one and have 2 days to bring another.</span></span></label>
-          <label className="flex items-start gap-2"><input type="radio" className="mt-1" checked={failAction === 'refund'} onChange={() => setFailAction('refund')} /><span>Refund the buyer for these items<span className="block text-xs text-muted-foreground">Needs Finance or Owner. The vendor collects their item and isn't paid.</span></span></label>
-          <div className="flex gap-2"><Button type="submit" variant={failAction === 'refund' ? 'destructive' : 'default'} disabled={check.isPending}>{check.isPending ? 'Saving…' : 'Save'}</Button><Button type="button" variant="ghost" onClick={reset}>Back</Button></div>
         </form>}
 
         {mode === 'delivered' && <form className="space-y-3 border-t pt-4" onSubmit={e => { e.preventDefault(); status.mutate({ id: order._id, status: 'Delivered', proof: { photo: proofPhoto, note: reason } }) }}>

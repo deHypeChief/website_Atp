@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import "./libs/styles/global.css"
 import App from './routes/layout'
 import { startIdleSignOut } from './libs/idle'
+import { watchForUpdates } from './libs/freshness'
 import {
   QueryClient,
   QueryClientProvider,
@@ -21,6 +22,9 @@ startIdleSignOut({
     else window.location.reload()
   },
 })
+
+// Open tabs move onto a new version of the site by themselves (see libs/freshness).
+watchForUpdates('/version.json')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

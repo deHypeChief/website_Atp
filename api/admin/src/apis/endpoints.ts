@@ -200,6 +200,8 @@ export const updateStoreProduct = async ({id,payload}:{id:string,payload:any}) =
 export const archiveStoreProduct = async (id:string) => (await api.delete(`/store/admin/products/${id}`)).data;
 export const updateStoreOrderStatus = async ({id,status,proof}:{id:string,status:string,proof?:{photo?:string,note?:string}}) => (await api.put(`/store/admin/orders/${id}/status`, {status,proof})).data;
 /** ATP has received a vendor's items: they passed the check (vendor now owed), or failed (vendor replaces it, or the buyer is refunded). */
+/** ATP acting on a vendor's part: they have it, it's at ATP, a reminder email, or a note of a call. */
+export const vendorPartAction = async ({ id, vendorId, action, note }: { id: string, vendorId: string, action: 'have-it' | 'at-atp' | 'remind' | 'note', note?: string }) => (await api.post(`/store/admin/orders/${id}/parts/${vendorId}/${action}`, { note })).data;
 export const checkVendorPart = async ({ id, vendorId, ok, note, failAction }: { id: string, vendorId: string, ok: boolean, note?: string, failAction?: 'replace' | 'refund' }) => (await api.post(`/store/admin/orders/${id}/parts/${vendorId}/check`, { ok, note, failAction })).data
 export const uploadDeliveryProof = async (file: File) => { const form = new FormData(); form.append('image', file); return (await api.post(`/store/admin/uploads/proof`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data as { message: string, imageUrl: string } }
 export const updateStoreSettings = async (payload:any) => (await api.put('/store/admin/settings', payload)).data;
