@@ -22,6 +22,20 @@ const Arrow = () => <Icon icon="solar:arrow-right-linear" aria-hidden="true" />
 const FILM = size => `${BASE_PATH}/media/atp-outfits-${size}.mp4`
 const FILM_POSTER = `${BASE_PATH}/media/atp-outfits-poster.webp`
 
+/** True on phones and small tablets (the layout where the hero shows one photo at a time). */
+function useNarrow() {
+  const query = '(max-width: 960px)'
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.(query).matches))
+  useEffect(() => {
+    const list = window.matchMedia?.(query)
+    if (!list) return undefined
+    const change = () => setNarrow(list.matches)
+    list.addEventListener('change', change)
+    return () => list.removeEventListener('change', change)
+  }, [])
+  return narrow
+}
+
 /** ATP's outfits film: plays only while it is on screen, and shows a still for reduced motion. */
 function StoryFilm() {
   const ref = useRef(null)
@@ -51,7 +65,10 @@ export default function Home() {
   const featured = products.filter(product => product.featured)
   const sellers = (featured.length >= 8 ? featured : [...featured, ...products.filter(p => !p.featured)]).slice(0, 8)
   const own = hasPhoto(settings.heroImage) ? settings.heroImage : ''
-  const slides = CAMPAIGN.hero
+  // Large screens show the photos in pairs; phones show one at a time, so they go through every
+  // photo in turn instead of only the first of each pair.
+  const narrow = useNarrow()
+  const slides = narrow ? CAMPAIGN.hero.flat().map(photo => [photo]) : CAMPAIGN.hero
   // `ready`: photos load one slide ahead of the one on screen, not all at once.
   const [{ slide, prev, ready }, setSlides] = useState({ slide: 0, prev: -1, ready: 2 })
   const go = next => setSlides(state => state.slide === next ? state : { slide: next, prev: state.slide, ready: Math.max(state.ready, next + 2) })
@@ -64,6 +81,9 @@ export default function Home() {
     touch.current = null
     if (Math.abs(dx) > 44) go((slide + (dx < 0 ? 1 : slides.length - 1)) % slides.length)
   }
+  // Switching between the two layouts (a phone turned sideways) starts the show again.
+  const [layout, setLayout] = useState(narrow)
+  if (layout !== narrow) { setLayout(narrow); setSlides({ slide: 0, prev: -1, ready: 2 }) }
   useEffect(() => {
     if (reducedMotion()) return undefined
     const t = setTimeout(() => go((slide + 1) % slides.length), 6500)
@@ -130,8 +150,8 @@ export default function Home() {
     <section className="Hero" aria-roledescription="carousel" aria-label="ATP ROYALE">
       <div className="HeroMedia" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
         {slides.map((pair, i) => <div key={i} className={`HeroSlide${i === slide ? ' on' : ''}${i === prev ? ' was' : ''}`} aria-hidden={i !== slide}>
-          {i < ready && <><div className="HeroHalf L"><Photo photo={pair[0]} src={i === 0 && own ? own : undefined} priority={i === 0} sizes="(max-width: 720px) 100vw, 60vw" widths={[480, 700, 1100, 1600]} /></div>
-          <div className="HeroHalf R"><Photo photo={pair[1]} priority={i === 0} sizes="51vw" widths={[480, 700, 1100, 1600]} /></div></>}
+          {i < ready && <><div className="HeroHalf L"><Photo photo={pair[0]} src={i === 0 && own ? own : undefined} priority={i === 0} sizes="(max-width: 960px) 100vw, 60vw" widths={[480, 700, 1100, 1600]} /></div>
+          {pair[1] && <div className="HeroHalf R"><Photo photo={pair[1]} priority={i === 0} sizes="51vw" widths={[480, 700, 1100, 1600]} /></div>}</>}
         </div>)}
       </div>
       <div className="HeroShade" />
