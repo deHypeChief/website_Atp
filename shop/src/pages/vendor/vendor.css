@@ -16,14 +16,11 @@
 .VdMuted { color: var(--muted); margin: 0 0 10px; }
 .VdSmall { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
 .VdSmall a { font-weight: 600; }
-.VdForm { display: grid; gap: 16px; }
-.VdField { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
-.VdField > span small, .VdField small { font-weight: 400; color: var(--muted); }
+.VdForm { display: grid; gap: 22px; }
 .Vd input, .Vd select, .Vd textarea { width: 100%; font: inherit; font-size: 16px; font-weight: 400; min-height: 48px; padding: 10px 12px; border: 1px solid #cfc9ba; border-radius: 2px; background: var(--white); color: var(--navy); }
 .Vd input[type='checkbox'], .Vd input[type='radio'] { min-height: 0; accent-color: var(--navy); }
 .Vd textarea { min-height: 100px; resize: vertical; }
 .Vd input:focus, .Vd select:focus, .Vd textarea:focus { outline: 0; border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
-.VdGrid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .VdButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 2px; border: 1px solid var(--navy); background: var(--navy); color: var(--chalk); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
 .VdButton:hover { background: var(--navy-soft); }
 .VdButton:disabled { opacity: .5; cursor: not-allowed; }
@@ -256,3 +253,51 @@
 .VdDetailAdd button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--navy-soft); border-radius: 99px; background: var(--white); color: var(--navy); font-size: 13px; font-weight: 600; cursor: pointer; }
 .VdDetailAdd button svg { width: 15px; height: 15px; }
 @media (max-width: 520px) { .VdDetail { grid-template-columns: 20px minmax(0, 1fr) 24px; } .VdDetail input, .VdDetail select { grid-column: 2 / 4; } .VdDetail button { grid-row: 1; grid-column: 3; } }
+
+/* ---------- Forms: one layout for every vendor form ----------
+   Label on top, input, hint under it. Two columns from 640px up, one on phones.
+   Rows line up because every cell starts at the top, so a hint under one field
+   never pushes its neighbour's input out of line. */
+.VdField { display: grid; gap: 7px; align-content: start; min-width: 0; font-weight: 400; }
+.VdField > label, .VdField > span { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--navy); }
+.VdField > label small, .VdField > span small { font-weight: 400; color: var(--muted); }
+.VdHint, .VdField > small { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.VdGrid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (min-width: 640px) {
+  .VdGrid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; }
+  .VdGrid2 > .wide { grid-column: 1 / -1; }
+}
+.VdGroup { margin: 0; padding: 22px 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; display: grid; gap: 14px; }
+.VdGroup legend { float: left; width: 100%; padding: 0; margin: 0 0 2px; font-size: 16px; font-weight: 700; color: var(--navy); }
+.VdGroup legend + * { clear: both; }
+.VdGroup .VdMuted { margin: -8px 0 0; font-size: 14px; }
+.VdCard > .VdForm > .VdGroup:first-child, .VdForm > p.VdMuted + .VdGroup { border-top: 0; padding-top: 4px; }
+.Vd input::-ms-reveal, .Vd input::-ms-clear { display: none; }
+
+/* Password with a show/hide eye inside the box */
+.VdPw { position: relative; }
+.VdPw input { padding-right: 54px; }
+.VdPw button { position: absolute; top: 0; right: 0; bottom: 0; width: 50px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0 12px 12px 0; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.VdPw button svg { width: 22px; height: 22px; }
+.VdPw button:hover, .VdPw button[aria-pressed='true'] { color: var(--gold); }
+.VdPw button:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
+
+/* Buttons sit at their own width on a wide form, and fill the width on a phone or a narrow sign-in card. */
+.VdForm > .VdButton { justify-self: start; min-width: 220px; }
+.VdAuth:not(.VdAuthWide) .VdForm > .VdButton { justify-self: stretch; }
+.VdFormEnd { padding-top: 6px; }
+.Vd :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.Vd input:focus-visible, .Vd select:focus-visible, .Vd textarea:focus-visible { outline: 0; }
+
+/* Item form: photo slots stay a sensible size on a big screen; one stock number is a short box. */
+.VdSlots { max-width: 460px; }
+.VdStockOne { max-width: 200px; }
+
+@media (max-width: 639px) {
+  .VdCard { padding: 20px 16px; }
+  .VdForm > .VdButton, .VdFormEnd .VdButton { justify-self: stretch; width: 100%; }
+  .VdFormEnd { flex-direction: column; align-items: stretch; }
+  .VdStockOne { max-width: none; }
+  .VdCheck { font-size: 14px; }
+  .VdCheck input { width: 22px; height: 22px; }
+}
