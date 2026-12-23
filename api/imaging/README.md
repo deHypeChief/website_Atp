@@ -9,8 +9,12 @@ Two models look at each photo, both run through rembg:
 - **U2-Net** (`u2net`, Apache 2.0) finds the whole item, including stripes, prints and pale panels.
 - **IS-Net** (`isnet-general-use`, MIT) draws the sharp edge.
 
-The cut-out keeps everything U2-Net found and takes its edge from IS-Net, fills small gaps inside
-the item, and firms the edge against the photo. Using IS-Net alone dropped parts of patterned items.
+Then a colour pass (OpenCV GrabCut, on a brightened copy of the photo) decides the parts the models
+were unsure of: what they are sure of teaches it the item's colours, the floor around it teaches it the
+background's. This is what keeps the sleeves of a dark jersey photographed on a dark floor in dim light,
+which both models alone cut off. It may only add areas the models at least faintly saw, so the floor,
+shadows and things lying next to the item stay out. Small gaps inside the item are filled and the edge
+is firmed against the photo, so there is no halo. Using IS-Net alone dropped whole parts of items.
 
 Straightening: clothing, bags and most kit are mirror-symmetric when upright, so the item is turned
 (up to 35°) to the angle where its two halves match. Items with no clear upright (a single shoe

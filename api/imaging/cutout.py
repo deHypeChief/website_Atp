@@ -26,6 +26,7 @@ SHAPE_MODEL = os.environ.get("CUTOUT_SHAPE_MODEL", "u2net")
 CANVAS = (1600, 2000)          # width, height: the shop's 4:5 product frame
 FILL = 0.84                    # the item fills at most this share of the frame
 MAX_INPUT = 2048               # longest side sent to the models
+WORK = 640                     # longest side for the colour pass (GrabCut)
 MAX_TILT = 35                  # straighten photos tilted by up to this many degrees
 MIN_TILT = 1.5                 # smaller tilts are left alone
 
@@ -100,34 +101,72 @@ def _guided(guide: np.ndarray, src: np.ndarray, radius: int, eps: float) -> np.n
     return mean(a) * guide + mean(b)
 
 
+def _brighten(rgb: np.ndarray) -> np.ndarray:
+    """Lift shadows and local contrast, so dark fabric on a dark floor separates by colour."""
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    lab[..., 0] = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8)).apply(lab[..., 0])
+    out = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+    return cv2.LUT(out, (255 * (np.arange(256) / 255) ** 0.7).astype(np.uint8))
+
+
+def _extent(rgb: np.ndarray, detail: np.ndarray, shape: np.ndarray) -> np.ndarray:
+    """
+    Where the item is, found by colour (GrabCut) and seeded by the models.
+
+    On dim photos of dark items the models only half-see parts such as sleeves. What they are
+    sure of teaches GrabCut the item's colours, what lies well outside teaches it the floor's,
+    and GrabCut then decides the faint parts in between. Runs at about 640px, so it is quick.
+    """
+    h, w = shape.shape
+    scale = WORK / max(h, w)
+    size = (max(1, round(w * scale)), max(1, round(h * scale)))
+    small = _brighten(cv2.resize(rgb, size, interpolation=cv2.INTER_AREA))
+    d = cv2.resize(detail, size, interpolation=cv2.INTER_AREA)
+    u = cv2.resize(shape, size, interpolation=cv2.INTER_AREA)
+
+    seen = _main_parts((d > 0.08) | (u > 0.3)).astype(np.uint8)
+    hull = np.zeros_like(seen)
+    cv2.fillConvexPoly(hull, cv2.convexHull(cv2.findNonZero(seen)), 1)
+    reach = max(3, round(WORK * 0.06))
+    zone = cv2.dilate(hull, np.ones((reach, reach), np.uint8))
+    sure = cv2.erode((((u > 0.9) & (d > 0.3)) | (u > 0.97)).astype(np.uint8), np.ones((9, 9), np.uint8))
+
+    labels = np.full(seen.shape, cv2.GC_BGD, np.uint8)
+    labels[zone > 0] = cv2.GC_PR_BGD
+    labels[seen > 0] = cv2.GC_PR_FGD
+    labels[sure > 0] = cv2.GC_FGD
+    if not (labels == cv2.GC_FGD).any() or (labels == cv2.GC_BGD).sum() < 500:
+        return cv2.resize(seen, (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
+    try:
+        cv2.grabCut(small, labels, None, np.zeros((1, 65)), np.zeros((1, 65)), 5, cv2.GC_INIT_WITH_MASK)
+    except cv2.error:
+        return cv2.resize(seen, (w, h), interpolation=cv2.INTER_NEAREST).astype(bool)
+    found = ((labels == cv2.GC_FGD) | (labels == cv2.GC_PR_FGD)).astype(np.uint8)
+    found = cv2.morphologyEx(found, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    found = _main_parts(found > 0).astype(np.float32)
+    return cv2.resize(cv2.GaussianBlur(found, (5, 5), 0), (w, h), interpolation=cv2.INTER_LINEAR) > 0.5
+
+
 def _alpha(image: Image.Image) -> np.ndarray:
     """The item's transparency mask, 0 to 255."""
+    rgb = np.array(image)
     detail = _mask(image, DETAIL_MODEL).astype(np.float32) / 255
     shape = _mask(image, SHAPE_MODEL).astype(np.float32) / 255
 
     h, w = detail.shape
     unit = max(3, round(min(h, w) * 0.012))
-    # Where the item is: the shape model's region, limited to parts the detail model also found
-    # (so a second object the shape model picked up isn't added).
-    detail_parts = _main_parts(detail > 0.5)
-    shape_solid = shape > 0.5
-    count, labels = cv2.connectedComponents(shape_solid.astype(np.uint8), connectivity=8)
-    overlap = np.unique(labels[detail_parts & shape_solid])
-    shape_solid = np.isin(labels, overlap[overlap > 0])
-    # Inside the shape (away from its soft edge) everything is item; at the edge, trust the detail model.
-    core = cv2.erode(shape_solid.astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool)
-    alpha = np.maximum(detail, core.astype(np.float32))
-    alpha[~cv2.dilate(shape_solid.astype(np.uint8), np.ones((unit * 2, unit * 2), np.uint8)).astype(bool) & ~detail_parts] = 0
-
-    solid = _fill_holes(_main_parts(alpha > 0.5))
-    alpha = np.where(solid, np.maximum(alpha, 0.0), 0)
-    alpha[solid & (alpha < 0.5)] = 1.0
+    # GrabCut may only add what the models at least faintly saw; that keeps the floor, shadows
+    # and things lying next to the item out, while recovering the parts they were unsure of.
+    hint = cv2.dilate((np.maximum(detail, shape) > 0.02).astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool)
+    solid = _fill_holes(_main_parts((_extent(rgb, detail, shape) & hint) | (shape > 0.5) | (detail > 0.5)))
+    # Inside the item everything is solid; at its edge, keep IS-Net's fine edge where it agrees.
+    core = cv2.erode(solid.astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool)
+    alpha = np.where(core, 1.0, np.where(solid, np.maximum(detail, 0.6), 0.0)).astype(np.float32)
 
     # Refine the edge band against the photo so it follows the real outline.
-    gray = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
-    refined = np.clip(_guided(gray, alpha.astype(np.float32), max(2, unit // 2), 1e-3), 0, 1)
-    band = cv2.dilate(solid.astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool) & \
-        ~cv2.erode(solid.astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+    refined = np.clip(_guided(gray, alpha, max(2, unit // 2), 1e-3), 0, 1)
+    band = cv2.dilate(solid.astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool) & ~core
     # Firm up the edge: a short ramp reads as a crisp studio edge, a long one as a blur or a halo.
     alpha = np.where(band, np.clip((refined - 0.3) / 0.4, 0, 1), alpha)
     return (alpha * 255).astype(np.uint8)
