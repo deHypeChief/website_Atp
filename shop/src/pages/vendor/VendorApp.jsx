@@ -23,7 +23,7 @@ export default function VendorApp() {
   }, [])
   return <div className={`Vd${session ? '' : ' VdOut'}`}>
     {!session && <div className="VdAuthPhoto" aria-hidden="true">
-      <Photo photo={CAMPAIGN.vendor} eager sizes="(max-width: 899px) 100vw, 44vw" widths={[600, 900, 1300, 1700]} />
+      <VendorSlides />
       <div className="VdAuthCaption"><small>ATP ROYALE vendors</small><strong>Sell through the club shop.</strong></div>
     </div>}
     <Routes>
@@ -32,6 +32,21 @@ export default function VendorApp() {
       <Route path="*" element={session ? <Portal /> : <SignIn />} />
     </Routes>
   </div>
+}
+
+/** The vendor portal's pictures, crossfading every few seconds (a still picture for reduced motion). */
+function VendorSlides() {
+  const slides = CAMPAIGN.vendorSlides
+  const [on, setOn] = useState(0)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined
+    const t = setTimeout(() => setOn(i => (i + 1) % slides.length), 6000)
+    return () => clearTimeout(t)
+  }, [on, slides.length])
+  // Each picture loads when it's next, not all at once.
+  return slides.map((photo, i) => (i === on || i === (on + 1) % slides.length || i < on) && <div key={photo.alt} className={`VdSlide${i === on ? ' on' : ''}`}>
+    <Photo photo={photo} eager={i === 0} sizes="(max-width: 899px) 100vw, 44vw" widths={[600, 900, 1300, 1700]} />
+  </div>)
 }
 
 function Brand() {
@@ -63,7 +78,7 @@ function SignIn() {
   return <main className="VdAuth">
     <Brand />
     <section className="VdCard" id="vendor-sign-in">
-      <h1>Vendor sign-in</h1>
+      <h1>Vendor sign&#8209;in</h1>
       <p className="VdMuted">For businesses that sell through the ATP ROYALE shop.</p>
       <form onSubmit={submit} className="VdForm">
         <Field label="Email"><input type="email" required autoComplete="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>

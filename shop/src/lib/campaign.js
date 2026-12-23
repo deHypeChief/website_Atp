@@ -73,4 +73,6 @@ export const CAMPAIGN = {
   shop: P.racketBall,
   court: P.sprinter,
   vendor: P.vendor,
+  // The vendor portal's crossfading pictures, shown in black and white.
+  vendorSlides: [P.kitForehand, P.vendor, P.lkHoodie, P.kitPair],
 }
