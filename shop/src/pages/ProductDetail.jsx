@@ -18,6 +18,9 @@ export default function ProductDetail() {
   const [image, setImage] = useState(0)
   const [size, setSize] = useState('')
   const [color, setColor] = useState('')
+  // When something was last added here: the button says "Added to bag" for a moment.
+  const [justAdded, setJustAdded] = useState(0)
+  useEffect(() => { if (!justAdded) return undefined; const t = setTimeout(() => setJustAdded(0), 1800); return () => clearTimeout(t) }, [justAdded])
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export default function ProductDetail() {
     if (colors.length && !color) { setMessage('Choose a colour first.'); return }
     if (!available) { setMessage(size && variants.length ? `Size ${size}${color ? ` in ${color}` : ''} is sold out.` : chosenColor ? `${color} is sold out.` : 'This item is sold out.'); return }
     if (quantity >= available) { setMessage(`All ${available} we have are already in your bag.`); return }
-    cart.add(product, { size, color, stock: available }); setMessage('')
+    cart.add(product, { size, color, stock: available }); setMessage(''); setJustAdded(Date.now())
   }
   const decrease = () => {
     if (!selectedLine) return
@@ -96,12 +99,12 @@ export default function ProductDetail() {
         {product.sizes?.length > 0 && <fieldset className="Options"><legend>Size{size && <span>: {size}</span>}</legend><div>{product.sizes.map(value => { const left = sizeStock(value); const out = left === 0; return <button type="button" aria-pressed={size === value} key={value} disabled={out} onClick={() => { setSize(value); setMessage('') }}>{value}{out && <small>Sold out</small>}</button> })}</div></fieldset>}
         {product.details?.length > 0 && <ul className="Specs" aria-label="Details">{product.details.map(d => { const info = detailInfo(d.key); return <li key={`${d.key}-${d.label}-${d.value}`}><Icon icon={info.icon} aria-hidden="true" /><span><small>{info.custom ? d.label : info.label}</small><b>{d.value}</b></span></li> })}</ul>}
         {message && <p className="FormNote" role="alert">{message}</p>}
-        <button type="button" className="Btn Wide" disabled={soldOut} onClick={add}>{soldOut ? 'Sold out' : quantity ? 'Add another' : 'Add to bag'}</button>
-        {quantity > 0 && <p className="InBag" aria-live="polite"><span>{quantity} in your bag</span><button type="button" onClick={decrease}>Remove one</button><Link to="/cart">Go to bag</Link></p>}
+        <button type="button" className={`Btn Wide${justAdded ? ' Done' : ''}`} disabled={soldOut} onClick={add}>{soldOut ? 'Sold out' : justAdded ? <>Added to bag<Icon icon="solar:bag-check-linear" aria-hidden="true" /></> : 'Add to bag'}</button>
+        {quantity > 0 && <p className="InBag" aria-live="polite"><span><Icon icon="solar:bag-check-linear" aria-hidden="true" />{quantity} in your bag{size || color ? ` (${[size, color].filter(Boolean).join(', ')})` : ''}</span><button type="button" onClick={decrease}>Remove one</button><Link to="/cart">View bag</Link></p>}
         {product.description && <div className="Desc"><p>{product.description}</p></div>}
         <dl className="Facts">
           <div><dt>Delivery</dt><dd>{settings.deliveryNote} The fee for your area is shown in your bag before you pay.</dd></div>
-          <div><dt>If something&apos;s wrong</dt><dd>Report it within {settings.problemReportDays || 30} days of delivery and choose a replacement or a full refund. <Link to="/help#faults">How it works</Link></dd></div>
+          <div><dt>If something&apos;s wrong</dt><dd>Make a return claim within {settings.problemReportDays || 30} days of delivery. Every claim is processed within 30 days, then we replace the item, take it back or refund you. <Link to="/help#faults">How it works</Link></dd></div>
           <div><dt>Payment</dt><dd>Card, bank transfer or USSD through Paystack.</dd></div>
         </dl>
       </div>

@@ -23,6 +23,7 @@ import cMatchPlugins from "./routes/customMatch/plugins";
 import newsPlugin from "./routes/news/plugin";
 import siteContentPlugin from "./routes/siteContent/plugin";
 import storePlugin from "./routes/store/plugin";
+import storeAccountPlugin from "./routes/store/account";
 import uploadsPlugin from "./routes/uploads/plugin";
 import vendorPlugin from "./routes/vendor/plugin";
 import vendorAdminPlugin from "./routes/vendor/admin";
@@ -113,6 +114,7 @@ app
   .use(newsPlugin)
   .use(siteContentPlugin)
   .use(storePlugin)
+  .use(storeAccountPlugin)
   .use(uploadsPlugin)
   .use(vendorPlugin)
   .use(vendorAdminPlugin)

@@ -20,6 +20,8 @@ async function request(path, options = {}) {
   if (!response.ok) {
     const error = new Error(data.message || 'The ATP ROYALE service is unavailable.')
     error.status = response.status
+    error.code = data.code
+    error.email = data.email
     throw error
   }
   return data
@@ -32,6 +34,15 @@ export const createCheckout = payload => request('/store/checkout', { method: 'P
 export const verifyOrder = (id, reference) => request(`/store/orders/${encodeURIComponent(id)}/verify?reference=${encodeURIComponent(reference)}`)
 export const getMyOrders = async () => (await request('/store/orders/me')).orders || []
 export const getSession = session
+
+// Shop accounts. Shoppers and ATP members sign in the same way: it is one ATP account.
+const post = (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) })
+export const signIn = async ({ email, password }) => (await post('/signUser', { email: email.trim(), password })).data
+export const joinShop = form => post('/store/account/join', { ...form, email: form.email.trim() })
+export const confirmEmail = async (email, code) => (await post('/verify-email', { email, code })).data
+export const resendCode = email => post('/verify-email/resend', { email })
+export const forgotPassword = email => post('/forgot-password', { email: email.trim(), from: 'shop' })
+export const resetPassword = ({ email, code, newPassword }) => post('/reset-password', { email: email.trim(), resetCode: code, newPassword })
 export const getUser = () => session()?.user || null
 
 // Premium members' price in the store (0 when not a member or not signed in).

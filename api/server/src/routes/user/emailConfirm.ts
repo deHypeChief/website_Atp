@@ -1,6 +1,7 @@
 import { createHash, randomInt } from "crypto";
 import User from "./model";
-import { atpEmail, esc, sendAtpMail } from "../../middleware/sendMail";
+import { atpEmail, esc, sendAtpMail, shopEmail } from "../../middleware/sendMail";
+import { shopOriginSetting } from "../../lib/env";
 
 /**
  * Email confirmation for new player accounts.
@@ -18,13 +19,21 @@ export const isUnconfirmed = (user: any) => user?.emailVerified === false;
 
 /** Makes a fresh code, stores its hash and emails it. False when a code went out less than a minute ago. */
 export async function sendConfirmCode(user: any): Promise<boolean> {
-    const record: any = await User.findById(user._id).select("+emailCodeExpires email fullName");
+    const record: any = await User.findById(user._id).select("+emailCodeExpires email fullName shopper");
     if (!record) return false;
     const sentAt = record.emailCodeExpires ? new Date(record.emailCodeExpires).getTime() - CONFIRM_MINUTES * 60_000 : 0;
     if (Date.now() - sentAt < RESEND_SECONDS * 1000) return false;
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     await User.updateOne({ _id: record._id }, { $set: { emailCode: hashConfirmCode(code, record._id), emailCodeExpires: new Date(Date.now() + CONFIRM_MINUTES * 60_000), emailCodeTries: 0 } });
-    await sendAtpMail(record.email, "Your ATP confirmation code", atpEmail({
+    // Shoppers made their account in the shop, so their email looks like the shop and says so.
+    if (record.shopper) await sendAtpMail(record.email, "Your ATP ROYALE confirmation code", shopEmail({
+        title: "Confirm your email",
+        content: `<p>Hi ${esc(record.fullName || "there")},</p>
+            <p>Enter this code in the ATP ROYALE shop to confirm your email and finish creating your shopper account:</p>
+            <h2>${code}</h2>
+            <p>It works for ${CONFIRM_MINUTES} minutes. If you didn't create an account, ignore this email and nothing will happen.</p>`,
+    }), "ATP ROYALE");
+    else await sendAtpMail(record.email, "Your ATP confirmation code", atpEmail({
         title: "Confirm your email",
         content: `<p>Hi ${esc(record.fullName || "there")},</p>
             <p>Enter this code on the ATP website to confirm your email and finish setting up your account:</p>
@@ -58,6 +67,13 @@ export async function checkConfirmCode(userId: unknown, code: string): Promise<{
 /** The welcome email, sent once the address is confirmed. */
 export function sendWelcome(user: any) {
     const site = process.env.ACTIVE_ORIGIN || "https://atpinternational.org";
+    if (user.shopper) return sendAtpMail(user.email, "Welcome to ATP ROYALE", shopEmail({
+        title: "Welcome to ATP ROYALE",
+        content: `<p>Hi ${esc(user.fullName || "there")},</p>
+            <p>Your shopper account is ready. Check out faster, track every order and report a problem from one place.</p>
+            <p><a href="${shopOriginSetting()}/catalog">Start shopping</a></p>
+            <p>The same email and password also sign you in on <a href="${site}">atpinternational.org</a>, if you ever want to train or play with ATP.</p>`,
+    }), "ATP ROYALE");
     return sendAtpMail(user.email, "Welcome to ATP", atpEmail({
         title: "Welcome to ATP",
         content: `<p>Hi ${esc(user.fullName || "there")},</p>

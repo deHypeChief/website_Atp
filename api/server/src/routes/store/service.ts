@@ -98,8 +98,8 @@ const MESSAGES: Record<Kind, (o: any, extra?: string) => { title: string, body: 
   refund_started: o => ({ title: `Refund started for ${o.orderNumber}`, body: `We've asked Paystack to refund ${naira(o.refund?.amount || o.total)} to the card or account you paid with. Banks usually take a few working days.` }),
   refunded: o => ({ title: `Refund completed for ${o.orderNumber}`, body: `Paystack has refunded ${naira(o.refund?.amount || o.total)} to the card or account you paid with.` }),
   out_of_stock: o => ({ title: `Order ${o.orderNumber} refunded`, body: `Your payment arrived after the item you chose had sold out, so we've refunded ${naira(o.total)} in full. Sorry about that.` }),
-  complaint_received: (o, extra) => ({ title: `We've received your report on ${o.orderNumber}`, body: `Thanks for telling us. We'll reply by ${extra}. Reference: ${o.orderNumber}.` }),
-  complaint_answered: (o, extra) => ({ title: `Update on your report for ${o.orderNumber}`, body: extra || "We've reviewed your report." }),
+  complaint_received: (o, extra) => ({ title: `We've received your return claim on ${o.orderNumber}`, body: `Thanks for telling us. Every return claim is processed within 30 days, and we aim to reply by ${extra}. Once it's processed we take the right action: we replace the item, take it back, or refund you. Reference: ${o.orderNumber}.` }),
+  complaint_answered: (o, extra) => ({ title: `Update on your return claim for ${o.orderNumber}`, body: extra || "We've processed your return claim." }),
 };
 
 /** Email and an in-app note to the buyer. Never fails the action that triggered it. */

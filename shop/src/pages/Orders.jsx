@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { confirmReceived, getMyComplaints, getMyOrders, getUser, reportProblem, uploadProofPhoto } from '../lib/api'
 import { useStoreData } from '../store/data'
-import { clientAuthUrl } from '../lib/auth'
+import { accountPath } from '../lib/auth'
 import { CLIENT_URL, money } from '../lib/config'
 
 const orderStatus = order => (order.status || order.paymentStatus || 'Processing').toString()
@@ -81,7 +81,7 @@ export default function Orders() {
   return <div className="Wrap Orders">
     <header className="PageHead"><h1>Your orders</h1>{state === 'ready' && orders.length > 0 && <p>{orders.length} {orders.length === 1 ? 'order' : 'orders'}</p>}</header>
 
-    {state === 'guest' && <div className="Empty"><h2>Sign in to see your orders.</h2><p>Orders are saved to your ATP player account.</p><a className="Btn" href={clientAuthUrl('login', `${location.pathname}${location.search}`)}>Sign in</a></div>}
+    {state === 'guest' && <div className="Empty"><h2>Sign in to see your orders.</h2><p>Orders are saved to your shopper account, or to your ATP membership account if you have one.</p><Link className="Btn" to={accountPath(`${location.pathname}${location.search}`)}>Sign in</Link></div>}
     {state === 'loading' && <div className="OrderList" aria-busy="true">{[0, 1].map(i => <div className="OrderSkeleton" key={i} />)}</div>}
     {state === 'error' && <div className="Empty" role="alert"><h2>Your orders didn&apos;t load.</h2><p>Check your connection and refresh the page.</p></div>}
     {state === 'ready' && !orders.length && <div className="Empty"><h2>No orders yet.</h2><p>When you buy something, you can follow it here from payment to delivery.</p><Link className="Btn" to="/catalog">Shop the collection</Link></div>}
@@ -135,7 +135,7 @@ function OrderCard({ order, complaints, onReported, onUpdated }) {
       {order.status === 'Cancelled' && order.cancelReason && <p>Cancelled: {order.cancelReason}</p>}
       {(order.itemRefunds || []).map((r, i) => <p key={i} className={r.status === 'failed' ? 'warn' : undefined}>{r.status === 'failed' ? `The refund for ${r.name} didn't go through the first time. The ATP team has been told and will sort it out.` : `${r.quantity > 1 ? `${r.quantity} × ` : ''}${r.name}: ${r.status === 'processed' ? 'refunded' : 'refund on its way'}, ${money(r.amount)}.`}</p>)}
       {order.receivedAt && <p>You confirmed it arrived on {orderDate(order.receivedAt)}.</p>}
-      {complaints.map(c => <p key={c._id} className={c.status === 'open' ? 'warn' : undefined}>{c.status === 'open' ? `You reported a problem on ${orderDate(c.createdAt)}. We'll reply by ${orderDate(c.respondBy)}.` : `Our answer to your report: ${c.resolution || 'see your email.'}`}</p>)}
+      {complaints.map(c => <p key={c._id} className={c.status === 'open' ? 'warn' : undefined}>{c.status === 'open' ? `You made a return claim on ${orderDate(c.createdAt)}. Claims are processed within 30 days; we aim to reply by ${orderDate(c.respondBy)}.` : `Our answer to your return claim: ${c.resolution || 'see your email.'}`}</p>)}
     </div>
     {canConfirm && confirming.asking && <div className="Confirm"><p>Has everything arrived, and is it all right?</p><div><button type="button" className="Btn" disabled={confirming.busy} onClick={confirm}>{confirming.busy ? 'Saving…' : 'Yes, it all arrived'}</button><button type="button" className="LinkBtn" onClick={() => setConfirming({ asking: false, busy: false, error: '' })}>Not yet</button></div>{confirming.error && <p className="FormNote" role="alert">{confirming.error}</p>}<small>If something is wrong, report a problem instead.</small></div>}
     <div className="OrderActions">
@@ -165,7 +165,7 @@ function ReportProblem({ order, onReported }) {
     catch (error) { setState(s => ({ ...s, error: error.message })) }
     finally { setUploading(false) }
   }
-  if (!open) return <button type="button" className="LinkBtn" onClick={() => setOpen(true)}>Report a problem</button>
+  if (!open) return <button type="button" className="LinkBtn" onClick={() => setOpen(true)}>Make a return claim</button>
   const send = async event => {
     event.preventDefault()
     setState({ sending: true, error: '' })
@@ -176,13 +176,14 @@ function ReportProblem({ order, onReported }) {
     setState({ sending: false, error: '' })
   }
   return <form className="Report" onSubmit={send}>
-    <h3>Report a problem</h3>
+    <h3>Make a return claim</h3>
+    <p className="ReportNote">Every claim is processed within 30 days. Then we take the right action: we replace the item, take it back, or refund you.</p>
     <label className="Field">What went wrong?<select value={type} onChange={e => setType(e.target.value)}>{PROBLEMS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     <label className="Field">Tell us what happened<textarea required minLength={10} maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} placeholder="What happened? For example: the strings snapped on first use." /></label>
     {needsPhotos && <fieldset className="Choice"><legend>What would you like?</legend><label><input type="radio" name="wants" checked={wants === 'replacement'} onChange={() => setWants('replacement')} /><span><strong>A replacement</strong></span></label><label><input type="radio" name="wants" checked={wants === 'refund'} onChange={() => setWants('refund')} /><span><strong>A full refund</strong></span></label></fieldset>}
     <div className="Photos"><span>Photos {needsPhotos ? '(at least one, showing the problem)' : '(optional)'}</span><div>{photos.map(url => <figure key={url}><img src={url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => setPhotos(list => list.filter(u => u !== url))}>×</button></figure>)}{photos.length < 4 && <label className="AddPhoto">{uploading ? 'Uploading…' : '+ Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading} onChange={addPhotos} /></label>}</div></div>
     {state.error && <p className="FormNote" role="alert">{state.error}</p>}
-    <div className="ReportActions"><button className="Btn" disabled={state.sending || uploading}>{state.sending ? 'Sending…' : 'Send report'}</button><button type="button" className="LinkBtn" onClick={() => setOpen(false)}>Cancel</button></div>
+    <div className="ReportActions"><button className="Btn" disabled={state.sending || uploading}>{state.sending ? 'Sending…' : 'Send return claim'}</button><button type="button" className="LinkBtn" onClick={() => setOpen(false)}>Cancel</button></div>
     <small>We reply within 15 working days, usually much sooner. We collect faulty items and give you the replacement or refund you choose.</small>
   </form>
 }

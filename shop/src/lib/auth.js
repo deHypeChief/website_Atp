@@ -34,6 +34,20 @@ export function acceptSessionFromHash() {
 
 export function encodeSessionForShop(raw) { return encodeSession(raw) }
 
+/** Keeps a session from signing in or confirming an email in the shop. */
+export function saveSession(data) {
+  if (!data?.auth?.token || !data?.user) return false
+  localStorage.setItem('user-payload', JSON.stringify(data))
+  window.dispatchEvent(new Event('atp-auth-change'))
+  return true
+}
+
+/** The shop's own sign-in page, coming back to `returnTo` afterwards. */
+export const accountPath = (returnTo = '/', page = '') => {
+  const back = safeReturnPath(returnTo)
+  return `/account${page ? `/${page}` : ''}${back !== '/' ? `?returnTo=${encodeURIComponent(back)}` : ''}`
+}
+
 export function signOut() {
   localStorage.removeItem('user-payload')
   window.dispatchEvent(new Event('atp-auth-change'))

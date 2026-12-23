@@ -60,10 +60,27 @@ function StoryFilm() {
   return <video ref={ref} className="Photo" src={FILM(size)} poster={FILM_POSTER} muted loop playsInline preload="none" aria-label="ATP players wearing the ATP tennis kit" />
 }
 
+const section = product => product.category === 'Bags' ? 'Accessories' : product.category || 'More'
+const whole = (value, low, high, fallback) => { const n = Number(value); return Number.isInteger(n) && n >= low && n <= high ? n : fallback }
+
+/**
+ * The landing page's products: a row per category, the categories with the most items first,
+ * and a few items in each (featured first, then in stock, then the newest). How many of each
+ * is set in the admin (Store → Settings).
+ */
+function homeRows(products, settings) {
+  const categories = whole(settings.homeCategories, 1, 6, 4)
+  const perCategory = whole(settings.homePerCategory, 1, 8, 3)
+  const groups = new Map()
+  for (const product of products) { const name = section(product); groups.set(name, [...(groups.get(name) || []), product]) }
+  const order = (a, b) => (Number(Boolean(b.featured)) - Number(Boolean(a.featured))) || (Number(b.stock > 0) - Number(a.stock > 0)) || (new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+  return { perCategory, rows: [...groups].map(([name, items]) => ({ name, total: items.length, items: [...items].sort(order).slice(0, perCategory) }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)).slice(0, categories) }
+}
+
 export default function Home() {
   const { products, settings, loading, error, reload } = useStoreData()
-  const featured = products.filter(product => product.featured)
-  const sellers = (featured.length >= 8 ? featured : [...featured, ...products.filter(p => !p.featured)]).slice(0, 8)
+  const { rows, perCategory } = homeRows(products, settings)
   const own = hasPhoto(settings.heroImage) ? settings.heroImage : ''
   // Large screens show the photos in pairs; phones show one at a time, so they go through every
   // photo in turn instead of only the first of each pair.
@@ -144,7 +161,7 @@ export default function Home() {
     const off = revealIn(grid.current.parentElement)
     ScrollTrigger.refresh()
     return off
-  }, [loading, sellers.length])
+  }, [loading, rows.length])
 
   return <div className="Home" ref={root}>
     <section className="Hero" aria-roledescription="carousel" aria-label="ATP ROYALE">
@@ -189,13 +206,24 @@ export default function Home() {
 
     <section className="Split Sellers">
       <div className="SplitIntro Sticky">
-        <p className="Label">Featured products</p>
+        <p className="Label">Shop by category</p>
         <Lines lines={['New', <em key="e">in</em>]} />
-        <p data-rise="">The latest pieces in the club shop.</p>
-        <Link className="Btn" to="/catalog">Shop new in<Arrow /></Link>
+        <p data-rise="">The latest pieces from each part of the club shop.</p>
+        <Link className="Btn" to="/catalog">Shop everything<Arrow /></Link>
       </div>
-      <div>{loading ? <div className="Grid">{Array.from({ length: 8 }, (_, i) => <div className="Card Skeleton" key={i}><i /><b /><b /></div>)}</div> : error ? <Problem message={error} retry={reload} /> : sellers.length ? <div className="Grid" ref={grid} data-deal="">{sellers.map(product => <ProductCard key={product._id} product={product} />)}</div> : <p className="Quiet">The first pieces are on their way. Follow <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@amateurtennispro</a> to hear when they land.</p>}</div>
-      <Link className="Btn After" to="/catalog">Shop new in<Arrow /></Link>
+      <div>{loading
+        ? <div className="HomeRows">{[0, 1].map(row => <div className="HomeRow" key={row}><div className="HomeRowHead"><b className="Skel" /></div><div className="Grid HomeRowGrid" style={{ '--cols': Math.min(perCategory, 4) }}>{Array.from({ length: perCategory }, (_, i) => <div className="Card Skeleton" key={i}><i /><b /><b /></div>)}</div></div>)}</div>
+        : error ? <Problem message={error} retry={reload} />
+        : rows.length ? <div className="HomeRows" ref={grid}>{rows.map(row => <section className="HomeRow" key={row.name} aria-labelledby={`row-${row.name}`}>
+          <header className="HomeRowHead">
+            <h3 id={`row-${row.name}`}>{row.name}</h3>
+            <span>{row.total} {row.total === 1 ? 'piece' : 'pieces'}</span>
+            {row.total > row.items.length && <Link className="TextLink" to={`/catalog?category=${encodeURIComponent(row.name)}`}>See all {row.total}<span className="sr"> in {row.name}</span></Link>}
+          </header>
+          <div className="Grid HomeRowGrid" style={{ '--cols': Math.min(perCategory, 4) }} data-deal="">{row.items.map(product => <ProductCard key={product._id} product={product} />)}</div>
+        </section>)}</div>
+        : <p className="Quiet">The first pieces are on their way. Follow <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">@amateurtennispro</a> to hear when they land.</p>}</div>
+      <Link className="Btn After" to="/catalog">Shop everything<Arrow /></Link>
     </section>
 
     <section className="Story" id="story">

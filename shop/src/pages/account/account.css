@@ -1,0 +1,58 @@
+/* The shop's sign-in and join pages: the vendor portal's layout and form pieces (vendor.css),
+   with the shop's photos in colour and a few pieces of their own. */
+.Acc .VdAuthPhoto .Photo { filter: saturate(1.05) contrast(1.06); }
+.Acc .VdAuthPhoto::after { background: linear-gradient(0deg, rgba(5, 5, 5, .9) 0%, rgba(5, 5, 5, .2) 48%, rgba(5, 5, 5, 0) 72%), linear-gradient(90deg, rgba(5, 5, 5, 0) 70%, rgba(5, 5, 5, .5) 100%); }
+.Acc .VdCard h1 { margin-bottom: 14px; }
+.Acc .VdCard { border-radius: 2px; }
+
+/* Shopper or ATP member: one form, two ways of saying who you are. */
+.AccKinds { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 4px 0 14px; padding: 4px; background: var(--chalk-deep); border: 1px solid var(--line); }
+.AccKinds button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; transition: background .25s, color .25s; }
+.AccKinds button svg { width: 18px; height: 18px; }
+.AccKinds button:hover { color: var(--navy); }
+.AccKinds button[aria-checked='true'] { background: var(--navy); color: #0a0a0a; }
+.AccKinds button[aria-checked='true'] svg { color: #0a0a0a; }
+.AccKinds button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.AccLead { min-height: 3em; animation: vdKind .45s ease both; }
+
+.AccRow { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+.AccRow .VdLink { padding: 0; font-size: 14px; }
+.AccRow .VdLink:disabled { color: var(--muted); text-decoration: none; cursor: default; }
+.AccButtons { display: flex; flex-wrap: wrap; gap: 10px; }
+.AccButtons .VdButton { flex: 1 1 200px; }
+.AccSwap { display: grid; gap: 4px; justify-items: start; border-top: 2px solid var(--gold); }
+.AccSwap .VdButton { margin-top: 10px; }
+.AccSwap .AccButtons { width: 100%; margin-top: 10px; }
+.AccSwap .AccButtons .VdButton { margin-top: 0; }
+.AccSwap .VdSmall .VdLink { padding: 0; font-size: 14px; }
+
+.AccMember { display: flex; gap: 12px; align-items: flex-start; margin: 6px 0 18px; padding: 12px 14px; background: var(--chalk-deep); border-left: 2px solid var(--gold); font-size: 14px; line-height: 1.5; }
+.AccMember svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--gold); }
+
+/* Where you are in making an account. */
+.AccSteps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: acc; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.AccSteps li { counter-increment: acc; display: flex; align-items: center; gap: 8px; flex: 1; padding-top: 10px; border-top: 2px solid var(--line); }
+.AccSteps li::before { content: counter(acc); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; font-size: 11px; letter-spacing: 0; }
+.AccSteps li[aria-current] { color: var(--navy); border-top-color: var(--gold); }
+.AccSteps li.done { color: var(--soft); border-top-color: var(--gold); }
+.AccSteps li.done::before { content: '✓'; background: var(--gold); border-color: var(--gold); color: #0a0a0a; }
+
+/* The emailed code. */
+.AccCode { display: grid; gap: 4px; }
+.AccMail { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 12px; border-radius: 50%; background: var(--chalk-deep); color: var(--gold); }
+.AccMail svg { width: 26px; height: 26px; }
+.Acc input.AccCodeInput { font-family: var(--display); font-size: 28px; font-weight: 800; font-stretch: 112%; letter-spacing: .4em; text-align: center; padding-left: .4em; font-variant-numeric: tabular-nums; }
+
+/* Why have an account. */
+.AccPerks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--line); border: 1px solid var(--line); }
+.AccPerks li { display: grid; gap: 10px; align-content: start; padding: 16px; background: var(--white); }
+.AccPerks svg { width: 22px; height: 22px; color: var(--gold); }
+.AccPerks span { display: grid; gap: 3px; }
+.AccPerks strong { font-size: 14px; }
+.AccPerks small { color: var(--muted); font-size: 13px; line-height: 1.4; }
+@media (max-width: 560px) {
+  .AccPerks { grid-template-columns: 1fr; }
+  .AccPerks li { grid-template-columns: 22px minmax(0, 1fr); gap: 14px; padding: 14px 16px; }
+  .AccSteps { font-size: 10.5px; letter-spacing: .04em; }
+}
+@media (prefers-reduced-motion: reduce) { .AccLead { animation: none; } }

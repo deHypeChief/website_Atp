@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { CLIENT_URL } from '../lib/config'
 import { useStoreData } from '../store/data'
 
-const TOPICS = [['ordering', 'Ordering'], ['delivery', 'Delivery and collection'], ['faults', 'Faults and refunds'], ['payment', 'Payment'], ['contact', 'Contact']]
+const TOPICS = [['ordering', 'Ordering'], ['delivery', 'Delivery and collection'], ['faults', 'Return claims and refunds'], ['payment', 'Payment'], ['contact', 'Contact']]
 
 /** Help and policies: ordering, delivery, faults and refunds, payment, and how to reach ATP. */
 export default function Help() {
@@ -15,23 +15,23 @@ export default function Help() {
       <nav className="HelpNav" aria-label="Help topics">{TOPICS.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>
       <div className="HelpBody">
         <section id="ordering"><h2>Ordering</h2><ol className="Steps">
-          <li>Add items to your bag and sign in with your ATP account.</li>
+          <li>Add items to your bag, then sign in: with your shopper account, or with your ATP membership account if you have one.</li>
           <li>Choose delivery or collection. The fee for your area is shown before you pay.</li>
           <li>Pay through Paystack. Your items are held for 30 minutes while you pay.</li>
           <li>Follow the order in <Link to="/orders">Your orders</Link>: paid, being prepared, on its way, delivered.</li>
-          <li>When it arrives, tap &ldquo;It arrived&rdquo;, or report a problem.</li>
+          <li>When it arrives, tap &ldquo;It arrived&rdquo;, or make a return claim if something&apos;s wrong.</li>
         </ol></section>
         <section id="delivery"><h2>Delivery and collection</h2>
           <p>{settings.deliveryNote}</p>
           <p>Prices depend on your state or city and are shown at checkout. One fee covers the whole order. Most orders leave ATP within 1 to 3 days of payment, and your order page shows the expected date.</p>
           <p>Collecting? We&apos;ll message you when it&apos;s ready. Bring your order number.</p>
         </section>
-        <section id="faults"><h2>Faults and refunds</h2>
+        <section id="faults"><h2>Return claims and refunds</h2>
           <p>{settings.returnsNote}</p>
           <ul className="Bullets">
-            <li>Report it from <Link to="/orders">Your orders</Link> within {days} days of delivery, with at least one photo of the problem.</li>
-            <li>Choose a replacement or a full refund. We collect the item from you.</li>
-            <li>We reply within 15 working days, usually much sooner.</li>
+            <li>Make a return claim from <Link to="/orders">Your orders</Link> within {days} days of delivery, with at least one photo of the problem.</li>
+            <li>Every claim is processed within 30 days, usually much sooner. Your order page shows the date we aim to reply by.</li>
+            <li>Once your claim is processed, we take the right action: we collect the item and replace it, take it back, or refund you. Tell us in your claim whether you&apos;d prefer a replacement or a refund.</li>
             <li>Refunds go back to the card or account you paid with. Banks usually take 3 to 10 working days.</li>
             <li>We don&apos;t take returns for a change of mind.</li>
           </ul>

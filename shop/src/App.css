@@ -410,6 +410,7 @@ h3 { font-weight: 700; }
 .Buy > .Btn { margin-top: 28px; min-height: 58px; }
 .InBag { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; margin-top: 14px; font-size: 15px; }
 .InBag span { font-weight: 700; }
+.InBag span svg { vertical-align: -3px; margin-right: 8px; color: var(--gold); font-size: 18px; }
 .InBag button, .InBag a { font-size: 13px; text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 4px; padding: 0; color: var(--soft); }
 .Desc { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.7; color: var(--soft); max-width: 60ch; }
 .Facts { margin-top: 28px; border-top: 1px solid var(--line); }
@@ -448,6 +449,7 @@ h3 { font-weight: 700; }
 .SignInGate h3 { color: var(--text); font-size: 18px; letter-spacing: 0; text-transform: none; margin: 0; }
 .SignInGate p { color: var(--muted); font-size: 15px; }
 .SignInGate .TextLink { justify-self: start; }
+.SignInGate .GateNote { font-size: 13.5px; }
 .Fields { border-top: 1px solid var(--line); margin-top: 20px; }
 .Field { display: block; font-weight: 700; font-size: 13px; margin-bottom: 16px; }
 .Field input, .Field select, .Field textarea { display: block; width: 100%; margin-top: 8px; min-height: 50px; padding: 12px 14px; border: 1px solid #333; border-radius: 12px; background: var(--bg); font-weight: 400; font-size: 16px; color: var(--text); }
@@ -511,7 +513,8 @@ h3 { font-weight: 700; }
 .History li { display: grid; grid-template-columns: 160px 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px dotted #2a2a2a; }
 .History time { color: var(--muted); }
 .Report { flex-basis: 100%; max-width: 640px; background: var(--raise); border-radius: 12px; padding: 22px; }
-.Report h3 { font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 22px; margin-bottom: 16px; }
+.Report h3 { font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 22px; margin-bottom: 8px; }
+.ReportNote { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
 .Report > small { display: block; color: var(--muted); margin-top: 12px; }
 .ReportActions { display: flex; gap: 20px; align-items: center; margin-top: 8px; }
 .Photos { margin-bottom: 16px; }
@@ -813,3 +816,54 @@ h3 { font-weight: 700; }
 .Metal.is-offscreen, .Shimmer.is-offscreen, .JoinPic.is-offscreen::after { animation-play-state: paused; }
 /* A vendor's short description of the photo on screen. */
 .GalleryCaption { margin: 10px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--soft); }
+
+/* ---------- Landing page: a row of products per category ---------- */
+.HomeRows { display: grid; gap: clamp(48px, 5vw, 72px); }
+.HomeRowHead { display: flex; align-items: baseline; gap: 14px; padding-bottom: 14px; margin-bottom: 24px; border-bottom: 1px solid var(--line-2); }
+.HomeRowHead h3 { font-family: var(--display); font-weight: 900; font-stretch: 118%; font-style: italic; text-transform: uppercase; letter-spacing: -0.01em; font-size: clamp(22px, 2.2vw, 30px); line-height: 1; }
+.HomeRowHead > span { color: var(--muted); font-size: 13px; }
+.HomeRowHead .TextLink { margin-left: auto; white-space: nowrap; }
+.HomeRowHead .Skel { display: block; width: 160px; height: 24px; background: var(--raise); }
+.Grid.HomeRowGrid { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+@media (max-width: 1100px) { .Grid.HomeRowGrid { grid-template-columns: repeat(min(var(--cols, 3), 3), minmax(0, 1fr)); } }
+/* Phones: each category is a row to swipe through, so a row never ends with one card on its own. */
+@media (max-width: 720px) {
+  .HomeRows { width: 100%; text-align: left; }
+  .HomeRowHead { margin-bottom: 18px; }
+  .Grid.HomeRowGrid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) 6px; scrollbar-width: none; }
+  .Grid.HomeRowGrid::-webkit-scrollbar { display: none; }
+  .Grid.HomeRowGrid > .Card { flex: 0 0 64%; scroll-snap-align: start; scroll-margin-left: var(--gutter); }
+}
+
+/* ---------- "Added to your bag" ---------- */
+.Added { position: fixed; z-index: 60; top: 88px; right: var(--gutter); width: min(392px, calc(100vw - 32px)); display: grid; gap: 16px; padding: 18px 20px 20px; background: #101010; border: 1px solid var(--line-2); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .9), 0 0 0 1px rgba(201, 162, 83, .12); overflow: hidden; animation: addedIn .45s var(--ease-out); }
+@keyframes addedIn { from { opacity: 0; transform: translateY(-14px) scale(.98); } }
+.AddedHead { display: flex; align-items: center; gap: 10px; }
+.AddedTick { display: grid; color: var(--gold); font-size: 22px; animation: addedTick .5s .15s var(--ease-out) both; }
+@keyframes addedTick { from { transform: scale(.3) rotate(-30deg); opacity: 0; } }
+.AddedHead h2 { flex: 1; font-family: var(--font); font-stretch: normal; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.AddedClose { display: grid; padding: 6px; margin: -6px; color: var(--muted); font-size: 22px; background: none; border: 0; cursor: pointer; }
+.AddedClose:hover { color: var(--text); }
+.AddedItem { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: center; }
+.AddedPic { display: block; overflow: hidden; background: radial-gradient(circle at 50% 30%, #232323 0%, #0e0e0e 72%); }
+.AddedPic.Cutout { background: radial-gradient(ellipse 80% 70% at 50% 38%, #3b3b3b 0%, #1c1c1c 52%, #0c0c0c 100%); }
+.AddedPic.Cutout .PImg > img { object-fit: contain; padding: 8%; }
+.AddedPic .PImgMark { font-size: 18px; }
+.AddedText { display: grid; gap: 4px; min-width: 0; }
+.AddedText strong { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.AddedText small { color: var(--soft); font-size: 13px; }
+.AddedSum { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; border-top: 1px solid var(--line-2); color: var(--soft); font-size: 14px; }
+.AddedSum strong { color: var(--text); font-size: 16px; }
+.AddedActions { display: grid; gap: 12px; justify-items: center; }
+.AddedActions .Btn { width: 100%; }
+.AddedTimer { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--gold); transform-origin: left; animation: addedTimer linear forwards; }
+@keyframes addedTimer { to { transform: scaleX(0); } }
+@media (max-width: 720px) {
+  .Added { top: auto; bottom: 0; left: 0; right: 0; width: auto; padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); border-width: 1px 0 0; animation-name: addedUp; }
+  @keyframes addedUp { from { transform: translateY(100%); } }
+  .AddedItem { grid-template-columns: 64px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .Added, .AddedTick { animation: none; } .AddedTimer { display: none; } }
+
+/* The product page's button says so for a moment after adding. */
+.Btn.Done { background: var(--gold); border-color: var(--gold); color: #0a0a0a; }

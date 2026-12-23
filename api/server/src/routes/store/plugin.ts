@@ -8,8 +8,11 @@ import { paystack } from "../../middleware/paystack";
 import Product from "./product.model";
 import StoreOrder from "./order.model";
 import { handleImageUpload } from "../uploads/plugin";
-import StoreSettings, { OLD_RETURNS_NOTE, REPLACEMENT_ONLY_NOTE, RETURNS_NOTE, OLD_HERO, HERO } from "./settings.model";
+import StoreSettings, { OLD_RETURNS_NOTE, REPLACEMENT_ONLY_NOTE, CHOICE_RETURNS_NOTE, RETURNS_NOTE, OLD_HERO, HERO } from "./settings.model";
 import StoreComplaint from "./complaint.model";
+import User from "../user/model";
+import { Subscription } from "../subscriptions/model";
+import { planState } from "../../lib/planState";
 import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
 import { hasRole } from "../../lib/adminRoles";
 import { availableFor, holdStock, readStock, releaseStock } from "./stock";
@@ -51,7 +54,7 @@ async function currentSettings(){
   const settings:any=await StoreSettings.findOne({key:"primary"});
   if(!settings) return settings;
   let changed=false;
-  if([OLD_RETURNS_NOTE,REPLACEMENT_ONLY_NOTE].includes(settings.returnsNote)){settings.returnsNote=RETURNS_NOTE;changed=true}
+  if([OLD_RETURNS_NOTE,REPLACEMENT_ONLY_NOTE,CHOICE_RETURNS_NOTE].includes(settings.returnsNote)){settings.returnsNote=RETURNS_NOTE;changed=true}
   for(const key of ["heroTitle","heroSubtitle","primaryCta"] as const) if(settings[key]===OLD_HERO[key]){settings[key]=HERO[key];changed=true}
   if(changed) await settings.save();
   return settings;
@@ -169,7 +172,7 @@ const customerStore = new Elysia()
     addHistory(order,"Problem reported","buyer",type);await order.save();
     await holdForComplaint(order._id);
     await notifyBuyer(order,"complaint_received",complaint.respondBy!.toLocaleDateString("en-NG",{day:"numeric",month:"long",year:"numeric"}));
-    set.status=201;return {message:"Thanks. We've received your report and will reply within 15 working days.",complaint};
+    set.status=201;return {message:"Thanks. We've received your return claim. It's processed within 30 days, and we'll then replace the item, take it back or refund you.",complaint};
   })
   // A photo for a problem report.
   // Only buyers with a paid order can upload, since only they can report a problem.
@@ -193,10 +196,24 @@ const adminStore = new Elysia({prefix:"/admin"})
     const [products,orders,revenue,settings,openComplaints]=await Promise.all([Product.find({vendorArchived:{$ne:true}}).populate("vendor","businessName").sort({createdAt:-1}),StoreOrder.find({status:{$ne:"Expired"}}).populate("user","fullName email phoneNumber").populate("items.vendor","businessName phone").populate("parts.vendor","businessName phone").sort({createdAt:-1}),StoreOrder.aggregate([{$match:{paymentStatus:"Paid"}},{$group:{_id:null,total:{$sum:"$total"},count:{$sum:1}}}]),currentSettings(),StoreComplaint.countDocuments({status:"open"})]);
     return {products,orders,revenue:revenue[0]?.total||0,paidOrders:revenue[0]?.count||0,settings,openComplaints};
   })
+  // The shop's customers: everyone with a shopper account, and every ATP member who has bought.
+  .get("/customers", async ()=>{
+    const bought:any[]=await StoreOrder.aggregate([{$match:{paymentStatus:{$in:["Paid","Refunded"]}}},{$group:{_id:"$user",orders:{$sum:1},spent:{$sum:{$cond:[{$eq:["$paymentStatus","Paid"]},"$total",0]}},lastOrderAt:{$max:"$createdAt"}}}]);
+    const byUser=new Map(bought.map(b=>[String(b._id),b]));
+    const users:any[]=await User.find({$or:[{shopper:true},{_id:{$in:bought.map(b=>b._id)}}]}).select("fullName email phoneNumber shopper emailVerified createdAt").sort({createdAt:-1}).limit(2000).lean();
+    const subs:any[]=await Subscription.find({user:{$in:users.map(u=>u._id)}},{user:1,membership:1}).lean();
+    const subByUser=new Map(subs.map(x=>[String(x.user),x]));
+    const now=new Date();
+    const customers=users.map(u=>{const b=byUser.get(String(u._id));const m=planState(subByUser.get(String(u._id))?.membership,now);
+      return {_id:u._id,fullName:u.fullName,email:u.email,phoneNumber:u.phoneNumber,kind:u.shopper?"shopper":"member",member:m==="active"||m==="grace",confirmed:u.emailVerified!==false,joinedAt:u.createdAt,orders:b?.orders||0,spent:b?.spent||0,lastOrderAt:b?.lastOrderAt||null}});
+    return {customers};
+  })
   .post("/products", async ({body,set})=>{try{const data=body as any;const product=await Product.create({...readProduct(data),slug:slugify(data.slug||data.name)});set.status=201;return {message:"Product created",product}}catch(error:any){set.status=error?.code===11000?409:400;return {message:error?.code===11000?"That product slug already exists":"Product could not be created"}}})
   .put("/products/:id", async ({params:{id},body,set,adminRole}:any)=>{const {vendor:_v,vendorPrice:_vp,review:_r,vendorPaused:_vpz,vendorArchived:_va,...data}=(body||{}) as any;
     // Vendor items: who supplies it and what ATP pays stay as the vendor and review set them; the shop price needs Finance.
-    const existing:any=await Product.findById(id).select("vendor price").lean();
+    const existing:any=await Product.findById(id).select("vendor price review").lean();
+    // A vendor's item goes on sale through its review, where ATP sets the shop price; saving it here can't skip that.
+    if(existing?.vendor&&existing.review?.status!=="approved"&&data.active===true){set.status=409;return {message:"This vendor item hasn't been approved yet. Approve it in Vendors → Items to review, where you set its shop price, and it goes on sale."}}
     if(existing?.vendor&&"price" in data&&Number(data.price)!==existing.price&&!hasRole(adminRole,"finance")){set.status=403;return {message:"Only Finance or an Owner can change the price of a vendor's item"}}
     const product=await Product.findByIdAndUpdate(id,{...readProduct(data),...(data.name||data.slug?{slug:slugify(data.slug||data.name)}:{})},{new:true,runValidators:true});if(!product){set.status=404;return {message:"Product not found"}}return {message:"Product updated",product}})
   // Archiving hides a product but keeps it on past orders, which is the safe default.
@@ -248,6 +265,8 @@ const adminStore = new Elysia({prefix:"/admin"})
       update.abujaDeliveryFee=null;
     }
     if("vendorInactiveDays" in data){const n=Number(data.vendorInactiveDays);if(!Number.isInteger(n)||n<14||n>730){set.status=400;return {message:"Pause inactive vendors after 14 to 730 days"}}update.vendorInactiveDays=n}
+    if("homeCategories" in data){const n=Number(data.homeCategories);if(!Number.isInteger(n)||n<1||n>6){set.status=400;return {message:"Show 1 to 6 categories on the landing page"}}update.homeCategories=n}
+    if("homePerCategory" in data){const n=Number(data.homePerCategory);if(!Number.isInteger(n)||n<1||n>8){set.status=400;return {message:"Show 1 to 8 items in each category on the landing page"}}update.homePerCategory=n}
     if("problemReportDays" in data){const n=Number(data.problemReportDays);if(!Number.isInteger(n)||n<1||n>365){set.status=400;return {message:"The problem-report window must be a whole number of days, 1 to 365"}}update.problemReportDays=n}
     return {message:"Store settings updated",settings:await StoreSettings.findOneAndUpdate({key:"primary"},{$set:{...update,key:"primary"}},{new:true,upsert:true,runValidators:true})};
   })

@@ -17,7 +17,7 @@ export const RULES: Rule[] = [
   { name: "signin", method: "POST", path: /^\/(signUser|admin\/signAdmin(\/code)?|vendor\/login|coach\/portal\/login)$/, max: 10, windowMs: 10 * MIN, message: "Too many sign-in attempts. Wait 10 minutes and try again." },
   { name: "signin-hour", method: "POST", path: /^\/(signUser|admin\/signAdmin(\/code)?|vendor\/login|coach\/portal\/login)$/, max: 40, windowMs: HOUR, message: "Too many sign-in attempts. Try again in an hour." },
   // New accounts and email codes.
-  { name: "signup", method: "POST", path: /^\/(createUser|verify-email(\/resend)?)$/, max: 8, windowMs: HOUR, message: "Too many tries from here. Try again in an hour." },
+  { name: "signup", method: "POST", path: /^\/(createUser|store\/account\/join|verify-email(\/resend)?)$/, max: 8, windowMs: HOUR, message: "Too many tries from here. Try again in an hour." },
   { name: "codes", method: "POST", path: /^\/(forgot-password|vendor\/forgot-password|coach\/portal\/forgot)$/, max: 6, windowMs: HOUR, message: "Too many code requests. Try again in an hour." },
   { name: "code-entry", method: "POST", path: /^\/(reset-password|vendor\/reset-password|coach\/portal\/set-password|verify-email)$/, max: 20, windowMs: HOUR, message: "Too many tries. Try again in an hour." },
   // Public forms.

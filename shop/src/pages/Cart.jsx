@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { createCheckout, getDeliveryAreas, getDeliveryOptions, getMemberPrice, getUser } from '../lib/api'
-import { clientAuthUrl } from '../lib/auth'
+import { accountPath } from '../lib/auth'
 import { money } from '../lib/config'
 import ProductImage from '../components/ProductImage'
 import { useCart } from '../store/cart'
@@ -9,6 +9,7 @@ import { useStoreData } from '../store/data'
 
 export default function Cart() {
   const cart = useCart()
+  const navigate = useNavigate()
   const user = getUser()
   const { settings, products } = useStoreData()
   const [delivery, setDelivery] = useState({ name: user?.fullName || '', phone: user?.phoneNumber || '', address: '', state: '', city: '', note: '' })
@@ -44,7 +45,7 @@ export default function Cart() {
 
   const checkout = async event => {
     event.preventDefault()
-    if (!user) { window.location.assign(clientAuthUrl('login', '/cart')); return }
+    if (!user) { navigate(accountPath('/cart')); return }
     // Checked here rather than by the browser: in-app browsers (Instagram, WhatsApp) often show no warning bubble.
     const missing = !collecting && canDeliver && !delivery.state ? 'Choose the state we are delivering to.' : !delivery.name.trim() ? 'Enter the full name of the person receiving the order.' : delivery.phone.replace(/\D/g, '').length < 7 ? 'Enter a phone number we can call about the delivery.' : !collecting && delivery.address.trim().length < 8 ? 'Enter the full delivery address.' : ''
     if (missing) { setError(missing); return }
@@ -54,7 +55,7 @@ export default function Cart() {
       const data = await createCheckout({ items: cart.items.map(item => ({ productId: item._id, quantity: item.quantity, size: item.size, color: item.color })), delivery, deliveryMethod: collecting ? 'collection' : 'delivery' })
       window.location.assign(data.paymentUrl)
     } catch (requestError) {
-      if (requestError.status === 401) window.location.assign(clientAuthUrl('login', '/cart'))
+      if (requestError.status === 401) navigate(accountPath('/cart'))
       else setError(requestError.message)
     } finally { setSubmitting(false) }
   }
@@ -100,9 +101,10 @@ export default function Cart() {
 
           {!user ? <div className="SignInGate">
             <h3>Sign in to check out</h3>
-            <p>Your ATP account keeps your delivery details and lets you track this order.</p>
-            <a className="Btn Wide" href={clientAuthUrl('login', '/cart')}>Sign in</a>
-            <a className="TextLink" href={clientAuthUrl('signup', '/cart')}>New here? Create an account</a>
+            <p>Your bag is saved. Sign in, or create a shopper account in a minute, and you come straight back here.</p>
+            <Link className="Btn Wide" to={accountPath('/cart', 'join')}>Create a shopper account</Link>
+            <Link className="Btn Wide Line" to={accountPath('/cart')}>Sign in</Link>
+            <p className="GateNote">ATP member? Sign in with your membership account: no new account needed.</p>
           </div> : <div className="Fields">
             <h3>How you get it</h3>
             {options === null || areas === null ? <p className="Quiet">Loading delivery options…</p> : !canDeliver && !canCollect ? <p className="FormNote">Checkout is paused while ATP sets its delivery prices.{contact.length ? ` Call or email ${contact.join(' or ')} to order now.` : ' Please check back soon.'}</p> : <>
