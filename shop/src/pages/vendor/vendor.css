@@ -200,7 +200,7 @@
 }
 
 /* ---------- Black, white and gold ---------- */
-.Vd { --chalk: var(--bg); --navy: #ffffff; --white: var(--surface); --chalk-deep: var(--raise); --navy-soft: #cfcfcf; --lime: var(--gold); --lime-ink: var(--gold); --display: var(--font); --line: #262626; background: var(--bg); color: #fff; }
+.Vd { --chalk: var(--bg); --navy: #ffffff; --white: var(--surface); --chalk-deep: var(--raise); --navy-soft: #cfcfcf; --lime: var(--gold); --lime-ink: var(--gold); --line: #262626; background: var(--bg); color: #fff; }
 .VdCard { border-radius: 14px; }
 .VdCard h1, .VdTitle, .VdCard h2 { font-style: italic; font-weight: 900; letter-spacing: -0.02em; }
 .VdBrand strong { font-style: italic; font-weight: 900; }
@@ -311,3 +311,24 @@
   .VdCheck { font-size: 14px; }
   .VdCheck input { width: 22px; height: 22px; }
 }
+
+/* ---------- Same type as the shop: Archivo for headings and figures, DM Sans for everything else ---------- */
+.VdCard h1, .VdTitle { font-family: var(--display); font-weight: 900; font-stretch: 125%; font-style: normal; text-transform: uppercase; letter-spacing: -0.015em; line-height: .94; font-size: clamp(30px, 4vw, 46px); }
+.VdCard h2 { font-family: var(--display); font-weight: 900; font-stretch: 112%; font-style: normal; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1.05; font-size: 21px; }
+.VdBrand strong { font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 125%; letter-spacing: .01em; }
+.VdStats strong, .VdOrder header strong, .VdItemInfo h3, .VdPayTop strong { font-family: var(--display); font-weight: 800; font-stretch: 112%; font-style: normal; }
+.VdAuthCaption strong { font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 125%; }
+.VdGroup legend { font-family: var(--display); font-weight: 800; font-stretch: 112%; text-transform: uppercase; letter-spacing: .02em; font-size: 14px; }
+
+/* ---------- The photo panel: a slow crossfade through black-and-white pictures ---------- */
+.VdSlide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; }
+.VdSlide.on { opacity: 1; }
+.VdSlide .Photo { position: absolute; inset: 0; transform: scale(1.04); }
+.VdSlide.on .Photo { animation: vdDrift 7.5s ease-out forwards; }
+@keyframes vdDrift { from { transform: scale(1.04); } to { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .VdSlide { transition: none; } .VdSlide.on .Photo { animation: none; } }
+.VdAuthCaption strong { font-size: clamp(24px, 6.4vw, 30px); line-height: .98; }
+@media (min-width: 900px) { .VdAuthCaption strong { font-size: clamp(32px, 3vw, 48px); max-width: 15ch; } }
+.VdKind { animation: vdKind .7s ease both; }
+@keyframes vdKind { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .VdKind { animation: none; } }

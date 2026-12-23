@@ -73,4 +73,18 @@ export const CAMPAIGN = {
   shop: P.racketBall,
   court: P.sprinter,
   vendor: P.vendor,
+  // The vendor portal's crossfading pictures (in black and white): the kinds of things vendors
+  // sell through the shop, each with its label for the caption.
+  vendorSlides: [
+    { photo: P.kitForehand, kind: 'Equipment' },
+    { photo: P.lkRedShades, kind: 'Accessories' },
+    { photo: P.lkOcean97, kind: 'Jerseys' },
+    { photo: P.lkUniform, kind: 'Outfits' },
+    { photo: P.racket, kind: 'Equipment' },
+    { photo: P.sportShades, kind: 'Accessories' },
+    { photo: P.jerseyBall, kind: 'Jerseys' },
+    { photo: P.vendor, kind: 'Outfits' },
+    { photo: P.lkRacketSky, kind: 'Equipment' },
+    { photo: P.kitPair, kind: 'Outfits' },
+  ],
 }
