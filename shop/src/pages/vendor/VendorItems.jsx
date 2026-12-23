@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
-import { detailInfo, detailsFor } from '../../lib/details'
+import { detailInfo, detailsFor, neededFor } from '../../lib/details'
 import { vendorApi } from '../../lib/vendorApi'
 import { money } from '../../lib/config'
 import { Field } from './fields'
@@ -38,20 +38,38 @@ function PhotoSlot({ label, hint, photo, onChange, required }) {
   </div>
 }
 
-/** The facts shown as icons on the product page. Suggestions follow the item type. */
+/**
+ * The facts shown as icons on the product page. The ones every item of this type needs are
+ * listed straight away and must be filled in; more can be added.
+ */
 function DetailsEditor({ category, details, setDetails }) {
+  const [adding, setAdding] = useState(false)
+  const needed = neededFor(category)
+  const neededKeys = new Set(needed.map(d => d.key))
+  const valueOf = key => details.find(d => d.key === key)?.value || ''
+  const setNeeded = (key, value) => setDetails(details.some(d => d.key === key) ? details.map(d => d.key === key ? { ...d, value } : d) : [...details, { key, label: '', value }])
+  const extras = details.map((d, i) => ({ d, i })).filter(({ d }) => !neededKeys.has(d.key))
+  const updateExtra = (i, patch) => setDetails(details.map((d, j) => j === i ? { ...d, ...patch } : d))
   const used = new Set(details.map(d => d.key))
-  const suggestions = detailsFor(category).filter(d => d.custom || !used.has(d.key))
-  const update = (i, patch) => setDetails(details.map((d, j) => j === i ? { ...d, ...patch } : d))
-  return <div className="VdField"><span>Item details <small>(shown as icons on the product page)</small></span>
-    {details.length > 0 && <div className="VdDetails">{details.map((d, i) => { const info = detailInfo(d.key); return <div className="VdDetail" key={i}>
+  const more = detailsFor(category).filter(d => d.custom || (!used.has(d.key) && !neededKeys.has(d.key)))
+  const input = (info, value, onChange) => info.options
+    ? <select required aria-label={info.label} value={value} onChange={e => onChange(e.target.value)}><option value="">Choose</option>{info.options.map(o => <option key={o}>{o}</option>)}</select>
+    : <input required aria-label={info.label} value={value} maxLength={60} placeholder={info.example} onChange={e => onChange(e.target.value)} />
+  return <div className="VdField VdDetailsBox">
+    <span>About the item <small>Buyers see these as icons on the product page.</small></span>
+    <div className="VdNeed">{needed.map(info => <label className="VdNeedRow" key={info.key}>
       <Icon icon={info.icon} aria-hidden="true" />
-      {info.custom ? <input aria-label="What it is" placeholder="What it is" value={d.label} maxLength={30} onChange={e => update(i, { label: e.target.value })} /> : <b>{info.label}</b>}
-      {info.options ? <select aria-label={info.label} value={d.value} onChange={e => update(i, { value: e.target.value })}><option value="">Choose</option>{info.options.map(o => <option key={o}>{o}</option>)}</select>
-        : <input aria-label={info.custom ? 'Value' : info.label} value={d.value} maxLength={60} onChange={e => update(i, { value: e.target.value })} />}
-      <button type="button" aria-label={`Remove ${info.custom ? 'detail' : info.label}`} onClick={() => setDetails(details.filter((_, j) => j !== i))}><Icon icon="solar:close-circle-linear" /></button>
+      <b>{info.label}</b>
+      {input(info, valueOf(info.key), v => setNeeded(info.key, v))}
+    </label>)}</div>
+    {extras.length > 0 && <div className="VdNeed">{extras.map(({ d, i }) => { const info = detailInfo(d.key); return <div className="VdNeedRow extra" key={i}>
+      <Icon icon={info.icon} aria-hidden="true" />
+      {info.custom ? <input required aria-label="What it is" placeholder="What it is" value={d.label} maxLength={30} onChange={e => updateExtra(i, { label: e.target.value })} /> : <b>{info.label}</b>}
+      {input(info, d.value, v => updateExtra(i, { value: v }))}
+      <button type="button" aria-label={`Remove ${info.custom ? 'this detail' : info.label}`} onClick={() => setDetails(details.filter((_, j) => j !== i))}><Icon icon="solar:close-circle-linear" /></button>
     </div> })}</div>}
-    <div className="VdDetailAdd">{suggestions.map(d => <button type="button" key={d.key} onClick={() => setDetails([...details, { key: d.key, label: '', value: '' }])}><Icon icon={d.icon} aria-hidden="true" />{d.label}</button>)}</div>
+    {adding ? <div className="VdDetailAdd">{more.map(d => <button type="button" key={d.key} onClick={() => { setDetails([...details, { key: d.key, label: '', value: '' }]); setAdding(false) }}><Icon icon={d.icon} aria-hidden="true" />{d.label}</button>)}<button type="button" className="VdLink" onClick={() => setAdding(false)}>Close</button></div>
+      : <button type="button" className="VdLink VdAddMore" onClick={() => setAdding(true)}><Icon icon="solar:add-circle-linear" aria-hidden="true" />Add another detail</button>}
   </div>
 }
 const STATE = {
@@ -62,6 +80,8 @@ const STATE = {
   hidden: ['Not on sale', 'off'],
 }
 const list = text => [...new Set(String(text).split(',').map(s => s.trim()).filter(Boolean))]
+// "One size" means the item has no sizes to choose from.
+const sizeList = text => { const sizes = list(text); return sizes.length === 1 && /^one ?size$/i.test(sizes[0]) ? [] : sizes }
 
 /** The vendor's items: what's on sale, what ATP is reviewing, and stock. */
 export default function VendorItems() {
@@ -123,7 +143,7 @@ function ItemForm({ item, onDone }) {
   const [grid, setGrid] = useState(initialGrid)
   const [state, setState] = useState({ busy: false, uploading: false, error: '' })
   const [confirmRemove, setConfirmRemove] = useState(false)
-  const sizes = list(form.sizesText), colors = list(form.colorsText)
+  const sizes = sizeList(form.sizesText), colors = list(form.colorsText)
   const set = key => e => setForm({ ...form, [key]: e.target.value })
 
   const upload = async event => {
@@ -145,8 +165,15 @@ function ItemForm({ item, onDone }) {
     const images = [form.front.url, form.back?.url, ...form.extras].filter(Boolean)
     const photoOriginals = [form.front.original || '', form.back?.original || '']
     const cutout = Boolean(form.front.cutout && (!form.back || form.back.cutout))
+    const missing = neededFor(form.category).filter(info => !form.details.some(d => d.key === info.key && d.value.trim())).map(info => info.label)
+    if (missing.length) { setState(s => ({ ...s, busy: false, error: `Fill in: ${missing.join(', ')}` })); return }
+    if (!list(form.sizesText).length) { setState(s => ({ ...s, busy: false, error: 'Add the sizes, or write "One size"' })); return }
+    if (!colors.length) { setState(s => ({ ...s, busy: false, error: 'Add the colours' })); return }
+    const stock = stockFields(sizes, colors, grid, form.stock)
+    const total = stock.variants?.length ? stock.variants.reduce((n, v) => n + v.stock, 0) : stock.colors?.length ? stock.colors.reduce((n, c) => n + c.stock, 0) : stock.stock
+    if (!total) { setState(s => ({ ...s, busy: false, error: 'Enter how many you have' })); return }
     const details = form.details.filter(d => d.value.trim() && (d.key !== 'other' || d.label.trim()))
-    const body = { name: form.name, category: form.category, description: form.description, vendorPrice: Number(form.vendorPrice), images, photoOriginals, cutout, details, ...stockFields(sizes, colors, grid, form.stock) }
+    const body = { name: form.name, category: form.category, description: form.description, vendorPrice: Number(form.vendorPrice), images, photoOriginals, cutout, details, ...stock }
     try { const data = isNew ? await vendorApi.createProduct(body) : await vendorApi.updateProduct(item._id, body); onDone(data.message) }
     catch (e) { setState(s => ({ ...s, busy: false, error: e.message })) }
   }
@@ -174,8 +201,8 @@ function ItemForm({ item, onDone }) {
     </div>
     <DetailsEditor category={form.category} details={form.details} setDetails={details => setForm(f => ({ ...f, details }))} />
     <div className="VdGrid2">
-      <Field label="Sizes" optional hint="Separate them with commas"><input value={form.sizesText} onChange={set('sizesText')} placeholder="e.g. 40, 41, 42 or S, M, L" /></Field>
-      <Field label="Colours" optional hint="Separate them with commas"><input value={form.colorsText} onChange={set('colorsText')} placeholder="e.g. White, Black" /></Field>
+      <Field label="Sizes" hint={'Separate them with commas. Write "One size" if it only comes in one.'}><input required value={form.sizesText} onChange={set('sizesText')} placeholder="e.g. 40, 41, 42 or S, M, L" /></Field>
+      <Field label="Colours" hint="Separate them with commas"><input required value={form.colorsText} onChange={set('colorsText')} placeholder="e.g. White, Black" /></Field>
     </div>
     <div className="VdField"><span>How many do you have?</span>
       {!sizes.length && !colors.length ? <input className="VdStockOne" aria-label="How many do you have?" inputMode="numeric" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value.replace(/\D/g, '') })} />
