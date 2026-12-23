@@ -24,9 +24,17 @@ function StoryFilm() {
   useEffect(() => {
     const video = ref.current
     if (!video) return undefined
+    // Start downloading about a screen before the film comes into view, so it's ready to play.
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      video.preload = 'auto'
+      video.load()
+      near.disconnect()
+    }, { rootMargin: '100% 0px' })
     const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) video.play().catch(() => {}); else video.pause() }, { threshold: .35 })
+    near.observe(video)
     watch.observe(video)
-    return () => watch.disconnect()
+    return () => { near.disconnect(); watch.disconnect() }
   }, [])
   if (still) return <Photo photo={CAMPAIGN.filmPoster} sizes="(max-width: 960px) 100vw, 50vw" />
   return <video ref={ref} className="Photo" src={ATP_FILM} poster={CAMPAIGN.filmPoster.src()} muted loop playsInline preload="none" aria-label="ATP players wearing the ATP tennis kit" />
@@ -84,21 +92,21 @@ export default function Home() {
 
       if (!bigScreen()) return
       // Hero: the camera pulls back and tips away as you leave the first screen.
-      gsap.to('.HeroMedia', { scale: .86, rotateX: 7, yPercent: -3, transformPerspective: 1600, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: '.Hero', start: 'top top', end: 'bottom top', scrub: .6 } })
-      gsap.to('.HeroText', { yPercent: -22, opacity: .15, ease: 'none', scrollTrigger: { trigger: '.Hero', start: '30% top', end: 'bottom top', scrub: .6 } })
+      gsap.to('.HeroMedia', { scale: .86, rotateX: 7, yPercent: -3, transformPerspective: 1600, transformOrigin: '50% 100%', ease: 'none', scrollTrigger: { trigger: '.Hero', start: 'top top', end: 'bottom top', scrub: true } })
+      gsap.to('.HeroText', { yPercent: -22, opacity: .15, ease: 'none', scrollTrigger: { trigger: '.Hero', start: '30% top', end: 'bottom top', scrub: true } })
 
       // Story: pins, then the photo swings out of depth from a small tilted card to the full frame.
-      gsap.timeline({ scrollTrigger: { trigger: '.Story', start: 'top top', end: '+=90%', pin: true, scrub: .8, anticipatePin: 1 } })
+      gsap.timeline({ scrollTrigger: { trigger: '.Story', start: 'top top', end: '+=90%', pin: true, scrub: true, anticipatePin: 1 } })
         .fromTo('.StoryFrame', { scale: .72, rotateX: 12, rotate: -4, transformPerspective: 1400, clipPath: 'inset(8% 10% 8% 10%)' }, { scale: 1, rotateX: 0, rotate: 0, clipPath: 'inset(0% 0% 0% 0%)', ease: 'none' }, 0)
         .fromTo('.StoryFrame .Photo', { scale: 1.3 }, { scale: 1.02, ease: 'none' }, 0)
 
       // Lookbook: the rail drifts sideways as the page moves.
       const track = el.querySelector('.LookTrack')
-      if (track) gsap.to(track, { x: () => -Math.max(0, track.scrollWidth - window.innerWidth + 64), ease: 'none', scrollTrigger: { trigger: '.Looks', start: 'top 80%', end: 'bottom top', scrub: 1, invalidateOnRefresh: true } })
+      if (track) gsap.to(track, { x: () => -Math.max(0, track.scrollWidth - window.innerWidth + 64), ease: 'none', scrollTrigger: { trigger: '.Looks', start: 'top 80%', end: 'bottom top', scrub: true, invalidateOnRefresh: true } })
       el.querySelectorAll('.Shot').forEach((shot, i) => gsap.fromTo(shot, { yPercent: 0 }, { yPercent: i % 2 ? 7 : -7, ease: 'none', scrollTrigger: { trigger: '.Looks', start: 'top bottom', end: 'bottom top', scrub: true } }))
 
       // The crest window opens up as it comes into view.
-      gsap.timeline({ scrollTrigger: { trigger: '.Join', start: 'top 85%', end: 'center 45%', scrub: .7 } })
+      gsap.timeline({ scrollTrigger: { trigger: '.Join', start: 'top 85%', end: 'center 45%', scrub: true } })
         .fromTo('.JoinWindow', { scale: .55, rotate: -8 }, { scale: 1, rotate: 0, ease: 'none' }, 0)
     }, el)
     return () => { if (play) window.removeEventListener('atp:intro-done', play); ctx.revert(); offReveal() }
@@ -192,7 +200,7 @@ export default function Home() {
     </section>
 
     <section className="Join">
-      <div className="JoinWindow"><div className="JoinPic" style={{ '--crest': `url(${crestSolid})` }} /><CrestMark className="JoinCrest" /></div>
+      <div className="JoinWindow"><div className="JoinShape"><div className="JoinPic" style={{ '--crest': `url(${crestSolid})` }} /><CrestMark className="JoinCrest" /></div></div>
       <div className="JoinText">
         <p className="Label">The club</p>
         <Lines lines={['Join', <em key="e">the club</em>]} />

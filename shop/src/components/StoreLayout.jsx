@@ -5,7 +5,7 @@ import CrestMark, { CrestSprite } from './CrestMark'
 import Intro from './Intro'
 import Photo from './Photo'
 import { CAMPAIGN } from '../lib/campaign'
-import { ScrollTrigger, bigScreen, gsap, jumpToTop, magneticButtons, reducedMotion, scrollToTarget, startSmoothScroll, tiltCards } from '../lib/motion'
+import { ScrollTrigger, bigScreen, gsap, jumpToTop, magneticButtons, quietWhileScrolling, reducedMotion, scrollToTarget, startSmoothScroll, tiltCards } from '../lib/motion'
 import { clientAuthUrl, signOut } from '../lib/auth'
 import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
 import { getUser } from '../lib/api'
@@ -85,8 +85,9 @@ export default function StoreLayout() {
     startSmoothScroll()
     const offMagnet = magneticButtons()
     const offTilt = tiltCards()
-    const bar = reducedMotion() ? null : gsap.fromTo('.Progress i', { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .3 } })
-    return () => { offMagnet(); offTilt(); bar?.scrollTrigger?.kill(); bar?.kill() }
+    const offQuiet = quietWhileScrolling()
+    const bar = reducedMotion() ? null : gsap.fromTo('.Progress i', { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } })
+    return () => { offMagnet(); offTilt(); offQuiet(); bar?.scrollTrigger?.kill(); bar?.kill() }
   }, [])
   useEffect(() => { const sync = () => setUser(getUser()); window.addEventListener('atp-auth-change', sync); return () => window.removeEventListener('atp-auth-change', sync) }, [])
   useEffect(() => { document.body.style.overflow = drawer ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [drawer])

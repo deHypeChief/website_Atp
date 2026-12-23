@@ -15,7 +15,16 @@ const cacheControl = {
   ".jpg": "public, max-age=31536000, immutable",
   ".svg": "public, max-age=31536000, immutable",
   ".webp": "public, max-age=31536000, immutable",
+  ".mp4": "public, max-age=2592000",
+  ".webm": "public, max-age=2592000",
 };
+
+// Compressed copies are made once per file and kept, not redone on every visit.
+const gzipped = new Map();
+function compressed(filePath, data) {
+  if (!gzipped.has(filePath)) gzipped.set(filePath, gzipSync(Buffer.from(data)));
+  return gzipped.get(filePath);
+}
 
 // Security headers for every response. The Content-Security-Policy lists the only places the page
 // may load scripts, styles, data and images from, so an injected script can't run or send data away.
@@ -65,15 +74,32 @@ serve({
         ext = ".html";
       }
       const file = Bun.file(filePath);
-      const data = await file.arrayBuffer();
-      const shouldCompress = [".html", ".js", ".css", ".json", ".svg"].includes(ext);
-      const body = shouldCompress ? gzipSync(Buffer.from(data)) : data;
       const headers = new Headers({
         "Content-Type": file.type,
         "Cache-Control": cacheControl[ext] || "public, max-age=3600",
       });
-      if (shouldCompress) headers.set("Content-Encoding", "gzip");
       securityHeaders(headers);
+      // Video streams in pieces: the browser asks for the part it needs (Safari insists on this).
+      if (ext === ".mp4" || ext === ".webm") {
+        const size = file.size;
+        headers.set("Accept-Ranges", "bytes");
+        const range = /bytes=(\d*)-(\d*)/.exec(req.headers.get("range") || "");
+        if (range) {
+          const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+          const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+          if (start >= size || start > end) { headers.set("Content-Range", `bytes */${size}`); return new Response(null, { status: 416, headers }); }
+          headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+          headers.set("Content-Length", String(end - start + 1));
+          return new Response(file.slice(start, end + 1), { status: 206, headers });
+        }
+        headers.set("Content-Length", String(size));
+        return new Response(file, { headers });
+      }
+      const shouldCompress = [".html", ".js", ".css", ".json", ".svg"].includes(ext) && /gzip/.test(req.headers.get("accept-encoding") || "");
+      const data = await file.arrayBuffer();
+      const body = shouldCompress ? compressed(filePath, data) : data;
+      if (shouldCompress) headers.set("Content-Encoding", "gzip");
+      headers.set("Vary", "Accept-Encoding");
       return new Response(body, { headers });
     } catch {
       return new Response("Not found", { status: 404 });
