@@ -38,7 +38,7 @@ test.skipIf(!process.env.IMAGING_TEST)("item photos are cut out and items keep f
 
   const H = { ...auth, "content-type": "application/json" };
   const item = { name: "Club tee", description: "New black ATP club tee, cotton", category: "Apparel", vendorPrice: 9000, stock: 3,
-    images: [front.imageUrl], photoOriginals: [front.originalUrl], cutout: true,
+    images: [front.imageUrl], imageCaptions: ["Front", "Back"], photoOriginals: [front.originalUrl], cutout: true,
     details: [{ key: "brand", value: "ATP" }, { key: "fit", value: "Regular" }, { key: "other", label: "Print", value: "Gold number" }, { key: "other", value: "no label" }, { key: "bad key!", value: "x" }] };
   // Clothing needs a back photo.
   expect((await j(await fetch(base + "/vendor/products", { method: "POST", headers: H, body: JSON.stringify(item) }))).message).toContain("back");

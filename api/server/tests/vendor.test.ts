@@ -58,7 +58,9 @@ test("vendor marketplace", async () => {
   expect((await req("PUT", `/store/admin/vendors/${vid}/status`, A, { status: "approved" })).status).toBe(200);
 
   // Listing: off sale until reviewed; buyers never see it.
-  const item = { name: "Pro Racket 300", description: "Brand new, 300g, strung", category: "Rackets", vendorPrice: 50000, images: ["https://img.test/cutouts/2026-12-23/r.webp"], stock: 2 };
+  const item = { name: "Pro Racket 300", description: "Brand new, 300g, strung", category: "Rackets", vendorPrice: 50000, images: ["https://img.test/cutouts/2026-12-23/r.webp"], imageCaptions: ["Front view"], stock: 2 };
+  // Every photo needs a short description, 20 characters at most.
+  expect((await req("POST", "/vendor/products", V, { ...item, imageCaptions: [] })).message).toContain("Describe each photo");
   expect((await req("POST", "/vendor/products", V, { ...item, images: [] })).message).toContain("photo");
   // Only background-removed photos made by ATP's image service can be listed.
   const ownPhoto = await req("POST", "/vendor/products", V, { ...item, images: ["https://img.test/vendor-photos/2026-12-23/r.jpg"] });
