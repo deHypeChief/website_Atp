@@ -5,7 +5,8 @@ import User from "../user/model";
 import { holdStock, releaseStock } from "./stock";
 import { refundTransaction, verifyTransaction } from "../../lib/paystackApi";
 import { sendNotification } from "../notifications/service";
-import { atpEmail, sendAtpMail } from "../../middleware/sendMail";
+import { emailButton, emailNote, orderSummary, sendAtpMail, shopEmail } from "../../middleware/sendMail";
+import { shopOriginSetting } from "../../lib/env";
 import { dropoffNote, esc, mailAtpTeam, mailVendor, notifyVendorsCancelled, notifyVendorsPaid, recordSale, settleItemRefund, settleRefund } from "../vendor/service";
 import Vendor from "../vendor/vendor.model";
 import StoreComplaint from "./complaint.model";
@@ -107,7 +108,14 @@ export async function notifyBuyer(order: any, kind: Kind, extra?: string) {
     const { title, body } = MESSAGES[kind](order, extra);
     const user: any = await User.findById(order.user).select("email fullName").lean();
     await sendNotification({ userID: order.user, title, message: body, type: kind === "out_of_stock" || kind === "cancelled" ? "alert" : "info", category: "billing" });
-    if (user?.email) await sendAtpMail(user.email, title, atpEmail({ title, content: `<p>Hi ${esc(user.fullName || "there")},</p><p>${body}</p>` }));
+    if (user?.email) {
+      // The order's items and totals where it helps the buyer: when it's paid, sent and delivered.
+      const summary = ["paid", "shipped", "part_shipped", "delivered"].includes(kind) ? orderSummary(order) : "";
+      const content = `<p>Hi ${esc(String(user.fullName || "there").split(" ")[0])},</p><p>${esc(body)}</p>${summary}`
+        + emailButton("View your order", `${shopOriginSetting()}/orders`, "shop")
+        + emailNote(`Order ${esc(order.orderNumber)}. Keep this email as your record.`, "shop");
+      await sendAtpMail(user.email, title, shopEmail({ title, content, preheader: body }), "ATP ROYALE");
+    }
   } catch (error) {
     console.error("Store notification failed", error);
   }

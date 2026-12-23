@@ -22,7 +22,7 @@ import PlanPayment from "../subscriptions/planPayment.model";
  */
 
 type Player = { _id: unknown; email?: string; fullName?: string };
-type Mailer = { mailConfig: (to: string, subject: string, html: string) => unknown; generateAtpEmail: (opts: { title: string; content: string }) => string };
+type Mailer = { mailConfig: (to: string, subject: string, html: string) => unknown; generateAtpEmail: (opts: { title: string; content: string; preheader?: string }) => string };
 
 export type TicketResult =
     | { status: "created"; match: any; tournament: any }
@@ -95,24 +95,20 @@ async function announceTicket(match: any, tour: any, user: Player, mail: Mailer 
     const draw: any = await TournamentDraw.findOne({ tournament: tour._id, released: true }).select("_id").lean();
     if (draw) await Notify.create(drawPostedNotice(user._id, tour.name));
     if (mail && user.email) {
+        const site = process.env.ACTIVE_ORIGIN || "https://atpinternational.org";
         mail.mailConfig(
             user.email,
-            `The ATP Tournament! 🏅: ${tour.name}`,
+            `You're registered: ${tour.name}`,
             mail.generateAtpEmail({
-                title: "You're Officially Registered for the ATP Tournament! 🏅",
+                title: "You're registered",
+                preheader: `Your code for ${tour.name} is ${match.token}.`,
                 content: `
-                    <p>Hi ${esc(user.fullName)},</p>
-                    <p>We're excited to confirm that you've successfully registered for the <strong>${esc(tour.name)}</strong> tournament! 🎉</p>
-                    <p>Your unique tournament code is:</p>
-                    <br/>
-                    <h1 style="color: #FFD60A; font-size: 4rem">${match.token}</h1>
-                    <br/>
-                    <p>Please keep this code safe as you'll need it to join the tournament and check your match updates.</p>
-                    <p>If you have any questions, feel free to reach out. We can't wait to see you in action! 💪</p>
-                    <br/>
-                    <p>Good luck and may the best player win!</p>
-                    <p>Best regards,</p>
-                    <p>The ATP Tournament Team</p>
+                    <p>Hi ${esc(String(user.fullName || "there").split(" ")[0])},</p>
+                    <p>You're in the <strong>${esc(tour.name)}</strong>. This is your tournament code:</p>
+                    <h2>${esc(match.token)}</h2>
+                    <p>Keep it safe. You'll need it on the day, and to follow your matches.</p>
+                    <p><a href="${site}/u">See your matches</a></p>
+                    <p>Good luck. We'll see you on court.</p>
                 `,
             })
         );

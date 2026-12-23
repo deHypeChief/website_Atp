@@ -144,9 +144,11 @@ export async function grantPlan(pay: any, extra: { cardAuth?: any } = {}) {
     } catch (error) {
         console.error(`After-payment steps failed for ${pay.reference}:`, error);
     }
-    sendAtpMail(user.email, "Payment Confirmation", atpEmail({
-        title: "Payment Successful",
-        content: `<p>Hi ${esc(user.fullName)},</p><p>Your payment of <strong>₦${amount.toLocaleString()}</strong> for ${esc(billName)} has been processed.</p><p>Transaction reference: ${esc(pay.reference)}</p><p>Thank you for your payment!</p>`,
+    const site = process.env.ACTIVE_ORIGIN || "https://atpinternational.org";
+    sendAtpMail(user.email, `Payment received: ${billName}`, atpEmail({
+        title: "Payment received",
+        preheader: `₦${amount.toLocaleString()} for ${billName}. Thank you.`,
+        content: `<p>Hi ${esc(String(user.fullName || "there").split(" ")[0])},</p><p>We've received your payment of <strong>₦${amount.toLocaleString()}</strong> for <strong>${esc(billName)}</strong>. Thank you.</p><p>Reference: ${esc(pay.reference)}. Keep this email as your receipt.</p><p><a href="${site}/u">Open your dashboard</a></p>`,
     }));
     return { user, billName };
 }

@@ -30,7 +30,7 @@ test("payments are granted only for what ATP started, once; admin roles can't be
   const base = `http://localhost:${new Elysia().use(webhook).use(billing).use(admin).use(store).listen(0).server!.port}`;
   const db = mongoose.connection.db!;
 
-  const uid = (await db.collection("users").insertOne({ fullName: "Amaka <b>", username: "amaka", email: "amaka@p.test", tokenVersion: 0 })).insertedId;
+  const uid = (await db.collection("users").insertOne({ fullName: "<b>Amaka</b> Obi", username: "amaka", email: "amaka@p.test", tokenVersion: 0 })).insertedId;
   await Subscription.create({ user: uid, membership: { status: "Not Paid", plan: "none" }, training: { status: "Not Paid", plan: "none" }, paymentHistory: [] });
   const staff = await Admin.create({ adminName: "Sade", adminEmail: "sade@a.test", pin: "123456", adminRole: "staff" });
   const sg = new Elysia().use(jwt({ name: "u", secret: "u" })).use(jwt({ name: "a", secret: "a" }))
@@ -78,8 +78,8 @@ test("payments are granted only for what ATP started, once; admin roles can't be
   expect((await PlanPayment.findById(pay2._id).lean() as any).status).toBe("short");
 
   // 6. Names typed by players are escaped in emails.
-  expect(mails.some(m => String(m.html).includes("Amaka &lt;b&gt;"))).toBe(true);
-  expect(mails.some(m => String(m.html).includes("Amaka <b>"))).toBe(false);
+  expect(mails.some(m => String(m.html).includes("&lt;b&gt;Amaka&lt;/b&gt;"))).toBe(true);
+  expect(mails.some(m => String(m.html).includes("<b>Amaka</b>"))).toBe(false);
 
   // 7. A trailing slash, double slash or capital letters don't get Staff past a role rule.
   for (const path of ["/admin/security/policy", "/admin/security/policy/", "//admin/security/policy", "/admin/security/POLICY"]) {

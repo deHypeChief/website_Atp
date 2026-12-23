@@ -4,7 +4,7 @@ import VendorPayable from "./payable.model";
 import StoreSettings from "../store/settings.model";
 import Product from "../store/product.model";
 import StoreOrder from "../store/order.model";
-import { atpEmail, sendAtpMail } from "../../middleware/sendMail";
+import { atpEmail, sendAtpMail, shopEmail } from "../../middleware/sendMail";
 
 /**
  * Vendor side of a store order. An order is split into parts, one per supplier (a vendor, or
@@ -124,7 +124,7 @@ export async function mailVendor(vendorOrId: any, subject: string, html: string)
   try {
     const vendor: any = vendorOrId?.email ? vendorOrId : await Vendor.findById(vendorOrId).lean();
     if (!vendor?.email) return false;
-    return await sendAtpMail(vendor.email, subject, atpEmail({ title: subject, content: `<p>Hi ${esc(vendor.contactName || vendor.businessName)},</p>${html}<p><a href="${shopOrigin()}/vendor">Open your ATP vendor portal</a></p>` }));
+    return await sendAtpMail(vendor.email, subject, shopEmail({ title: subject, content: `<p>Hi ${esc(vendor.contactName || vendor.businessName)},</p>${html}<p><a href="${shopOrigin()}/vendor">Open your vendor portal</a></p>` }), "ATP ROYALE");
   } catch (error) {
     console.error("Vendor email failed", error);
     return false;
