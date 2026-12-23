@@ -14,11 +14,36 @@ let lenis = null
 /** Smooth wheel scrolling, driven by GSAP's clock so scroll effects stay in step. */
 export function startSmoothScroll() {
   if (lenis || reducedMotion() || !bigScreen()) return lenis
-  lenis = new Lenis({ duration: 1.15, smoothWheel: true })
+  // lerp: each frame closes 10% of the distance to the target. It follows the wheel or
+  // trackpad closely, so the page never feels like it's floating behind your hand.
+  lenis = new Lenis({ lerp: 0.1, smoothWheel: true, wheelMultiplier: 1 })
   lenis.on('scroll', ScrollTrigger.update)
   gsap.ticker.add(time => lenis?.raf(time * 1000))
   gsap.ticker.lagSmoothing(0)
   return lenis
+}
+
+/**
+ * Decorative animations that repaint every frame (the metal heading, the shimmer, the glass
+ * sweep) pause while the page is scrolling and while they're off screen, so scrolling gets the
+ * whole frame. They pick up again where they were, so the look doesn't change.
+ */
+export function quietWhileScrolling() {
+  if (typeof window === 'undefined') return () => {}
+  const html = document.documentElement
+  let timer = 0
+  const onScroll = () => {
+    if (!timer) html.classList.add('is-scrolling')
+    clearTimeout(timer)
+    timer = setTimeout(() => { html.classList.remove('is-scrolling'); timer = 0 }, 160)
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
+  const seen = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('is-offscreen', !e.isIntersecting)))
+  const watch = () => document.querySelectorAll('.Metal, .Shimmer, .JoinPic').forEach(el => { if (!el.dataset.quiet) { el.dataset.quiet = '1'; seen.observe(el) } })
+  watch()
+  const found = new MutationObserver(watch)
+  found.observe(document.body, { childList: true, subtree: true })
+  return () => { window.removeEventListener('scroll', onScroll); seen.disconnect(); found.disconnect(); clearTimeout(timer); html.classList.remove('is-scrolling') }
 }
 
 /** Glide to an element on the page (used for links like /#story). */
