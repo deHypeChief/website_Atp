@@ -329,3 +329,6 @@
 @media (prefers-reduced-motion: reduce) { .VdSlide { transition: none; } .VdSlide.on .Photo { animation: none; } }
 .VdAuthCaption strong { font-size: clamp(24px, 6.4vw, 30px); line-height: .98; }
 @media (min-width: 900px) { .VdAuthCaption strong { font-size: clamp(32px, 3vw, 48px); max-width: 15ch; } }
+.VdKind { animation: vdKind .7s ease both; }
+@keyframes vdKind { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .VdKind { animation: none; } }

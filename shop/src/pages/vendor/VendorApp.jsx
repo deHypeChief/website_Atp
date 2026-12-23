@@ -22,10 +22,7 @@ export default function VendorApp() {
     return () => window.removeEventListener('atp-vendor-auth', sync)
   }, [])
   return <div className={`Vd${session ? '' : ' VdOut'}`}>
-    {!session && <div className="VdAuthPhoto" aria-hidden="true">
-      <VendorSlides />
-      <div className="VdAuthCaption"><small>ATP ROYALE vendors</small><strong>Sell through the club shop.</strong></div>
-    </div>}
+    {!session && <div className="VdAuthPhoto" aria-hidden="true"><VendorSlides /></div>}
     <Routes>
       <Route path="apply" element={session ? <Navigate to="/vendor" replace /> : <Apply />} />
       <Route path="reset" element={<Reset />} />
@@ -34,7 +31,11 @@ export default function VendorApp() {
   </div>
 }
 
-/** The vendor portal's pictures, crossfading every few seconds (a still picture for reduced motion). */
+/**
+ * The vendor portal's pictures: what vendors sell through the shop (equipment, accessories,
+ * jerseys, outfits), crossfading every few seconds with the kind in the caption. A still
+ * picture for reduced motion.
+ */
 function VendorSlides() {
   const slides = CAMPAIGN.vendorSlides
   const [on, setOn] = useState(0)
@@ -44,9 +45,12 @@ function VendorSlides() {
     return () => clearTimeout(t)
   }, [on, slides.length])
   // Each picture loads when it's next, not all at once.
-  return slides.map((photo, i) => (i === on || i === (on + 1) % slides.length || i < on) && <div key={photo.alt} className={`VdSlide${i === on ? ' on' : ''}`}>
-    <Photo photo={photo} eager={i === 0} sizes="(max-width: 899px) 100vw, 44vw" widths={[600, 900, 1300, 1700]} />
-  </div>)
+  return <>
+    {slides.map(({ photo }, i) => (i <= on || i === (on + 1) % slides.length) && <div key={photo.alt} className={`VdSlide${i === on ? ' on' : ''}`}>
+      <Photo photo={photo} eager={i === 0} sizes="(max-width: 899px) 100vw, 44vw" widths={[600, 900, 1300, 1700]} />
+    </div>)}
+    <div className="VdAuthCaption"><small key={on} className="VdKind">{slides[on].kind}</small><strong>Sell through the club shop.</strong></div>
+  </>
 }
 
 function Brand() {
