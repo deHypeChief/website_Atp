@@ -10,7 +10,7 @@ const CATEGORIES = ['Rackets', 'Strings', 'Balls', 'Shoes', 'Apparel', 'Bags', '
 const BACK_NEEDED = ['Apparel', 'Shoes', 'Bags']
 const slotFrom = (url, original) => url ? { url, original: original || '', cutout: Boolean(original) && original !== url, message: '' } : null
 
-/** One photo, front or back: uploads it, shows the cut-out, and lets the vendor keep their own photo instead. */
+/** One photo, front or back: uploads it and shows it with the background removed (the only kind that can be listed). */
 function PhotoSlot({ label, hint, photo, onChange, required }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -22,7 +22,6 @@ function PhotoSlot({ label, hint, photo, onChange, required }) {
     catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
-  const useOriginal = () => onChange({ ...photo, url: photo.original, cutout: false, message: 'Using your photo as it is. ATP will tidy it.' })
   return <div className={`VdSlot${photo?.cutout ? ' Cut' : ''}`}>
     <span className="VdSlotLabel">{label}{required && <b aria-hidden="true">*</b>}</span>
     <label className="VdSlotPic">
@@ -31,8 +30,7 @@ function PhotoSlot({ label, hint, photo, onChange, required }) {
       <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" capture="environment" hidden onChange={pick} disabled={busy} />
     </label>
     {photo && !busy && <div className="VdSlotTools">
-      {photo.cutout ? <span className="VdOk"><Icon icon="solar:magic-stick-linear" />Background removed</span> : photo.message ? <span className="VdSmall">{photo.message}</span> : null}
-      {photo.cutout && photo.original && <button type="button" className="VdLink" onClick={useOriginal}>Use my photo instead</button>}
+      {photo.cutout ? <span className="VdOk"><Icon icon="solar:magic-stick-linear" />Background removed</span> : <span className="VdSmall">Add this photo again so its background is removed.</span>}
     </div>}
     {error && <p className="VdError">{error}</p>}
   </div>
@@ -153,7 +151,8 @@ function ItemForm({ item, onDone }) {
     setState(s => ({ ...s, uploading: true, error: '' }))
     try {
       const urls = []
-      for (const file of files) urls.push((await vendorApi.upload(file)).imageUrl)
+      // Extra photos get their background removed too.
+      for (const file of files) urls.push((await vendorApi.itemPhoto(file)).imageUrl)
       setForm(f => ({ ...f, extras: [...f.extras, ...urls] }))
       setState(s => ({ ...s, uploading: false }))
     } catch (e) { setState(s => ({ ...s, uploading: false, error: e.message })) }
@@ -196,7 +195,7 @@ function ItemForm({ item, onDone }) {
       </div>
       <div className="VdPhotos">
         {form.extras.map(url => <figure key={url}><img src={url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => setForm({ ...form, extras: form.extras.filter(u => u !== url) })}><Icon icon="solar:close-circle-bold" /></button></figure>)}
-        {form.extras.length < 4 && <label className="VdAddPhoto"><Icon icon={state.uploading ? 'solar:refresh-linear' : 'solar:gallery-add-linear'} /><span>{state.uploading ? 'Uploading…' : 'More photos (optional)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={upload} disabled={state.uploading} /></label>}
+        {form.extras.length < 4 && <label className="VdAddPhoto"><Icon icon={state.uploading ? 'solar:refresh-linear' : 'solar:gallery-add-linear'} /><span>{state.uploading ? 'Removing backgrounds…' : 'More photos (optional)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={upload} disabled={state.uploading} /></label>}
       </div>
     </div>
     <DetailsEditor category={form.category} details={form.details} setDetails={details => setForm(f => ({ ...f, details }))} />
