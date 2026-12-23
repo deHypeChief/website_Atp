@@ -7,8 +7,8 @@ import Lines from '../components/Lines'
 import Photo from '../components/Photo'
 import ProductCard from '../components/ProductCard'
 import { Problem } from '../components/States'
-import { ATP_FILM, CAMPAIGN } from '../lib/campaign'
-import { INSTAGRAM_URL } from '../lib/config'
+import { CAMPAIGN } from '../lib/campaign'
+import { BASE_PATH, INSTAGRAM_URL } from '../lib/config'
 import { ScrollTrigger, bigScreen, gsap, reducedMotion, revealIn } from '../lib/motion'
 import { hasPhoto } from '../lib/productImages'
 import { useStoreData } from '../store/data'
@@ -17,9 +17,15 @@ const COLLECTIONS = [['Apparel', CAMPAIGN.apparel, '/catalog?category=Apparel'],
 const TICKER = ['Sport to street', 'Jerseys', 'Urban court', 'Club kit', 'Made in Nigeria', 'Street ready', 'Tennis', 'Collectors']
 const Arrow = () => <Icon icon="solar:arrow-right-linear" aria-hidden="true" />
 
+// The outfits film, served by the shop itself and sized for the frame it plays in: 720 px wide for
+// large screens, 540 px for phones (about 5 MB and 3.4 MB). Saved to start playing while it downloads.
+const FILM = size => `${BASE_PATH}/media/atp-outfits-${size}.mp4`
+const FILM_POSTER = `${BASE_PATH}/media/atp-outfits-poster.webp`
+
 /** ATP's outfits film: plays only while it is on screen, and shows a still for reduced motion. */
 function StoryFilm() {
   const ref = useRef(null)
+  const size = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 961px)').matches ? 720 : 540
   const still = reducedMotion() || Boolean(navigator.connection?.saveData)
   useEffect(() => {
     const video = ref.current
@@ -36,8 +42,8 @@ function StoryFilm() {
     watch.observe(video)
     return () => { near.disconnect(); watch.disconnect() }
   }, [])
-  if (still) return <Photo photo={CAMPAIGN.filmPoster} sizes="(max-width: 960px) 100vw, 50vw" />
-  return <video ref={ref} className="Photo" src={ATP_FILM} poster={CAMPAIGN.filmPoster.src()} muted loop playsInline preload="none" aria-label="ATP players wearing the ATP tennis kit" />
+  if (still) return <img className="Photo" src={FILM_POSTER} alt="ATP players wearing the ATP tennis kit" loading="lazy" decoding="async" />
+  return <video ref={ref} className="Photo" src={FILM(size)} poster={FILM_POSTER} muted loop playsInline preload="none" aria-label="ATP players wearing the ATP tennis kit" />
 }
 
 export default function Home() {
