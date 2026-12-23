@@ -98,21 +98,29 @@ const MESSAGES: Record<Kind, (o: any, extra?: string) => { title: string, body: 
   refund_started: o => ({ title: `Refund started for ${o.orderNumber}`, body: `We've asked Paystack to refund ${naira(o.refund?.amount || o.total)} to the card or account you paid with. Banks usually take a few working days.` }),
   refunded: o => ({ title: `Refund completed for ${o.orderNumber}`, body: `Paystack has refunded ${naira(o.refund?.amount || o.total)} to the card or account you paid with.` }),
   out_of_stock: o => ({ title: `Order ${o.orderNumber} refunded`, body: `Your payment arrived after the item you chose had sold out, so we've refunded ${naira(o.total)} in full. Sorry about that.` }),
-  complaint_received: (o, extra) => ({ title: `We've received your report on ${o.orderNumber}`, body: `Thanks for telling us. We'll reply by ${extra}. Reference: ${o.orderNumber}.` }),
-  complaint_answered: (o, extra) => ({ title: `Update on your report for ${o.orderNumber}`, body: extra || "We've reviewed your report." }),
+  complaint_received: (o, extra) => ({ title: `We've received your return claim on ${o.orderNumber}`, body: `Thanks for telling us. Every return claim is processed within 30 days, and we aim to reply by ${extra}. Once it's processed we take the right action: we replace the item, take it back, or refund you. Reference: ${o.orderNumber}.` }),
+  complaint_answered: (o, extra) => ({ title: `Update on your return claim for ${o.orderNumber}`, body: extra || "We've processed your return claim." }),
 };
 
 /** Email and an in-app note to the buyer. Never fails the action that triggered it. */
 export async function notifyBuyer(order: any, kind: Kind, extra?: string) {
   try {
     const { title, body } = MESSAGES[kind](order, extra);
-    const user: any = await User.findById(order.user).select("email fullName").lean();
+    const [user, keyed]: any = await Promise.all([
+      User.findById(order.user).select("email fullName password").lean(),
+      StoreOrder.findById(order._id).select("+accessKey guest").lean(),
+    ]);
+    const shop = shopOriginSetting();
+    // A guest's emails open the order through its private link; everyone else signs in to Your orders.
+    const orderLink = keyed?.guest && keyed?.accessKey ? `${shop}/order/${order._id}?key=${keyed.accessKey}` : `${shop}/orders`;
     await sendNotification({ userID: order.user, title, message: body, type: kind === "out_of_stock" || kind === "cancelled" ? "alert" : "info", category: "billing" });
     if (user?.email) {
       // The order's items and totals where it helps the buyer: when it's paid, sent and delivered.
       const summary = ["paid", "shipped", "part_shipped", "delivered"].includes(kind) ? orderSummary(order) : "";
       const content = `<p>Hi ${esc(String(user.fullName || "there").split(" ")[0])},</p><p>${esc(body)}</p>${summary}`
-        + emailButton("View your order", `${shopOriginSetting()}/orders`, "shop")
+        + emailButton("View your order", orderLink, "shop")
+        // Bought without a password: their account is ready, and choosing one is up to them.
+        + (kind === "paid" && !user.password ? `<p><strong>Your ATP ROYALE account is ready.</strong> We've kept this order under ${esc(user.email)}, so all your orders stay in one place. Choose a password to sign in next time, or don't: the button above always opens this order.</p><p><a href="${shop}/account/reset?email=${encodeURIComponent(user.email)}">Choose a password</a></p>` : "")
         + emailNote(`Order ${esc(order.orderNumber)}. Keep this email as your record.`, "shop");
       await sendAtpMail(user.email, title, shopEmail({ title, content, preheader: body }), "ATP ROYALE");
     }

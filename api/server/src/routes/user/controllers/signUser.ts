@@ -6,11 +6,12 @@ import User, { PRIVATE_USER_FIELDS } from "../model";
 import ResetToken, { RESET_CODE_MINUTES } from "../resetToken.model";
 import { findUserByEmail } from "../findByEmail";
 import { createHash, randomInt } from "crypto";
-import { atpEmail, esc, sendAtpMail } from "../../../middleware/sendMail";
+import { atpEmail, esc, sendAtpMail, shopEmail } from "../../../middleware/sendMail";
 import NewsletterSubscriber from "../../newsletterSubscriber.model";
 import { isUser_Authenticated } from "../../../middleware/isUserAuth";
 import { checkConfirmCode, isUnconfirmed, sendConfirmCode, sendWelcome } from "../emailConfirm";
 import { hit } from "../../../lib/rateLimit";
+import { shopOriginSetting } from "../../../lib/env";
 
 const MAX_TRIES = 5;
 const MAX_LOGIN_FAILS = 8;
@@ -44,7 +45,12 @@ const signUser = new Elysia()
             // An account without a password (made before passwords were required) is sent a link to
             // set one. The answer stays the same as a wrong password, so it reveals nothing.
             if (userData && !userData.password) {
-                if (hit(`set-password-link:${userData._id}`, 1, 60 * 60_000).ok) {
+                if (userData.shopper && hit(`set-password-link:${userData._id}`, 1, 60 * 60_000).ok) {
+                    sendAtpMail(userData.email, "Choose a password for your ATP ROYALE account", shopEmail({
+                        title: "Choose your password",
+                        content: `<p>Hi ${esc(userData.fullName || "there")},</p><p>Someone tried to sign in to your ATP ROYALE account, which doesn't have a password yet. <a href="${shopOriginSetting()}/account/reset?email=${encodeURIComponent(userData.email)}">Choose a password</a> to sign in.</p><p>If this wasn't you, you can ignore this email.</p>`,
+                    }), "ATP ROYALE");
+                } else if (hit(`set-password-link:${userData._id}`, 1, 60 * 60_000).ok) {
                     sendAtpMail(userData.email, "Set a password for your ATP account", atpEmail({
                         title: "Set your password",
                         content: `<p>Hi ${esc(userData.fullName || "there")},</p><p>Someone tried to sign in to your ATP account, which doesn't have a password yet. <a href="${site()}/forgot-password">Choose a password</a> to sign in.</p><p>If this wasn't you, ignore this email.</p>`,
@@ -73,9 +79,15 @@ const signUser = new Elysia()
             }
 
             const session = await sessionFor(userData._id, userJwt);
-            sendAtpMail(userData.email, "New sign-in to your ATP account", atpEmail({
+            const when = new Date().toLocaleString("en-GB", { timeZone: "Africa/Lagos" });
+            // Shoppers made their account in the shop, so the notice looks like the shop and points there.
+            if (userData.shopper) sendAtpMail(userData.email, "New sign-in to your ATP ROYALE account", shopEmail({
                 title: "New sign-in",
-                content: `<p>Hi ${esc(userData.fullName)},</p><p>Your ATP account was signed in to on <strong>${new Date().toLocaleString("en-GB", { timeZone: "Africa/Lagos" })}</strong>.</p><p>If this wasn't you, <a href="${site()}/forgot-password">reset your password</a> straight away. That signs out every other device.</p>`,
+                content: `<p>Hi ${esc(userData.fullName)},</p><p>Your shopper account was signed in to on <strong>${when}</strong>.</p><p>If this wasn't you, <a href="${shopOriginSetting()}/account/reset">reset your password</a> straight away. That signs out every other device.</p>`,
+            }), "ATP ROYALE");
+            else sendAtpMail(userData.email, "New sign-in to your ATP account", atpEmail({
+                title: "New sign-in",
+                content: `<p>Hi ${esc(userData.fullName)},</p><p>Your ATP account was signed in to on <strong>${when}</strong>.</p><p>If this wasn't you, <a href="${site()}/forgot-password">reset your password</a> straight away. That signs out every other device.</p>`,
             }));
             return { message: "Login successful", data: session };
         } catch (err) {
@@ -136,7 +148,17 @@ const signUser = new Elysia()
             await ResetToken.deleteMany({ userId: user._id });          // only the newest code works
             await ResetToken.create({ userId: user._id, token: hashCode(code, user._id) });
             const link = `${site()}/reset-password?email=${encodeURIComponent(user.email)}`;
-            const ok = await sendAtpMail(user.email, "Your ATP password reset code", atpEmail({
+            // Asked for in the shop: the code goes out looking like the shop, and says to enter it there.
+            const fromShop = (body as any)?.from === "shop";
+            const ok = fromShop ? await sendAtpMail(user.email, "Your ATP ROYALE password reset code", shopEmail({
+                title: "Reset your password",
+                content: `
+                    <p>Hi ${esc(user.fullName || "there")},</p>
+                    <p>Enter this code in the ATP ROYALE shop to choose a new password:</p>
+                    <h2>${code}</h2>
+                    <p>It works for ${RESET_CODE_MINUTES} minutes, once. Your ATP account and your shop account are the same, so the new password works on both.</p>
+                    <p>If you didn't ask for this, ignore this email: your password stays the same.</p>`,
+            }), "ATP ROYALE") : await sendAtpMail(user.email, "Your ATP password reset code", atpEmail({
                 title: "Reset your password",
                 content: `
                     <p>Hi ${esc(user.fullName || "there")},</p>

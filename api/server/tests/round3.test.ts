@@ -50,7 +50,7 @@ test("round 3: owner decisions and security fixes", async () => {
   expect((await User.findById(uid).lean() as any).loginFails).toBe(0);
 
   // Returns note: the old wording is replaced by the owner's; the report window is a setting.
-  expect((await req("GET", "/store/settings", H(""))).settings.returnsNote).toContain("replacement or a full refund");
+  expect((await req("GET", "/store/settings", H(""))).settings.returnsNote).toContain("processed within 30 days");
   expect((await req("PUT", "/store/admin/settings", A, { problemReportDays: 0 })).status).toBe(400);
   expect((await req("PUT", "/store/admin/settings", A, { problemReportDays: 14 })).settings.problemReportDays).toBe(14);
 

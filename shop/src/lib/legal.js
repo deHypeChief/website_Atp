@@ -193,7 +193,8 @@ export const TERMS = [
   ]],
   ["Faulty items, returns and refunds", [
     [
-      "If an item arrives faulty, damaged, wrong or not as described, report it from your orders page within 30 days of delivery, with at least one photo. You choose a replacement or a full refund, and we collect the item from you.",
+      "If an item arrives faulty, damaged, wrong or not as described, make a return claim from your orders page within 30 days of delivery, with at least one photo.",
+      "Every return claim is processed within 30 days. Once it is processed, we take the appropriate action: we collect the item and replace it, take it back, or refund you. Tell us in your claim whether you’d prefer a replacement or a refund.",
       "Refunds go back to the card or account you paid with. Banks usually take 3 to 10 working days after we send the refund.",
       "We don’t accept returns of items that are as described and not faulty simply because you’ve changed your mind.",
     ],

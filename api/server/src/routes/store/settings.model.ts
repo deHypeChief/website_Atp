@@ -12,7 +12,10 @@ export const REPLACEMENT_ONLY_NOTE = "Faulty or not as described? Report it from
 /** The storefront's first words before the redesign; replaced if the owner never changed them. */
 export const OLD_HERO = { heroTitle:"Dress for the next point.", heroSubtitle:"Court-built essentials and club pieces for the way you play, train and move.", primaryCta:"Shop the collection" };
 export const HERO = { heroTitle:"Court to street.", heroSubtitle:"Tennis clothing and kit from Amateur Tennis Pro, delivered across Nigeria.", primaryCta:"Shop new in" };
-export const RETURNS_NOTE = "Faulty, wrong or not as described? Report it from your orders page with photos. We'll collect it and give you a replacement or a full refund, whichever you choose. We don't take returns for a change of mind.";
+/** The returns note before claims were promised a decision within 30 days. */
+export const CHOICE_RETURNS_NOTE = "Faulty, wrong or not as described? Report it from your orders page with photos. We'll collect it and give you a replacement or a full refund, whichever you choose. We don't take returns for a change of mind.";
+/** Buyers make a return claim; every claim is processed within 30 days and then returned, replaced or refunded. */
+export const RETURNS_NOTE = "Something wrong with your order? Make a return claim from your orders page with photos. Every claim is processed within 30 days, and we then take the right action: we collect the item and replace it, take it back, or refund you. We don't take returns for a change of mind.";
 
 const storeSettingsSchema = new mongoose.Schema({
   key: { type:String, unique:true, default:"primary" },
@@ -28,6 +31,9 @@ const storeSettingsSchema = new mongoose.Schema({
   returnsNote: { type:String, default:RETURNS_NOTE, trim:true },
   // How many days after delivery a buyer can report a faulty item.
   problemReportDays: { type:Number, default:30, min:1, max:365 },
+  // The landing page shows products by category: this many categories, and this many items in each.
+  homeCategories: { type:Number, default:4, min:1, max:6 },
+  homePerCategory: { type:Number, default:3, min:1, max:8 },
   // Delivery. A price of null means the option is not offered.
   abujaDeliveryFee: { type:Number, default:null, min:0 },
   // The price for anywhere in Nigeria without its own price below. null: not delivered.

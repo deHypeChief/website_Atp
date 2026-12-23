@@ -14,8 +14,8 @@ const defaults: any = {
   name: 'ATP ROYALE', announcement: '', heroEyebrow: 'ATP ROYALE / Collection 01', heroTitle: 'Dress for the next point.',
   heroSubtitle: 'Court-built essentials and club pieces for the way you play, train and move.', heroImage: '', primaryCta: 'Shop the collection', secondaryCta: 'Explore court gear',
   deliveryNote: 'Abuja delivery in 1–2 working days. Nationwide delivery in 3–5 working days.',
-  returnsNote: "Faulty or not as described? Report it from your orders page and we'll collect it and send you a replacement. We don't take returns for a change of mind.",
-  problemReportDays: 30,
+  returnsNote: "Something wrong with your order? Make a return claim from your orders page with photos. Every claim is processed within 30 days, and we then take the right action: we collect the item and replace it, take it back, or refund you. We don't take returns for a change of mind.",
+  problemReportDays: 30, homeCategories: 4, homePerCategory: 3,
   abujaDeliveryFee: '', nationwideDeliveryFee: '', freeAbujaDeliveryOver: '', collectionEnabled: false, collectionNote: '', supportPhone: '', supportEmail: '',
   deliveryZones: [] as Zone[], vendorInactiveDays: 90,
 }
@@ -69,7 +69,7 @@ export function StoreSettingsForm({ settings, onSaved, uploadHero, uploading }: 
       {field('Support email', 'supportEmail', { type: 'email', placeholder: 'shop@atpinternational.org' })}
       <label className="grid gap-1.5 text-sm">Days to report a faulty item<Input type="number" min={1} max={365} step={1} value={form.problemReportDays} onChange={set('problemReportDays')} /><span className="text-xs text-muted-foreground">Counted from delivery. The draft consumer rules say 30 days; shorten it only if the lawyer confirms it's allowed.</span></label>
       <label className="grid gap-1.5 text-sm">Pause vendors inactive for (days)<Input type="number" min={14} max={730} step={1} value={form.vendorInactiveDays} onChange={set('vendorInactiveDays')} /><span className="text-xs text-muted-foreground">No sign-in or stock update for this long pauses a vendor and takes their items off sale. They're warned a week before.</span></label>
-      <label className="grid gap-1.5 text-sm md:col-span-2">Returns note<Textarea value={form.returnsNote} onChange={set('returnsNote')} /><span className="text-xs text-muted-foreground">Faulty items are collected and replaced. The lawyer is checking whether a refund can be refused when a replacement isn't possible.</span></label>
+      <label className="grid gap-1.5 text-sm md:col-span-2">Returns note<Textarea value={form.returnsNote} onChange={set('returnsNote')} /><span className="text-xs text-muted-foreground">Shown on the Help page. Buyers make a return claim from their orders page; each claim is processed within 30 days and ends in a return, replacement or refund.</span></label>
       <label className="grid gap-1.5 text-sm md:col-span-2">Delivery note<Textarea value={form.deliveryNote} onChange={set('deliveryNote')} /></label>
     </section>
     <section className="grid gap-4 rounded-lg border bg-card p-5 md:grid-cols-2">
@@ -81,6 +81,11 @@ export function StoreSettingsForm({ settings, onSaved, uploadHero, uploading }: 
       <label className="grid gap-1.5 text-sm md:col-span-2">Hero description<Textarea value={form.heroSubtitle} onChange={set('heroSubtitle')} /></label>
       {field('Primary button', 'primaryCta')}
       {field('Secondary button', 'secondaryCta')}
+      <div className="md:col-span-2 grid gap-4 rounded-md border p-4 md:grid-cols-2">
+        <div className="md:col-span-2"><p className="text-sm font-medium">Products on the landing page</p><p className="text-xs text-muted-foreground">The landing page shows products in rows by category (Apparel, Equipment, Accessories). Featured products come first in their row, then the newest. Each row links to the rest of its category.</p></div>
+        <label className="grid gap-1.5 text-sm">Categories to show<Input type="number" min={1} max={6} step={1} value={form.homeCategories} onChange={set('homeCategories')} /><span className="text-xs text-muted-foreground">1 to 6. The categories with the most items are shown first.</span></label>
+        <label className="grid gap-1.5 text-sm">Items in each category<Input type="number" min={1} max={8} step={1} value={form.homePerCategory} onChange={set('homePerCategory')} /><span className="text-xs text-muted-foreground">1 to 8. At most {Number(form.homeCategories) * Number(form.homePerCategory) || 0} products on the landing page.</span></label>
+      </div>
       <div className="md:col-span-2"><p className="mb-2 text-sm">Hero image</p><div className="flex items-center gap-4">{form.heroImage && <img src={form.heroImage} className="h-28 w-44 rounded border object-cover" alt="" />}<label className="grid h-28 w-44 cursor-pointer place-items-center rounded border border-dashed text-sm">{uploading ? 'Uploading…' : 'Upload image'}<input className="sr-only" type="file" accept="image/*" onChange={async e => { const url = await uploadHero(e.target.files?.[0] || null); if (url) setForm((f: any) => ({ ...f, heroImage: url })) }} /></label></div></div>
     </section>
     <div className="flex items-center justify-end gap-3">{msg && <span role="status" className={`text-sm ${msg.ok ? 'text-[#4d7a00] dark:text-[#a6e22e]' : 'text-destructive'}`}>{msg.text}</span>}<Button disabled={save.isPending || uploading}>{save.isPending ? 'Saving…' : 'Save settings'}</Button></div>

@@ -203,6 +203,7 @@ export const updateStoreOrderStatus = async ({id,status,proof}:{id:string,status
 export const checkVendorPart = async ({ id, vendorId, ok, note, failAction }: { id: string, vendorId: string, ok: boolean, note?: string, failAction?: 'replace' | 'refund' }) => (await api.post(`/store/admin/orders/${id}/parts/${vendorId}/check`, { ok, note, failAction })).data
 export const uploadDeliveryProof = async (file: File) => { const form = new FormData(); form.append('image', file); return (await api.post(`/store/admin/uploads/proof`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data as { message: string, imageUrl: string } }
 export const updateStoreSettings = async (payload:any) => (await api.put('/store/admin/settings', payload)).data;
+export const getStoreCustomers = async () => (await api.get('/store/admin/customers')).data.customers || [];
 
 export const getEngagementAdmin = async () => (await api.get('/engagement/admin')).data.items;
 export const createEngagement = async (payload:any) => (await api.post('/engagement/admin', payload)).data;

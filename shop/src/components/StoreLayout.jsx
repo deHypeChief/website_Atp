@@ -6,7 +6,8 @@ import Intro from './Intro'
 import Photo from './Photo'
 import { CAMPAIGN } from '../lib/campaign'
 import { ScrollTrigger, bigScreen, gsap, jumpToTop, magneticButtons, quietWhileScrolling, reducedMotion, scrollToTarget, startSmoothScroll, tiltCards } from '../lib/motion'
-import { clientAuthUrl, signOut } from '../lib/auth'
+import { accountPath, signOut } from '../lib/auth'
+import AddedToBag from './AddedToBag'
 import { CLIENT_URL, INSTAGRAM_URL } from '../lib/config'
 import { getUser } from '../lib/api'
 import { useCart } from '../store/cart'
@@ -119,10 +120,10 @@ export default function StoreLayout() {
             {accountOpen && <div className="AccountMenu">
               <p>Signed in as {user.fullName || user.username}</p>
               <Link to="/orders">Your orders</Link>
-              <a href={`${CLIENT_URL}/u`}>Player dashboard</a>
+              {!user.shopper && <a href={`${CLIENT_URL}/u`}>Player dashboard</a>}
               <button type="button" onClick={() => { signOut(); setAccountOpen(false) }}>Sign out</button>
             </div>}
-          </div> : <a className="TopSignIn" href={clientAuthUrl('login', here)} aria-label="Sign in"><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>Sign in</span></a>}
+          </div> : <Link className="TopSignIn" to={accountPath(here)} aria-label="Sign in"><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>Sign in</span></Link>}
           <Link className="TopBag" to="/cart" aria-label={`Bag, ${cart.count} ${cart.count === 1 ? 'item' : 'items'}`}><Icon icon="solar:bag-3-linear" aria-hidden="true" />{cart.count > 0 && <b key={cart.count}>{cart.count}</b>}</Link>
         </div>
       </div>
@@ -148,8 +149,8 @@ export default function StoreLayout() {
           <Link to="/#story" onClick={close}><Icon icon="solar:tennis-2-linear" aria-hidden="true" />Our story</Link>
         </div>
         <div className="DrawerAccount">{user
-          ? <><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>{firstName}</span><a href={`${CLIENT_URL}/u`}>Dashboard</a><button type="button" onClick={() => { signOut(); close() }}>Sign out</button></>
-          : <><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><a href={clientAuthUrl('login', here)}>Sign in</a><span>to track your orders</span></>}</div>
+          ? <><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><span>{firstName}</span>{!user.shopper && <a href={`${CLIENT_URL}/u`}>Dashboard</a>}<button type="button" onClick={() => { signOut(); close() }}>Sign out</button></>
+          : <><Icon icon="solar:user-rounded-linear" aria-hidden="true" /><Link to={accountPath(here)} onClick={close}>Sign in</Link><span>or</span><Link to={accountPath(here, 'join')} onClick={close}>create an account</Link></>}</div>
         <div className="DrawerAtp">
           <p>Amateur Tennis Pro</p>
           <a href={CLIENT_URL}>atpinternational.org<Icon icon="solar:arrow-right-up-linear" aria-hidden="true" /></a>
@@ -158,6 +159,7 @@ export default function StoreLayout() {
       </div>
     </div>}
 
+    <AddedToBag />
     {wipe && <div className="PageWipe" key={`w${location.pathname}`} aria-hidden="true"><CrestMark /></div>}
     <main id="main" key={location.pathname} className="Page"><Outlet /></main>
 

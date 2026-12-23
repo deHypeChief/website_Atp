@@ -15,8 +15,11 @@ export const DEFAULT_SETTINGS = {
   primaryCta: 'Shop the collection',
   secondaryCta: 'Explore court gear',
   deliveryNote: 'Abuja delivery in 1–2 working days. Nationwide delivery in 3–5 working days.',
-  returnsNote: "Faulty, wrong or not as described? Report it from your orders page with photos. We'll collect it and give you a replacement or a full refund, whichever you choose. We don't take returns for a change of mind.",
+  returnsNote: "Something wrong with your order? Make a return claim from your orders page with photos. Every claim is processed within 30 days, and we then take the right action: we collect the item and replace it, take it back, or refund you. We don't take returns for a change of mind.",
   problemReportDays: 30,
+  // The landing page shows products by category: this many categories, and this many items in each.
+  homeCategories: 4,
+  homePerCategory: 3,
   supportPhone: '',
   supportEmail: '',
 }

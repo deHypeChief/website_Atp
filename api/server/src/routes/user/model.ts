@@ -21,6 +21,8 @@ interface IUser extends Document {
   emailCode?: string;
   emailCodeExpires?: Date;
   emailCodeTries?: number;
+  shopper?: boolean;
+  guest?: boolean;
   comparePassword(candidatePin: string): Promise<boolean>;
 }
 
@@ -46,6 +48,10 @@ const userSchema = new mongoose.Schema<IUser>({
   socialToken: { type: String },
   socialType: { type: String },
   picture: { type: String, default: '' },
+  // Made in the ATP ROYALE shop to buy, not as a player. The same account signs in on the main site too.
+  shopper: { type: Boolean, default: false },
+  // Made by buying as a guest: no password until the buyer chooses one from the email we send.
+  guest: { type: Boolean, default: false },
 
   assignedCoach: {
     type: Schema.Types.ObjectId,

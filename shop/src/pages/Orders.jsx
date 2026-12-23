@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { confirmReceived, getMyComplaints, getMyOrders, getUser, reportProblem, uploadProofPhoto } from '../lib/api'
+import { confirmReceived, deviceOrders, getMyComplaints, getMyOrders, getUser, guestOrderPath, reportProblem, uploadProofPhoto } from '../lib/api'
+import FindOrder from '../components/FindOrder'
 import { useStoreData } from '../store/data'
-import { clientAuthUrl } from '../lib/auth'
+import { accountPath } from '../lib/auth'
 import { CLIENT_URL, money } from '../lib/config'
 
 const orderStatus = order => (order.status || order.paymentStatus || 'Processing').toString()
@@ -81,7 +82,7 @@ export default function Orders() {
   return <div className="Wrap Orders">
     <header className="PageHead"><h1>Your orders</h1>{state === 'ready' && orders.length > 0 && <p>{orders.length} {orders.length === 1 ? 'order' : 'orders'}</p>}</header>
 
-    {state === 'guest' && <div className="Empty"><h2>Sign in to see your orders.</h2><p>Orders are saved to your ATP player account.</p><a className="Btn" href={clientAuthUrl('login', `${location.pathname}${location.search}`)}>Sign in</a></div>}
+    {state === 'guest' && <GuestOrders signIn={accountPath(`${location.pathname}${location.search}`)} />}
     {state === 'loading' && <div className="OrderList" aria-busy="true">{[0, 1].map(i => <div className="OrderSkeleton" key={i} />)}</div>}
     {state === 'error' && <div className="Empty" role="alert"><h2>Your orders didn&apos;t load.</h2><p>Check your connection and refresh the page.</p></div>}
     {state === 'ready' && !orders.length && <div className="Empty"><h2>No orders yet.</h2><p>When you buy something, you can follow it here from payment to delivery.</p><Link className="Btn" to="/catalog">Shop the collection</Link></div>}
@@ -95,7 +96,26 @@ export default function Orders() {
   </div>
 }
 
-function OrderCard({ order, complaints, onReported, onUpdated }) {
+/** Signed out: sign in, open an order placed on this device, or have the links emailed. */
+function GuestOrders({ signIn }) {
+  const [mine, setMine] = useState(deviceOrders)
+  const forget = () => { try { localStorage.removeItem('atp-guest-orders') } catch { /* nothing saved */ } setMine([]) }
+  return <div className="GuestOrders">
+    <section className="Empty">
+      <h2>Sign in to see your orders.</h2>
+      <p>Orders are saved to your shopper account, or to your ATP membership account if you have one.</p>
+      <Link className="Btn" to={signIn}>Sign in</Link>
+    </section>
+    {mine.length > 0 && <section className="DeviceOrders" aria-labelledby="device-orders">
+      <h2 id="device-orders">Bought on this device</h2>
+      <ul>{mine.map(o => <li key={o.id}><Link to={guestOrderPath(o.id, o.key)}><strong>Order {o.orderNumber}</strong><span>{o.total ? money(o.total) : ''}</span></Link></li>)}</ul>
+      <button type="button" className="LinkBtn" onClick={forget}>Forget these on this device</button>
+    </section>}
+    <FindOrder />
+  </div>
+}
+
+export function OrderCard({ order, complaints, onReported, onUpdated, accessKey }) {
   const { settings } = useStoreData()
   const reportDays = settings?.problemReportDays || 30
   const status = orderStatus(order)
@@ -110,7 +130,7 @@ function OrderCard({ order, complaints, onReported, onUpdated }) {
   const [confirming, setConfirming] = useState({ asking: false, busy: false, error: '' })
   const confirm = async () => {
     setConfirming({ asking: true, busy: true, error: '' })
-    try { onUpdated((await confirmReceived(order._id)).order); setConfirming({ asking: false, busy: false, error: '' }) }
+    try { onUpdated((await confirmReceived(order._id, accessKey)).order); setConfirming({ asking: false, busy: false, error: '' }) }
     catch (error) { setConfirming({ asking: true, busy: false, error: error.message }) }
   }
   const [showHistory, setShowHistory] = useState(false)
@@ -135,19 +155,19 @@ function OrderCard({ order, complaints, onReported, onUpdated }) {
       {order.status === 'Cancelled' && order.cancelReason && <p>Cancelled: {order.cancelReason}</p>}
       {(order.itemRefunds || []).map((r, i) => <p key={i} className={r.status === 'failed' ? 'warn' : undefined}>{r.status === 'failed' ? `The refund for ${r.name} didn't go through the first time. The ATP team has been told and will sort it out.` : `${r.quantity > 1 ? `${r.quantity} × ` : ''}${r.name}: ${r.status === 'processed' ? 'refunded' : 'refund on its way'}, ${money(r.amount)}.`}</p>)}
       {order.receivedAt && <p>You confirmed it arrived on {orderDate(order.receivedAt)}.</p>}
-      {complaints.map(c => <p key={c._id} className={c.status === 'open' ? 'warn' : undefined}>{c.status === 'open' ? `You reported a problem on ${orderDate(c.createdAt)}. We'll reply by ${orderDate(c.respondBy)}.` : `Our answer to your report: ${c.resolution || 'see your email.'}`}</p>)}
+      {complaints.map(c => <p key={c._id} className={c.status === 'open' ? 'warn' : undefined}>{c.status === 'open' ? `You made a return claim on ${orderDate(c.createdAt)}. Claims are processed within 30 days; we aim to reply by ${orderDate(c.respondBy)}.` : `Our answer to your return claim: ${c.resolution || 'see your email.'}`}</p>)}
     </div>
     {canConfirm && confirming.asking && <div className="Confirm"><p>Has everything arrived, and is it all right?</p><div><button type="button" className="Btn" disabled={confirming.busy} onClick={confirm}>{confirming.busy ? 'Saving…' : 'Yes, it all arrived'}</button><button type="button" className="LinkBtn" onClick={() => setConfirming({ asking: false, busy: false, error: '' })}>Not yet</button></div>{confirming.error && <p className="FormNote" role="alert">{confirming.error}</p>}<small>If something is wrong, report a problem instead.</small></div>}
     <div className="OrderActions">
       {canConfirm && !confirming.asking && <button type="button" className="Btn Ghost" onClick={() => setConfirming({ asking: true, busy: false, error: '' })}>It arrived</button>}
-      {canReport && <ReportProblem order={order} onReported={onReported} />}
+      {canReport && <ReportProblem order={order} onReported={onReported} accessKey={accessKey} />}
       {order.history?.length > 0 && <button type="button" className="LinkBtn" aria-expanded={showHistory} onClick={() => setShowHistory(v => !v)}>{showHistory ? 'Hide order history' : 'Order history'}</button>}
     </div>
     {order.history?.length > 0 && showHistory && <ol className="History">{order.history.map((h, i) => <li key={i}><time>{orderTime(h.at)}</time><span>{h.status}</span></li>)}</ol>}
   </article>
 }
 
-function ReportProblem({ order, onReported }) {
+function ReportProblem({ order, onReported, accessKey }) {
   const [open, setOpen] = useState(false)
   const [type, setType] = useState(order.status === 'Delivered' ? 'faulty' : 'not_received')
   const [message, setMessage] = useState('')
@@ -161,28 +181,29 @@ function ReportProblem({ order, onReported }) {
     const files = [...event.target.files].slice(0, 4 - photos.length)
     event.target.value = ''
     setUploading(true); setState(s => ({ ...s, error: '' }))
-    try { for (const file of files) { const { imageUrl } = await uploadProofPhoto(file); setPhotos(list => [...list, imageUrl]) } }
+    try { for (const file of files) { const { imageUrl } = await uploadProofPhoto(file, order._id, accessKey); setPhotos(list => [...list, imageUrl]) } }
     catch (error) { setState(s => ({ ...s, error: error.message })) }
     finally { setUploading(false) }
   }
-  if (!open) return <button type="button" className="LinkBtn" onClick={() => setOpen(true)}>Report a problem</button>
+  if (!open) return <button type="button" className="LinkBtn" onClick={() => setOpen(true)}>Make a return claim</button>
   const send = async event => {
     event.preventDefault()
     setState({ sending: true, error: '' })
     if (needsPhotos && !photos.length) { setState({ sending: false, error: 'Add at least one photo of the item showing the problem.' }); return }
     if (needsPhotos && !wants) { setState({ sending: false, error: 'Choose a replacement or a refund.' }); return }
-    try { await reportProblem(order._id, { type, message, photos, wants: needsPhotos ? wants : '' }); setOpen(false); onReported() }
+    try { await reportProblem(order._id, { type, message, photos, wants: needsPhotos ? wants : '' }, accessKey); setOpen(false); onReported() }
     catch (error) { setState({ sending: false, error: error.message }) ; return }
     setState({ sending: false, error: '' })
   }
   return <form className="Report" onSubmit={send}>
-    <h3>Report a problem</h3>
+    <h3>Make a return claim</h3>
+    <p className="ReportNote">Every claim is processed within 30 days. Then we take the right action: we replace the item, take it back, or refund you.</p>
     <label className="Field">What went wrong?<select value={type} onChange={e => setType(e.target.value)}>{PROBLEMS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     <label className="Field">Tell us what happened<textarea required minLength={10} maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} placeholder="What happened? For example: the strings snapped on first use." /></label>
     {needsPhotos && <fieldset className="Choice"><legend>What would you like?</legend><label><input type="radio" name="wants" checked={wants === 'replacement'} onChange={() => setWants('replacement')} /><span><strong>A replacement</strong></span></label><label><input type="radio" name="wants" checked={wants === 'refund'} onChange={() => setWants('refund')} /><span><strong>A full refund</strong></span></label></fieldset>}
     <div className="Photos"><span>Photos {needsPhotos ? '(at least one, showing the problem)' : '(optional)'}</span><div>{photos.map(url => <figure key={url}><img src={url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => setPhotos(list => list.filter(u => u !== url))}>×</button></figure>)}{photos.length < 4 && <label className="AddPhoto">{uploading ? 'Uploading…' : '+ Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading} onChange={addPhotos} /></label>}</div></div>
     {state.error && <p className="FormNote" role="alert">{state.error}</p>}
-    <div className="ReportActions"><button className="Btn" disabled={state.sending || uploading}>{state.sending ? 'Sending…' : 'Send report'}</button><button type="button" className="LinkBtn" onClick={() => setOpen(false)}>Cancel</button></div>
-    <small>We reply within 15 working days, usually much sooner. We collect faulty items and give you the replacement or refund you choose.</small>
+    <div className="ReportActions"><button className="Btn" disabled={state.sending || uploading}>{state.sending ? 'Sending…' : 'Send return claim'}</button><button type="button" className="LinkBtn" onClick={() => setOpen(false)}>Cancel</button></div>
+    <small>We aim to reply within 15 working days, and every claim is processed within 30 days. Tell us whether you&apos;d prefer a replacement or a refund.</small>
   </form>
 }

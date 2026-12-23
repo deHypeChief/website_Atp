@@ -87,4 +87,17 @@ export const CAMPAIGN = {
     { photo: P.lkRacketSky, kind: 'Equipment' },
     { photo: P.kitPair, kind: 'Outfits' },
   ],
+  // The shop's sign-in and join pages (in colour): what people buy here, with a label for the caption.
+  accountSlides: [
+    { photo: P.tracksuitCourt, kind: 'New in' },
+    { photo: P.benchPlayer, kind: 'Court wear' },
+    { photo: P.lkCourtStripe, kind: 'Street' },
+    { photo: P.racketBall, kind: 'Equipment' },
+    { photo: P.lkDuo, kind: 'Jerseys' },
+    { photo: P.greenJacket, kind: 'Outerwear' },
+    { photo: P.sportShades, kind: 'Accessories' },
+    { photo: P.lkLagos, kind: 'Tracksuits' },
+    { photo: P.lkNet, kind: 'Court wear' },
+    { photo: P.lkYellow, kind: 'Street' },
+  ],
 }

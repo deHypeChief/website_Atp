@@ -8,6 +8,10 @@ import mongoose from "mongoose";
 const orderSchema = new mongoose.Schema({
   orderNumber: { type:String, required:true, unique:true },
   user: { type:mongoose.Schema.Types.ObjectId, ref:"User", required:true },
+  // Placed without signing in. The buyer follows it through a private link carrying accessKey,
+  // and their account (made from the email at checkout) gets a password only if they choose one.
+  guest: { type:Boolean, default:false },
+  accessKey: { type:String, select:false },
   items: [{
     product: { type:mongoose.Schema.Types.ObjectId, ref:"Product", required:true },
     name: String, image: String, price: Number, quantity: Number, size: String, color: String,
@@ -86,5 +90,6 @@ const orderSchema = new mongoose.Schema({
 }, { timestamps:true });
 
 orderSchema.index({ status:1, holdExpiresAt:1 });
+orderSchema.index({ accessKey:1 }, { unique:true, sparse:true });
 
 export default mongoose.model("StoreOrder", orderSchema);

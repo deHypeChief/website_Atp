@@ -22,7 +22,12 @@ const handleUser = new Elysia({
         const subByUser = new Map(subs.map((s: any) => [String(s.user), s]));
         const entriesByUser = new Map(entries.map((e: any) => [String(e._id), e.count]));
         const now = new Date();
-        const users = rawUsers.map((u: any) => {
+        // Shopper accounts are the shop's customers (Store → Customers), not players, unless they've since joined.
+        const users = rawUsers.filter((u: any) => {
+            if (!u.shopper) return true;
+            const m = planState((subByUser.get(String(u._id)) as any)?.membership, now);
+            return m === "active" || m === "grace";
+        }).map((u: any) => {
             const sub: any = subByUser.get(String(u._id));
             const m = planState(sub?.membership, now);
             const t = planState(sub?.training, now);

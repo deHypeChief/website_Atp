@@ -7,6 +7,7 @@ import {
 } from '@/apis/endpoints'
 import { OrdersTab } from '@/features/store/orders'
 import { ComplaintsTab } from '@/features/store/complaints'
+import { CustomersTab } from '@/features/store/customers'
 import { StoreSettingsForm } from '@/features/store/settings'
 import { LoadingState, PageHeader, StatCard } from '@/components/page/page'
 import { Button } from '@/components/ui/button'
@@ -15,16 +16,16 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useCloudinary } from '@/hooks/use-cloudinary'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { Archive, ImagePlus, PackagePlus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 export const Route = createFileRoute('/_admin/store')({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: ['products', 'orders', 'complaints', 'settings'].includes(s.tab as string) ? s.tab as any : undefined }),
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => ({ tab: ['products', 'orders', 'customers', 'complaints', 'settings'].includes(s.tab as string) ? s.tab as any : undefined }),
   component: StoreManager,
 })
 
-type Tab = 'products' | 'orders' | 'complaints' | 'settings'
+type Tab = 'products' | 'orders' | 'customers' | 'complaints' | 'settings'
 
 const emptyProduct = {
   name: '', category: 'Apparel', collection: 'ATP ROYALE', description: '', price: '', compareAtPrice: '',
@@ -143,7 +144,7 @@ function StoreManager() {
     </div>
 
     <div className="flex gap-1 border-b overflow-x-auto" role="tablist">
-      {([['products', 'Products & stock'], ['orders', 'Orders'], ['complaints', `Problem reports${data.openComplaints ? ` (${data.openComplaints})` : ''}`], ['settings', 'Settings']] as const).map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={`-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${tab === value ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`} onClick={() => setTab(value)}>{label}</button>)}
+      {([['products', 'Products & stock'], ['orders', 'Orders'], ['customers', 'Customers'], ['complaints', `Problem reports${data.openComplaints ? ` (${data.openComplaints})` : ''}`], ['settings', 'Settings']] as const).map(([value, label]) => <button key={value} role="tab" aria-selected={tab === value} className={`-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${tab === value ? 'border-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`} onClick={() => setTab(value)}>{label}</button>)}
     </div>
 
     <Dialog open={Boolean(editing)} onOpenChange={isOpen => { if (!isOpen) close() }}>
@@ -240,9 +241,12 @@ function StoreManager() {
           {soldOut.length > 0 && soldOut.length === colors.length && <p className="mt-1 text-xs text-destructive">Every colour is sold out.</p>}
           {product.variants?.length > 0 && (() => { const out = product.variants.filter((v:any) => !v.stock); return out.length ? <p className="mt-1 text-xs text-destructive">Sold out: {out.map((v:any) => `${v.size}${v.color ? ` ${v.color}` : ''}`).join(', ')}</p> : null })()}
         </div>
-        <Button variant="outline" size="sm" onClick={() => edit(product)}><Pencil className="h-4 w-4 mr-2" />Edit</Button>
+        {/* A vendor's new item goes on sale only once it's approved with a shop price, in Vendors. */}
+        {product.vendor && product.review?.status === 'submitted'
+          ? <Button asChild size="sm"><Link to="/vendors" search={{ tab: 'review' } as never}>Review and set price</Link></Button>
+          : <Button variant="outline" size="sm" onClick={() => edit(product)}><Pencil className="h-4 w-4 mr-2" />Edit</Button>}
       </article>
-    })}</div> : tab === 'orders' ? <OrdersTab orders={data.orders} onChanged={refresh} /> : tab === 'complaints' ? <ComplaintsTab onChanged={refresh} /> : null}
+    })}</div> : tab === 'orders' ? <OrdersTab orders={data.orders} onChanged={refresh} /> : tab === 'complaints' ? <ComplaintsTab onChanged={refresh} /> : tab === 'customers' ? <CustomersTab /> : null}
   </div>
 }
 
