@@ -1,4 +1,4 @@
-rembg[cpu]==2.0.89
+rembg[cpu]==2.0.94
 onnxruntime==1.29.0
 opencv-python-headless==5.0.0.93
 pillow==13.0.0
