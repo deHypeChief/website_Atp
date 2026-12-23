@@ -40,6 +40,8 @@ export default function ProductDetail() {
   if (error || !product) return <div className="Wrap PageState"><h1>This item isn&apos;t in the shop.</h1><p>It may have sold out or been taken down.</p><Link className="Btn" to="/catalog">Shop all items</Link></div>
 
   const images = product.images?.length ? product.images : ['']
+  // Each photo's short description from the vendor, when there is one.
+  const caption = i => String(product.imageCaptions?.[i] || '')
   const related = products.filter(item => item._id !== product._id && item.category === product.category).slice(0, 4)
   const selectedKey = cart.keyFor({ _id: product._id, size, color })
   const selectedLine = cart.items.find(item => cart.keyFor(item) === selectedKey)
@@ -78,11 +80,12 @@ export default function ProductDetail() {
       <div className="Gallery" data-rise="">
         {images.length > 1 && image < 2
           ? <div className={`GalleryMain Flip${product.cutout ? ' Cutout' : ''}${image === 1 ? ' Turned' : ''}`}>
-            <span className="Flipper"><span className="Face Front"><ProductImage src={images[0]} alt={`${product.name}, front`} /></span><span className="Face Back"><ProductImage src={images[1]} alt={`${product.name}, back`} /></span></span>
+            <span className="Flipper"><span className="Face Front"><ProductImage src={images[0]} alt={`${product.name}, ${caption(0) || 'front'}`} /></span><span className="Face Back"><ProductImage src={images[1]} alt={`${product.name}, ${caption(1) || 'back'}`} /></span></span>
             <button type="button" className="GalleryTurn" onClick={() => setImage(image === 1 ? 0 : 1)} aria-label={image === 1 ? 'Show the front' : 'Show the back'}><Icon icon="solar:refresh-linear" aria-hidden="true" /><i aria-hidden="true"><b className={image === 0 ? 'on' : ''} /><b className={image === 1 ? 'on' : ''} /></i></button>
           </div>
-          : <ProductImage src={images[image]} alt={product.name} className={`GalleryMain${product.cutout && image < 2 ? ' Cutout' : ''}`} />}
-        {images.length > 1 && <div className="Thumbs">{images.map((item, index) => <button type="button" aria-pressed={image === index} onClick={() => setImage(index)} key={`${item}-${index}`} aria-label={`Photo ${index + 1}`}><ProductImage src={item} /></button>)}</div>}
+          : <ProductImage src={images[image]} alt={caption(image) ? `${product.name}, ${caption(image)}` : product.name} className={`GalleryMain${product.cutout && image < 2 ? ' Cutout' : ''}`} />}
+        {caption(image) && <p className="GalleryCaption" aria-hidden="true">{caption(image)}</p>}
+        {images.length > 1 && <div className="Thumbs">{images.map((item, index) => <button type="button" aria-pressed={image === index} onClick={() => setImage(index)} key={`${item}-${index}`} aria-label={caption(index) || `Photo ${index + 1}`}><ProductImage src={item} /></button>)}</div>}
       </div>
       <div className="Buy" data-deal="">
         <p className="Label Plain">{[product.category, product.badge].filter(Boolean).join(' / ')}</p>

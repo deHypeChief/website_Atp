@@ -83,6 +83,9 @@ function readListing(data: any, existing: string[] = []): { error: string } | { 
   const images = (Array.isArray(data.images) ? data.images : []).map((u: any) => String(u)).filter((u: string) => /^https:\/\//.test(u)).slice(0, 8);
   if (!images.length) return { error: "Add at least one photo" };
   if (images.some((u: string) => !isCutout(u) && !existing.includes(u))) return { error: "Use photos with the background removed: add each photo here so ATP can remove its background" };
+  // Every photo has a short description, 20 characters at most.
+  const imageCaptions = images.map((_: string, i: number) => clean(Array.isArray(data.imageCaptions) ? data.imageCaptions[i] : "", 20));
+  if (imageCaptions.some((c: string) => !c)) return { error: "Describe each photo in a few words (20 characters at most)" };
   const sizes = (Array.isArray(data.sizes) ? data.sizes : []).map((x: any) => clean(x, 20)).filter(Boolean).slice(0, 20);
   const colors = (Array.isArray(data.colors) ? data.colors : []).map((c: any) => ({ name: clean(c?.name, 40), stock: Math.max(0, Math.floor(Number(c?.stock) || 0)) })).filter((c: any) => c.name).slice(0, 12);
   const variants = (Array.isArray(data.variants) ? data.variants : []).map((v: any) => ({ size: clean(v?.size, 20), color: clean(v?.color, 40), stock: Math.max(0, Math.floor(Number(v?.stock) || 0)) })).filter((v: any) => v.size);
@@ -95,7 +98,7 @@ function readListing(data: any, existing: string[] = []): { error: string } | { 
     .slice(0, 12);
   const photoOriginals = (Array.isArray(data.photoOriginals) ? data.photoOriginals : []).map((u: any) => String(u || "")).filter((u: string) => !u || /^https:\/\//.test(u)).slice(0, 8);
   const cutout = images.every(isCutout);
-  const fields = { name, description, category, vendorPrice, images, cutout, photoOriginals, details, ...readStock({ sizes, colors, variants, stock }) };
+  const fields = { name, description, category, vendorPrice, images, imageCaptions, cutout, photoOriginals, details, ...readStock({ sizes, colors, variants, stock }) };
   return { fields };
 }
 
@@ -103,6 +106,7 @@ function readListing(data: any, existing: string[] = []): { error: string } | { 
 const needsReview = (before: any, after: any) =>
   before.name !== after.name || before.description !== after.description || before.category !== after.category ||
   before.vendorPrice !== after.vendorPrice || JSON.stringify(before.images || []) !== JSON.stringify(after.images || []) ||
+  JSON.stringify(before.imageCaptions || []) !== JSON.stringify(after.imageCaptions || []) ||
   JSON.stringify(before.sizes || []) !== JSON.stringify(after.sizes || []) ||
   JSON.stringify((before.details || []).map((d: any) => [d.key, d.label, d.value])) !== JSON.stringify((after.details || []).map((d: any) => [d.key, d.label, d.value])) ||
   JSON.stringify((before.colors || []).map((c: any) => c.name)) !== JSON.stringify((after.colors || []).map((c: any) => c.name));

@@ -8,17 +8,26 @@ import { Field } from './fields'
 const CATEGORIES = ['Rackets', 'Strings', 'Balls', 'Shoes', 'Apparel', 'Bags', 'Accessories', 'Other gear']
 // Item types whose back looks different, so a back photo is required (the server checks too).
 const BACK_NEEDED = ['Apparel', 'Shoes', 'Bags']
-const slotFrom = (url, original) => url ? { url, original: original || '', cutout: Boolean(original) && original !== url, message: '' } : null
+const slotFrom = (url, original, caption) => url ? { url, original: original || '', cutout: Boolean(original) && original !== url, message: '', caption: caption || '' } : null
+const CAPTION_MAX = 20
+
+/** A photo's short description: what buyers see under it. 20 characters at most. */
+function Caption({ value, onChange, placeholder }) {
+  return <label className="VdCaption">
+    <input required maxLength={CAPTION_MAX} value={value} placeholder={placeholder} aria-label={`Describe this photo, ${CAPTION_MAX} characters at most`} onChange={e => onChange(e.target.value.slice(0, CAPTION_MAX))} />
+    <small aria-hidden="true">{value.length}/{CAPTION_MAX}</small>
+  </label>
+}
 
 /** One photo, front or back: uploads it and shows it with the background removed (the only kind that can be listed). */
-function PhotoSlot({ label, hint, photo, onChange, required }) {
+function PhotoSlot({ label, hint, photo, onChange, required, example }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const pick = async event => {
     const file = event.target.files?.[0]; event.target.value = ''
     if (!file) return
     setBusy(true); setError('')
-    try { const data = await vendorApi.itemPhoto(file); onChange({ url: data.imageUrl, original: data.originalUrl, cutout: data.cutout, message: data.message || '' }) }
+    try { const data = await vendorApi.itemPhoto(file); onChange({ url: data.imageUrl, original: data.originalUrl, cutout: data.cutout, message: data.message || '', caption: photo?.caption || '' }) }
     catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -29,6 +38,7 @@ function PhotoSlot({ label, hint, photo, onChange, required }) {
       {busy && <span className="VdSlotBusy"><Icon icon="solar:magic-stick-linear" />Removing the background…</span>}
       <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" capture="environment" hidden onChange={pick} disabled={busy} />
     </label>
+    {photo && <Caption value={photo.caption || ''} placeholder={example} onChange={caption => onChange({ ...photo, caption })} />}
     {photo && !busy && <div className="VdSlotTools">
       {photo.cutout ? <span className="VdOk"><Icon icon="solar:magic-stick-linear" />Background removed</span> : <span className="VdSmall">Add this photo again so its background is removed.</span>}
     </div>}
@@ -134,8 +144,8 @@ function ItemForm({ item, onDone }) {
   const [form, setForm] = useState({
     name: item.name || '', category: item.category || CATEGORIES[0], description: item.description || '',
     vendorPrice: item.vendorPrice || '', stock: item.stock ?? 1,
-    front: slotFrom(item.images?.[0], item.photoOriginals?.[0]), back: slotFrom(item.images?.[1], item.photoOriginals?.[1]),
-    extras: (item.images || []).slice(2), details: item.details || [],
+    front: slotFrom(item.images?.[0], item.photoOriginals?.[0], item.imageCaptions?.[0]), back: slotFrom(item.images?.[1], item.photoOriginals?.[1], item.imageCaptions?.[1]),
+    extras: (item.images || []).slice(2).map((url, i) => ({ url, caption: item.imageCaptions?.[i + 2] || '' })), details: item.details || [],
     sizesText: (item.sizes || []).join(', '), colorsText: (item.colors || []).map(c => c.name).join(', '),
   })
   const [grid, setGrid] = useState(initialGrid)
@@ -153,7 +163,7 @@ function ItemForm({ item, onDone }) {
       const urls = []
       // Extra photos get their background removed too.
       for (const file of files) urls.push((await vendorApi.itemPhoto(file)).imageUrl)
-      setForm(f => ({ ...f, extras: [...f.extras, ...urls] }))
+      setForm(f => ({ ...f, extras: [...f.extras, ...urls.map(url => ({ url, caption: '' }))] }))
       setState(s => ({ ...s, uploading: false }))
     } catch (e) { setState(s => ({ ...s, uploading: false, error: e.message })) }
   }
@@ -161,7 +171,10 @@ function ItemForm({ item, onDone }) {
     event.preventDefault(); setState(s => ({ ...s, busy: true, error: '' }))
     if (!form.front) { setState(s => ({ ...s, busy: false, error: 'Add a photo of the front' })); return }
     if (BACK_NEEDED.includes(form.category) && !form.back) { setState(s => ({ ...s, busy: false, error: 'Add a photo of the back' })); return }
-    const images = [form.front.url, form.back?.url, ...form.extras].filter(Boolean)
+    const photos = [form.front, form.back, ...form.extras].filter(p => p?.url)
+    if (photos.some(p => !String(p.caption || '').trim())) { setState(s => ({ ...s, busy: false, error: `Describe each photo in a few words (${CAPTION_MAX} characters at most)` })); return }
+    const images = photos.map(p => p.url)
+    const imageCaptions = photos.map(p => p.caption.trim())
     const photoOriginals = [form.front.original || '', form.back?.original || '']
     const cutout = Boolean(form.front.cutout && (!form.back || form.back.cutout))
     const missing = neededFor(form.category).filter(info => !form.details.some(d => d.key === info.key && d.value.trim())).map(info => info.label)
@@ -172,7 +185,7 @@ function ItemForm({ item, onDone }) {
     const total = stock.variants?.length ? stock.variants.reduce((n, v) => n + v.stock, 0) : stock.colors?.length ? stock.colors.reduce((n, c) => n + c.stock, 0) : stock.stock
     if (!total) { setState(s => ({ ...s, busy: false, error: 'Enter how many you have' })); return }
     const details = form.details.filter(d => d.value.trim() && (d.key !== 'other' || d.label.trim()))
-    const body = { name: form.name, category: form.category, description: form.description, vendorPrice: Number(form.vendorPrice), images, photoOriginals, cutout, details, ...stock }
+    const body = { name: form.name, category: form.category, description: form.description, vendorPrice: Number(form.vendorPrice), images, imageCaptions, photoOriginals, cutout, details, ...stock }
     try { const data = isNew ? await vendorApi.createProduct(body) : await vendorApi.updateProduct(item._id, body); onDone(data.message) }
     catch (e) { setState(s => ({ ...s, busy: false, error: e.message })) }
   }
@@ -188,13 +201,16 @@ function ItemForm({ item, onDone }) {
       <Field label="Description" wide><textarea required minLength={10} value={form.description} onChange={set('description')} placeholder="New or used, condition, size or weight, what's included" /></Field>
     </div>
     <div className="VdField"><span>Photos</span>
-      <p className="VdTip"><Icon icon="solar:camera-linear" aria-hidden="true" />Lay the item flat on a plain surface in good light, and fill the frame. The background is removed for you.</p>
+      <p className="VdTip"><Icon icon="solar:camera-linear" aria-hidden="true" />Lay the item flat on a plain surface in good light, and fill the frame. The background is removed for you. Give each photo a short description, {CAPTION_MAX} characters at most.</p>
       <div className="VdSlots">
-        <PhotoSlot label="Front" hint="Photo of the front" required photo={form.front} onChange={front => setForm(f => ({ ...f, front }))} />
-        <PhotoSlot label="Back" hint="Photo of the back" required={BACK_NEEDED.includes(form.category)} photo={form.back} onChange={back => setForm(f => ({ ...f, back }))} />
+        <PhotoSlot label="Front" hint="Photo of the front" example="e.g. Front view" required photo={form.front} onChange={front => setForm(f => ({ ...f, front }))} />
+        <PhotoSlot label="Back" hint="Photo of the back" example="e.g. Back with logo" required={BACK_NEEDED.includes(form.category)} photo={form.back} onChange={back => setForm(f => ({ ...f, back }))} />
       </div>
       <div className="VdPhotos">
-        {form.extras.map(url => <figure key={url}><img src={url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => setForm({ ...form, extras: form.extras.filter(u => u !== url) })}><Icon icon="solar:close-circle-bold" /></button></figure>)}
+        {form.extras.map((extra, i) => <div className="VdExtra" key={extra.url}>
+          <figure><img src={extra.url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => setForm(f => ({ ...f, extras: f.extras.filter(x => x.url !== extra.url) }))}><Icon icon="solar:close-circle-bold" /></button></figure>
+          <Caption value={extra.caption} placeholder="e.g. Close-up" onChange={caption => setForm(f => ({ ...f, extras: f.extras.map((x, j) => j === i ? { ...x, caption } : x) }))} />
+        </div>)}
         {form.extras.length < 4 && <label className="VdAddPhoto"><Icon icon={state.uploading ? 'solar:refresh-linear' : 'solar:gallery-add-linear'} /><span>{state.uploading ? 'Removing backgrounds…' : 'More photos (optional)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={upload} disabled={state.uploading} /></label>}
       </div>
     </div>

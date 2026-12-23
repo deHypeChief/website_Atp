@@ -364,3 +364,12 @@
   .VdNeedRow input, .VdNeedRow select { grid-column: 1 / -1; }
   .VdNeedRow.extra button { grid-row: 1; grid-column: 3; }
 }
+
+/* Each photo's short description, with a count of characters left. */
+.VdCaption { position: relative; display: block; }
+.VdCaption input { padding-right: 52px; font-size: 15px; min-height: 42px; }
+.VdCaption small { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--muted); pointer-events: none; font-variant-numeric: tabular-nums; }
+.VdPhotos { align-items: flex-start; }
+.VdExtra { display: grid; gap: 8px; width: 150px; }
+.VdExtra figure { width: 150px; height: 150px; }
+@media (max-width: 560px) { .VdExtra { width: calc(50% - 5px); } .VdExtra figure { width: 100%; height: auto; aspect-ratio: 1; } }

@@ -47,6 +47,8 @@ const productSchema = new mongoose.Schema({
   images: [{ type:String }],
   cutout: { type:Boolean, default:false },
   photoOriginals: [{ type:String }],
+  // A short description of each photo (20 characters at most), in the same order as `images`.
+  imageCaptions: [{ type:String }],
   details: { type:[detailSchema], default:[] },
   sizes: [{ type:String, trim:true }],
   colors: { type:[colorSchema], default:[] },
