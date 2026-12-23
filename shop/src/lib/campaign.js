@@ -18,7 +18,6 @@ const photo = (id, page, alt, position = 'center') => ({
 const own = (src, alt, position = 'center') => ({ page: '', alt, position, src: () => src, srcSet: () => undefined })
 
 /** ATP's outfits film, served from the same storage as the main site. */
-export const ATP_FILM = 'https://pub-461b8fda01464aa68816f519aa0a1fbd.r2.dev/ATP%20outfits%20%281%29.mp4'
 
 const P = {
   tracksuitCourt: photo('photo-1797034959286-53938f419aae', 'person-in-brown-and-orange-tracksuit-r-AYiNu7F24', 'A player in an orange tracksuit holding a basketball on a blue court', 'center 20%'),
@@ -66,7 +65,6 @@ export const CAMPAIGN = {
   equipment: P.racket,
   accessories: P.sportShades,
   all: P.blueJerseys,
-  filmPoster: P.kitPair,
   looks: [P.lkJersey, P.lkCourtStripe, P.lkCamo, P.lkRedShades, P.lkOcean97, P.lkNet, P.lkPitchTee, P.lkDuo],
   // The lookbook page: the home page's eight first, then the rest.
   lookbook: [P.lkJersey, P.lkCourtStripe, P.lkCamo, P.lkRedShades, P.lkOcean97, P.lkNet, P.lkPitchTee, P.lkDuo, P.lkUniform, P.lkCarHood, P.lkHoodie, P.lkRacketSky, P.lkDunk, P.lkLagos, P.lkStudio, P.lkQuad, P.lkDirtBike, P.lkHoops, P.lkYellow, P.lkMaroon],
