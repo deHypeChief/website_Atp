@@ -332,3 +332,35 @@
 .VdKind { animation: vdKind .7s ease both; }
 @keyframes vdKind { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .VdKind { animation: none; } }
+
+/* Saving a section: the button works only when something changed, says "Saved" for a moment, then goes quiet. */
+.VdForm.VdCard > .VdGroup:first-child { border-top: 0; padding-top: 0; }
+.VdSaveBar { display: grid; gap: 12px; }
+.VdSaveRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.VdSaveRow .VdButton { min-width: 200px; }
+.VdButton svg { width: 18px; height: 18px; }
+.VdButton.VdSaved:disabled { opacity: 1; cursor: default; background: transparent; color: var(--gold); border-color: var(--gold); }
+.VdSaveNote { font-size: 13px; color: var(--muted); }
+.VdBankState { display: inline-flex; align-items: flex-start; gap: 8px; justify-self: start; margin: -4px 0 0; padding: 7px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.VdBankState svg { flex: none; margin-top: 1px; }
+.VdBankState svg { width: 16px; height: 16px; }
+.VdBankState.ok { color: var(--gold); border-color: rgba(201, 162, 83, .45); }
+@media (max-width: 639px) { .VdSaveRow .VdButton { flex: 1 1 100%; } .VdSaveRow .VdLink { order: 2; } }
+
+/* About the item: each fact is a row with its icon and plain name; on phones the answer goes under the name. */
+.VdDetailsBox > span small { display: block; margin-top: 2px; font-weight: 400; }
+.VdNeed { display: grid; gap: 8px; }
+.VdNeedRow { display: grid; grid-template-columns: 40px minmax(120px, 190px) minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--raise); font-weight: 400; }
+.VdNeedRow.extra { grid-template-columns: 40px minmax(120px, 190px) minmax(0, 1fr) 28px; }
+.VdNeedRow > svg { width: 40px; height: 40px; padding: 9px; border-radius: 10px; background: rgba(201, 162, 83, .12); color: var(--gold); }
+.VdNeedRow b { font-size: 14px; font-weight: 600; }
+.VdNeedRow input, .VdNeedRow select { min-width: 0; }
+.VdNeedRow button { border: 0; background: none; color: var(--muted); line-height: 0; padding: 0; cursor: pointer; }
+.VdNeedRow button svg { width: 22px; height: 22px; }
+.VdAddMore { display: inline-flex; align-items: center; gap: 8px; justify-self: start; }
+.VdAddMore svg { width: 18px; height: 18px; }
+@media (max-width: 560px) {
+  .VdNeedRow, .VdNeedRow.extra { grid-template-columns: 40px minmax(0, 1fr) auto; row-gap: 8px; }
+  .VdNeedRow input, .VdNeedRow select { grid-column: 1 / -1; }
+  .VdNeedRow.extra button { grid-row: 1; grid-column: 3; }
+}
