@@ -5,7 +5,7 @@ import User from "../user/model";
 import { holdStock, releaseStock } from "./stock";
 import { refundTransaction, verifyTransaction } from "../../lib/paystackApi";
 import { sendNotification } from "../notifications/service";
-import { emailButton, emailNote, orderSummary, sendAtpMail, shopEmail } from "../../middleware/sendMail";
+import { emailButton, emailNote, emailPanel, orderSummary, sendAtpMail, shopEmail } from "../../middleware/sendMail";
 import { shopOriginSetting } from "../../lib/env";
 import { dropoffNote, esc, mailAtpTeam, mailVendor, notifyVendorsCancelled, notifyVendorsPaid, recordSale, settleItemRefund, settleRefund } from "../vendor/service";
 import Vendor from "../vendor/vendor.model";
@@ -120,7 +120,8 @@ export async function notifyBuyer(order: any, kind: Kind, extra?: string) {
       const content = `<p>Hi ${esc(String(user.fullName || "there").split(" ")[0])},</p><p>${esc(body)}</p>${summary}`
         + emailButton("View your order", orderLink, "shop")
         // Bought without a password: their account is ready, and choosing one is up to them.
-        + (kind === "paid" && !user.password ? `<p><strong>Your ATP ROYALE account is ready.</strong> We've kept this order under ${esc(user.email)}, so all your orders stay in one place. Choose a password to sign in next time, or don't: the button above always opens this order.</p><p><a href="${shop}/account/reset?email=${encodeURIComponent(user.email)}">Choose a password</a></p>` : "")
+        + (kind === "paid" && !user.password ? emailPanel(`<p><strong>Your ATP ROYALE account is ready</strong></p><p>We've kept this order under ${esc(user.email)}, so all your orders stay in one place. Choose a password to sign in next time, or don't: the button above always opens this order.</p>`
+          + emailButton("Choose a password", `${shop}/account/reset?email=${encodeURIComponent(user.email)}`, "shop", "outline"), "shop") : "")
         + emailNote(`Order ${esc(order.orderNumber)}. Keep this email as your record.`, "shop");
       await sendAtpMail(user.email, title, shopEmail({ title, content, preheader: body }), "ATP ROYALE");
     }
