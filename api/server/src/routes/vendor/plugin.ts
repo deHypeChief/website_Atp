@@ -1,5 +1,5 @@
 import { cutOut } from "../../lib/imaging";
-import { buildObjectKey, isR2Configured, uploadToR2 } from "../../config/r2.config";
+import { buildObjectKey, isR2Configured, r2KeyFromUrl, uploadToR2 } from "../../config/r2.config";
 import Elysia from "elysia";
 import { jwt } from "@elysiajs/jwt";
 import crypto, { randomInt } from "crypto";
@@ -70,7 +70,10 @@ const listingView = (p: any) => {
 const BACK_PHOTO_NEEDED = ["Apparel", "Shoes", "Bags"];
 
 /** Reads a listing from the vendor's form. Returns an error message or the fields. */
-function readListing(data: any): { error: string } | { fields: any } {
+/** True for a background-removed photo made by ATP's image service (stored under cutouts/). */
+const isCutout = (url: string) => (r2KeyFromUrl(url) || "").startsWith("cutouts/");
+
+function readListing(data: any, existing: string[] = []): { error: string } | { fields: any } {
   const name = clean(data.name, 120);
   const description = clean(data.description, 4000);
   const vendorPrice = Number(data.vendorPrice);
@@ -79,6 +82,7 @@ function readListing(data: any): { error: string } | { fields: any } {
   if (!Number.isInteger(vendorPrice) || vendorPrice < 100) return { error: "Enter your price per item in whole naira" };
   const images = (Array.isArray(data.images) ? data.images : []).map((u: any) => String(u)).filter((u: string) => /^https:\/\//.test(u)).slice(0, 8);
   if (!images.length) return { error: "Add at least one photo" };
+  if (images.some((u: string) => !isCutout(u) && !existing.includes(u))) return { error: "Use photos with the background removed: add each photo here so ATP can remove its background" };
   const sizes = (Array.isArray(data.sizes) ? data.sizes : []).map((x: any) => clean(x, 20)).filter(Boolean).slice(0, 20);
   const colors = (Array.isArray(data.colors) ? data.colors : []).map((c: any) => ({ name: clean(c?.name, 40), stock: Math.max(0, Math.floor(Number(c?.stock) || 0)) })).filter((c: any) => c.name).slice(0, 12);
   const variants = (Array.isArray(data.variants) ? data.variants : []).map((v: any) => ({ size: clean(v?.size, 20), color: clean(v?.color, 40), stock: Math.max(0, Math.floor(Number(v?.stock) || 0)) })).filter((v: any) => v.size);
@@ -90,7 +94,7 @@ function readListing(data: any): { error: string } | { fields: any } {
     .filter((d: any) => /^[a-zA-Z]{2,24}$/.test(d.key) && d.value && (d.key !== "other" || d.label))
     .slice(0, 12);
   const photoOriginals = (Array.isArray(data.photoOriginals) ? data.photoOriginals : []).map((u: any) => String(u || "")).filter((u: string) => !u || /^https:\/\//.test(u)).slice(0, 8);
-  const cutout = Boolean(data.cutout) && images.length >= 1;
+  const cutout = images.every(isCutout);
   const fields = { name, description, category, vendorPrice, images, cutout, photoOriginals, details, ...readStock({ sizes, colors, variants, stock }) };
   return { fields };
 }
@@ -208,9 +212,11 @@ const portal = new Elysia()
     if (!realType || realType === "image/gif") { set.status = 415; return { message: "Upload a JPG, PNG or WebP photo" }; }
     const ext = realType === "image/png" ? "png" : realType === "image/webp" ? "webp" : "jpg";
     try {
-      const originalUrl = await uploadToR2(buildObjectKey(ext, "vendor-photos"), bytes, realType);
+      // Only photos with the background removed can be listed, so a photo that can't be cut out
+      // is turned away with what to do instead.
       const cut = await cutOut(file);
-      if (!cut.ok) return { imageUrl: originalUrl, originalUrl, cutout: false, message: cut.message };
+      if (!cut.ok) { set.status = 422; return { message: cut.message || "We couldn't remove the background from this photo. Lay the item flat on a plain surface in good light, fill the frame and try again." }; }
+      const originalUrl = await uploadToR2(buildObjectKey(ext, "vendor-photos"), bytes, realType);
       const imageUrl = await uploadToR2(buildObjectKey("webp", "cutouts"), cut.image, "image/webp");
       return { imageUrl, originalUrl, cutout: true };
     } catch (error) {
@@ -237,7 +243,7 @@ const portal = new Elysia()
     const blocked = needApproved(vendor, set); if (blocked) return blocked;
     const product: any = await Product.findOne({ _id: id, vendor: vendor._id, vendorArchived: { $ne: true } });
     if (!product) { set.status = 404; return { message: "Item not found" }; }
-    const read = readListing(body || {});
+    const read = readListing(body || {}, product.images || []);
     if ("error" in read) { set.status = 400; return { message: read.error }; }
     const review = needsReview(product, read.fields);
     Object.assign(product, read.fields);

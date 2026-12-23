@@ -58,8 +58,11 @@ test("vendor marketplace", async () => {
   expect((await req("PUT", `/store/admin/vendors/${vid}/status`, A, { status: "approved" })).status).toBe(200);
 
   // Listing: off sale until reviewed; buyers never see it.
-  const item = { name: "Pro Racket 300", description: "Brand new, 300g, strung", category: "Rackets", vendorPrice: 50000, images: ["https://img.test/r.jpg"], stock: 2 };
+  const item = { name: "Pro Racket 300", description: "Brand new, 300g, strung", category: "Rackets", vendorPrice: 50000, images: ["https://img.test/cutouts/2026-12-23/r.webp"], stock: 2 };
   expect((await req("POST", "/vendor/products", V, { ...item, images: [] })).message).toContain("photo");
+  // Only background-removed photos made by ATP's image service can be listed.
+  const ownPhoto = await req("POST", "/vendor/products", V, { ...item, images: ["https://img.test/vendor-photos/2026-12-23/r.jpg"] });
+  expect(ownPhoto.status).toBe(400); expect(ownPhoto.message).toContain("background removed");
   const listed = await req("POST", "/vendor/products", V, item);
   expect(listed.status).toBe(201); expect(listed.product.state).toBe("in_review"); expect(listed.product.price).toBeUndefined();
   const pid = listed.product._id;
