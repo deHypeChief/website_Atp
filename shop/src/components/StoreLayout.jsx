@@ -172,7 +172,6 @@ export default function StoreLayout() {
           <div><h2>Shop</h2>{sections.slice(1).map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}</div>
           <div><h2>Help</h2><Link to="/orders">Your orders</Link><Link to="/help">Help and returns</Link><Link to="/help#delivery">Delivery</Link><a href={`${CLIENT_URL}/contact`}>Contact ATP</a></div>
           <div><h2>Amateur Tennis Pro</h2><a href={CLIENT_URL}>Main website</a><a href={`${CLIENT_URL}/coaching`}>Coaching</a><a href={`${CLIENT_URL}/tournaments`}>Tournaments</a></div>
-          <div className="FootSell"><h2>Vendors</h2><Link to="/vendor">Vendor sign-in</Link><Link to="/vendor-terms">Vendor terms</Link></div>
         </nav>
         <div className="FootPay"><h2>Secure payments</h2><div><span>Visa</span><span>Mastercard</span><span>Verve</span><span>Bank transfer</span></div></div>
         <p className="FootSmall">© {new Date().getFullYear()} Amateur Tennis Pro. Payments by Paystack. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link>. <span className="FootCredit">Campaign photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>

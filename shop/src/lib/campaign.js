@@ -55,6 +55,8 @@ const P = {
   lkDirtBike: photo('photo-1775333999628-6c491ab92894', 'man-in-red-hoodie-sits-on-dirt-bike-outside-1OvdqhEjDQE', 'A man in a red hoodie on a dirt bike', 'center 35%'),
   lkHoops: photo('photo-1583052628620-9f4990c5ad1e', 'man-in-black-tank-top-and-shorts-holding-basketball-Lund2ffbcUM', 'A player in a black vest dribbling on an outdoor court', 'center 40%'),
   lkYellow: photo('photo-1631902112544-2271267abb73', 'a-woman-in-a-yellow-jacket-and-sunglasses-WcwCGMETMaM', 'A woman in a yellow puffer jacket and sunglasses', 'center 30%'),
+  // The vendor portal: street style by Prince Akachi (@princearkman), shown in black and white.
+  vendor: photo('photo-1532332248682-206cc786359f', 'man-standing-near-clear-glass-building-and-tree-during-daytime-7j9jNQxXUCU', 'A man in a shearling jacket, beanie and round dark glasses', 'center 22%'),
   lkMaroon: photo('photo-1793877903722-c5bebadebffa', 'basketball-player-in-maroon-jersey-C9vKgT5zGm4', 'A basketball player in a maroon jersey on an indoor court', 'center 30%'),
 }
 
@@ -70,4 +72,5 @@ export const CAMPAIGN = {
   lookbook: [P.lkJersey, P.lkCourtStripe, P.lkCamo, P.lkRedShades, P.lkOcean97, P.lkNet, P.lkPitchTee, P.lkDuo, P.lkUniform, P.lkCarHood, P.lkHoodie, P.lkRacketSky, P.lkDunk, P.lkLagos, P.lkStudio, P.lkQuad, P.lkDirtBike, P.lkHoops, P.lkYellow, P.lkMaroon],
   shop: P.racketBall,
   court: P.sprinter,
+  vendor: P.vendor,
 }

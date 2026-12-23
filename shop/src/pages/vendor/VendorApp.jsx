@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
-import { Link, NavLink, Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { VENDOR_TERMS, clearVendorSession, saveVendorSession, vendorApi, vendorSession } from '../../lib/vendorApi'
-import { CLIENT_URL, money } from '../../lib/config'
+import { money } from '../../lib/config'
 import VendorItems from './VendorItems'
 import VendorOrders from './VendorOrders'
 import VendorMoney from './VendorMoney'
 import VendorAccount from './VendorAccount'
 import crest from '../../assets/brand/crest.png'
-import { clientAuthUrl } from '../../lib/auth'
 import Photo from '../../components/Photo'
 import { CAMPAIGN } from '../../lib/campaign'
 import { Field, Group, PasswordInput } from './fields'
@@ -23,22 +22,16 @@ export default function VendorApp() {
     return () => window.removeEventListener('atp-vendor-auth', sync)
   }, [])
   return <div className={`Vd${session ? '' : ' VdOut'}`}>
-    {!session && <div className="VdAuthPhoto" aria-hidden="true"><Photo photo={CAMPAIGN.court} eager sizes="45vw" widths={[800, 1200, 1600]} /></div>}
+    {!session && <div className="VdAuthPhoto" aria-hidden="true">
+      <Photo photo={CAMPAIGN.vendor} eager sizes="(max-width: 899px) 100vw, 44vw" widths={[600, 900, 1300, 1700]} />
+      <div className="VdAuthCaption"><small>ATP ROYALE vendors</small><strong>Sell through the club shop.</strong></div>
+    </div>}
     <Routes>
       <Route path="apply" element={session ? <Navigate to="/vendor" replace /> : <Apply />} />
       <Route path="reset" element={<Reset />} />
       <Route path="*" element={session ? <Portal /> : <SignIn />} />
     </Routes>
   </div>
-}
-
-/** The same three-way choice as on the main site's sign-in page, so anyone in the wrong place switches in one tap. */
-function SignInAs() {
-  return <><p className="VdRolesLabel">Sign in as</p><nav className="VdRoles" aria-label="Sign in as">
-    <a href={clientAuthUrl('login', '/')}>Player</a>
-    <a href={`${CLIENT_URL}/coach/login`}>Coach</a>
-    <a href="#vendor-sign-in" aria-current="page">Vendor</a>
-  </nav></>
 }
 
 function Brand() {
@@ -69,7 +62,6 @@ function SignIn() {
   }
   return <main className="VdAuth">
     <Brand />
-    <SignInAs />
     <section className="VdCard" id="vendor-sign-in">
       <h1>Vendor sign-in</h1>
       <p className="VdMuted">For businesses that sell through the ATP ROYALE shop.</p>
@@ -82,61 +74,42 @@ function SignIn() {
       <p className="VdSmall"><Link to="/vendor/reset">Forgot your password?</Link></p>
     </section>
     <section className="VdCard VdCardSoft">
-      <h2>Want to sell through ATP?</h2>
-      <p className="VdMuted">Vendor accounts are by invitation. Contact ATP and we&apos;ll send you a link to apply.</p>
+      <h2>New here?</h2>
+      <p className="VdMuted">Create a vendor account to sell through the ATP ROYALE shop. ATP reviews every new account before you can list items.</p>
+      <Link className="VdButton VdButtonGhost" to="/vendor/apply">Create a vendor account</Link>
     </section>
     <p className="VdSmall"><Link to="/">Back to the shop</Link></p>
   </main>
 }
 
 function Apply() {
-  // Applications are by invitation: the link ATP sends carries a single-use code.
-  const [params] = useSearchParams()
-  const invite = params.get('invite') || ''
-  const [check, setCheck] = useState({ state: invite ? 'checking' : 'missing', label: '', message: '' })
-  useEffect(() => {
-    if (!invite) return
-    let live = true
-    vendorApi.checkInvite(invite)
-      .then(r => live && setCheck({ state: 'ok', label: r.label || '', message: '' }))
-      .catch(error => live && setCheck({ state: 'bad', label: '', message: error.message }))
-    return () => { live = false }
-  }, [invite])
   const [form, setForm] = useState({ businessName: '', contactName: '', email: '', phone: '', city: '', address: '', cacNumber: '', sells: '', password: '', agree: false })
   const [state, setState] = useState({ busy: false, error: '' })
   const set = key => e => setForm({ ...form, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   const submit = async event => {
     event.preventDefault(); setState({ busy: true, error: '' })
-    try { saveVendorSession(await vendorApi.apply({ ...form, invite })) } catch (error) { setState({ busy: false, error: error.message }) }
+    try { saveVendorSession(await vendorApi.apply(form)) } catch (error) { setState({ busy: false, error: error.message }) }
   }
-  if (check.state !== 'ok') return <main className="VdAuth">
-    <Brand />
-    <section className="VdCard">
-      <h1>{check.state === 'checking' ? 'Checking your invite…' : 'Vendor accounts are by invitation'}</h1>
-      <p className="VdMuted">{check.state === 'checking' ? 'One moment.' : check.message || 'To sell through ATP, ask us for an invite link. It works once, for your business.'}</p>
-      <p className="VdSmall">Already have a vendor account? <Link to="/vendor">Sign in</Link></p>
-    </section>
-  </main>
   return <main className="VdAuth VdAuthWide">
     <Brand />
     <section className="VdCard">
       <h1>Create a vendor account</h1>
-      <p className="VdMuted">{check.label ? <>Invite for <b>{check.label}</b>. </> : null}Tell us about your business. ATP reviews it and emails you once you&apos;re approved.</p>
+      <p className="VdMuted">Your email is how you sign in. ATP reviews every new account and emails you once you&apos;re approved.</p>
       <form onSubmit={submit} className="VdForm">
-        <Group title="Your business">
+        <Group title="Your account">
           <Field label="Business name"><input required autoComplete="organization" value={form.businessName} onChange={set('businessName')} /></Field>
-          <Field label="CAC registration number" optional hint="The RC or BN number on your certificate. It speeds up approval."><input autoCapitalize="characters" value={form.cacNumber} onChange={set('cacNumber')} /></Field>
-          <Field label="City"><input autoComplete="address-level2" value={form.city} onChange={set('city')} /></Field>
-          <Field label="Business address" optional><input autoComplete="street-address" value={form.address} onChange={set('address')} /></Field>
-          <Field label="What do you sell?" wide hint="For example: new rackets, strings, tennis shoes, bags"><textarea required minLength={10} value={form.sells} onChange={set('sells')} /></Field>
+          <Field label="Email" hint="You sign in with this"><input type="email" required autoComplete="email" value={form.email} onChange={set('email')} /></Field>
+          <Field label="Choose a password" wide hint="At least 8 characters"><PasswordInput required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
         </Group>
         <Group title="Who we talk to">
           <Field label="Your name"><input required autoComplete="name" value={form.contactName} onChange={set('contactName')} /></Field>
           <Field label="Phone"><input type="tel" required autoComplete="tel" value={form.phone} onChange={set('phone')} /></Field>
         </Group>
-        <Group title="How you sign in">
-          <Field label="Email"><input type="email" required autoComplete="email" value={form.email} onChange={set('email')} /></Field>
-          <Field label="Choose a password" hint="At least 8 characters"><PasswordInput required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
+        <Group title="Your business">
+          <Field label="What do you sell?" wide hint="For example: new rackets, strings, tennis shoes, bags"><textarea required minLength={10} value={form.sells} onChange={set('sells')} /></Field>
+          <Field label="City"><input autoComplete="address-level2" value={form.city} onChange={set('city')} /></Field>
+          <Field label="Business address" optional><input autoComplete="street-address" value={form.address} onChange={set('address')} /></Field>
+          <Field label="CAC registration number" optional wide hint="The RC or BN number on your certificate. It speeds up approval."><input autoCapitalize="characters" value={form.cacNumber} onChange={set('cacNumber')} /></Field>
         </Group>
         <div className="VdNext"><h3>What happens next</h3><ol><li>ATP reviews your application and checks your business details.</li><li>We call you to confirm your details and answer any questions.</li><li>Once you're approved, you list your items here and ATP puts them on sale.</li></ol></div>
         <div className="VdTerms">

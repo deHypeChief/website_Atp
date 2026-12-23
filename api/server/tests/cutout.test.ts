@@ -20,9 +20,7 @@ test.skipIf(!process.env.IMAGING_TEST)("item photos are cut out and items keep f
   const base = `http://localhost:${new Elysia().use(vendor).use(store).listen(0).server!.port}`;
   const db = mongoose.connection.db!;
   const j = async (r: Response) => ({ status: r.status, ...(await r.json().catch(() => ({})) as any) });
-  const { VendorInvite, hashInvite } = await import("../src/routes/vendor/invite.model");
-  await VendorInvite.create({ codeHash: hashInvite("inv-cut"), expiresAt: new Date(Date.now() + 86400_000) });
-  const applied = await j(await fetch(base + "/vendor/apply", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invite: "inv-cut", businessName: "Kit Room", contactName: "Bola", email: "bola@kit.test", phone: "0803 111 2222", city: "Abuja", sells: "Tees and jerseys", password: "secret123", agree: true }) }));
+  const applied = await j(await fetch(base + "/vendor/apply", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ businessName: "Kit Room", contactName: "Bola", email: "bola@kit.test", phone: "0803 111 2222", city: "Abuja", sells: "Tees and jerseys", password: "secret123", agree: true }) }));
   await db.collection("vendors").updateOne({ _id: new mongoose.Types.ObjectId(applied.vendor._id) }, { $set: { status: "approved" } });
   const login = await j(await fetch(base + "/vendor/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "bola@kit.test", password: "secret123" }) }));
   const auth = { authorization: `Bearer ${login.token}` };

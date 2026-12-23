@@ -306,3 +306,20 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .coachFeeBanner.isLapsed{background:#fff1ec;border-left-color:var(--atp-clay)}
 .coachFeeBanner p{margin:0;flex:1 1 260px}
 @media (max-width:560px){.coachApplyRow{grid-template-columns:1fr}}
+
+/* Coach sign-in and apply: the form beside a photo, like the player sign-in. On phones the photo is a banner on top. */
+.coachAuthSplit{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);place-items:stretch;align-items:start;padding:0;background:#fff}
+.coachAuthSplit>section{justify-self:center;align-self:center;margin:110px auto 56px;padding:34px clamp(24px,4vw,56px)}
+.coachAuthArt{position:sticky;top:0;height:100svh;overflow:hidden;color:#fff;background:var(--atp-navy)}
+.coachAuthArt>img,.coachAuthArt>span{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.coachAuthArt>img{object-position:50% 40%}
+.coachAuthArt>span{background:linear-gradient(0deg,rgba(2,16,30,.9),rgba(2,16,30,.08) 62%)}
+.coachAuthArt>div{position:absolute;left:clamp(28px,4vw,56px);right:28px;bottom:clamp(28px,4vw,56px)}
+.coachAuthArt small{color:var(--atp-lime);font-size:.7rem;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+.coachAuthArt h2{margin-top:12px;font:900 clamp(2.6rem,4.6vw,4.8rem)/.95 var(--atp-display);text-transform:uppercase}
+@media (max-width:960px){
+  .coachAuthSplit{grid-template-columns:1fr}
+  .coachAuthArt{order:-1;position:relative;height:clamp(220px,34vh,300px);margin-top:64px}
+  .coachAuthArt h2{font-size:clamp(2rem,9vw,2.8rem)}
+  .coachAuthSplit>section{margin:0 auto 32px}
+}
