@@ -1,15 +1,18 @@
 """
 Turns a phone photo of an item into a clean product cut-out, like a studio shot.
 
-1. Two models look at the photo. IS-Net draws sharp edges but sometimes misses parts of an
-   item (stripes, prints, white panels). U2-Net is softer at the edges but sees the whole
-   item. The cut-out takes U2-Net's shape as the item's extent and IS-Net's edges, so no
-   part of the item is thrown away.
-2. Holes inside the item are filled, specks are dropped, and the edge is refined against
-   the photo so it follows the real outline.
-3. A photo taken at an angle is straightened.
-4. Background colour is cleaned out of the edges, and the item is centred on a transparent
-   4:5 canvas at high resolution.
+1. Two models look at the photo. U2-Net sees the whole item; IS-Net is sharper but sometimes
+   misses parts (stripes, prints, pale or dark panels).
+2. A colour pass (GrabCut, on a brightened copy) decides the parts the models were unsure of,
+   such as the sleeves of a dark jersey on a dark floor. It may only add what the models at
+   least faintly saw, so floor, shadows and nearby things stay out.
+3. Holes inside the item are filled, specks and thin slivers dropped, and the outline smoothed
+   into a clean, anti-aliased product edge.
+4. A photo taken at an angle is straightened (mirror-symmetric items such as clothing).
+5. Background colour is cleaned out of the edges; light and colour are corrected mildly (cast
+   removed, exposure, blacks, a little local contrast) so it looks like a studio shot while
+   staying true to the item.
+6. The item is centred on a transparent 4:5 canvas at high resolution.
 """
 import io
 import os
@@ -89,18 +92,6 @@ def _fill_holes(solid: np.ndarray) -> np.ndarray:
     return solid | inside[labels]
 
 
-def _guided(guide: np.ndarray, src: np.ndarray, radius: int, eps: float) -> np.ndarray:
-    """Edge-aware smoothing: the alpha follows the photo's real edges (He et al., guided filter)."""
-    k = (2 * radius + 1, 2 * radius + 1)
-    mean = lambda x: cv2.boxFilter(x, cv2.CV_32F, k)
-    mi, mp = mean(guide), mean(src)
-    cov = mean(guide * src) - mi * mp
-    var = mean(guide * guide) - mi * mi
-    a = cov / (var + eps)
-    b = mp - a * mi
-    return mean(a) * guide + mean(b)
-
-
 def _brighten(rgb: np.ndarray) -> np.ndarray:
     """Lift shadows and local contrast, so dark fabric on a dark floor separates by colour."""
     lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
@@ -147,6 +138,18 @@ def _extent(rgb: np.ndarray, detail: np.ndarray, shape: np.ndarray) -> np.ndarra
     return cv2.resize(cv2.GaussianBlur(found, (5, 5), 0), (w, h), interpolation=cv2.INTER_LINEAR) > 0.5
 
 
+def _smooth_outline(solid: np.ndarray, unit: int) -> np.ndarray:
+    """
+    Even out a wobbly outline (where fabric meets a floor shadow) without rounding real corners
+    much: shave off thin slivers, then blur the shape slightly and cut it at the halfway line.
+    """
+    small = max(3, unit // 3) | 1
+    shape = cv2.morphologyEx(solid.astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (small, small)))
+    soft = cv2.GaussianBlur(shape.astype(np.float32), (0, 0), sigmaX=unit * 0.35)
+    smooth = soft > 0.5
+    return _main_parts(smooth) if smooth.any() else solid
+
+
 def _alpha(image: Image.Image) -> np.ndarray:
     """The item's transparency mask, 0 to 255."""
     rgb = np.array(image)
@@ -159,16 +162,11 @@ def _alpha(image: Image.Image) -> np.ndarray:
     # and things lying next to the item out, while recovering the parts they were unsure of.
     hint = cv2.dilate((np.maximum(detail, shape) > 0.02).astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool)
     solid = _fill_holes(_main_parts((_extent(rgb, detail, shape) & hint) | (shape > 0.5) | (detail > 0.5)))
-    # Inside the item everything is solid; at its edge, keep IS-Net's fine edge where it agrees.
-    core = cv2.erode(solid.astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool)
-    alpha = np.where(core, 1.0, np.where(solid, np.maximum(detail, 0.6), 0.0)).astype(np.float32)
-
-    # Refine the edge band against the photo so it follows the real outline.
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
-    refined = np.clip(_guided(gray, alpha, max(2, unit // 2), 1e-3), 0, 1)
-    band = cv2.dilate(solid.astype(np.uint8), np.ones((unit, unit), np.uint8)).astype(bool) & ~core
-    # Firm up the edge: a short ramp reads as a crisp studio edge, a long one as a blur or a halo.
-    alpha = np.where(band, np.clip((refined - 0.3) / 0.4, 0, 1), alpha)
+    solid = _smooth_outline(solid, unit)
+    # A clean product edge: the smoothed outline, anti-aliased over about two pixels. Following the
+    # photo's own edges instead would trace the floor's texture and bring the wobble back.
+    alpha = cv2.GaussianBlur(solid.astype(np.float32), (0, 0), sigmaX=max(0.8, min(h, w) / 1000))
+    alpha = np.clip((alpha - 0.1) / 0.8, 0, 1)
     return (alpha * 255).astype(np.uint8)
 
 
@@ -222,12 +220,56 @@ def _rotate(rgba: np.ndarray, angle: float) -> np.ndarray:
     return cv2.warpAffine(rgba, matrix, (nw, nh), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0, 0))
 
 
+def _tone(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    """
+    Studio-style light and colour, kept mild so the item still looks exactly as it is:
+    a lamp's colour cast is taken out, a dim photo is brought up to proper exposure (keyed to the
+    item's own brightest parts, so a black item stays black), hazy blacks are deepened, and local
+    contrast is lifted a little. Only the item's pixels decide the settings.
+    """
+    item = alpha > 200
+    if item.sum() < 2000:
+        return rgb
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    L, a, b = lab[..., 0], lab[..., 1] - 128, lab[..., 2] - 128
+
+    # 1. Colour cast: the item's bright, nearly colourless parts (white stripes, labels, a white
+    #    item) should come out neutral. Only when there are enough of them, and by a small step.
+    neutral = item & (L > 140) & (np.hypot(a, b) < 16)
+    if neutral.sum() > item.sum() * 0.01:
+        a -= np.clip(np.median(a[neutral]), -7, 7)
+        b -= np.clip(np.median(b[neutral]), -7, 7)
+
+    # 2. Exposure, keyed to the highlights: the brightest 0.5% of the item goes to near white.
+    lo, hi = np.percentile(L[item], [0.5, 99.5])
+    gain = float(np.clip(242 / max(hi, 1), 1.0, 1.35))
+    # 3. Black point: a hazy, washed-out photo gets proper blacks back (never darker than 12).
+    black = float(np.clip(lo * gain - 12, 0, 30))
+    L = np.clip(L * gain - black * (1 - L * gain / 255), 0, 255)
+
+    # 4. A little local contrast, so print and stitching read clearly. Kept low, and lower still
+    #    on plain light items, where it would turn soft folds into blotches.
+    plain_light = np.median(L[item]) > 170 and np.std(L[item]) < 25
+    share = 0.08 if plain_light else 0.22
+    clahe = cv2.createCLAHE(clipLimit=1.4, tileGridSize=(8, 8)).apply(L.astype(np.uint8)).astype(np.float32)
+    L = L * (1 - share) + clahe * share
+
+    # 5. Colour a touch richer, as a studio light would show it.
+    a *= 1.06
+    b *= 1.06
+    out = np.dstack([L, a + 128, b + 128]).clip(0, 255).astype(np.uint8)
+    return cv2.cvtColor(out, cv2.COLOR_LAB2RGB)
+
+
 def _decontaminate(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
     """Replace the colour of soft edge pixels with the item's own colour, so no background halo shows."""
-    edge = ((alpha > 0) & (alpha < 235)).astype(np.uint8)
-    if not edge.any():
+    # The outermost few pixels of the solid part still carry some floor colour too, so they are
+    # recoloured from further inside as well.
+    ring = max(2, round(min(alpha.shape) / 500)) * 2 + 1
+    known = cv2.erode((alpha >= 235).astype(np.uint8), np.ones((ring, ring), np.uint8))
+    edge = ((alpha > 0) & (known == 0)).astype(np.uint8)
+    if not edge.any() or not known.any():
         return rgb
-    known = (alpha >= 235).astype(np.uint8)
     filled = cv2.inpaint(rgb, (1 - known).astype(np.uint8) * 255, 3, cv2.INPAINT_TELEA)
     out = rgb.copy()
     out[edge.astype(bool)] = filled[edge.astype(bool)]
@@ -245,7 +287,7 @@ def cut_out(data: bytes) -> tuple[bytes, dict]:
     if coverage > 0.97:
         raise CutoutError("We couldn't separate the item from the background. Photograph it on a plain surface")
 
-    rgb = _decontaminate(np.ascontiguousarray(np.array(image)), alpha)
+    rgb = _tone(_decontaminate(np.ascontiguousarray(np.array(image)), alpha), alpha)
     rgba = np.dstack([rgb, alpha])
     tilt = _tilt(alpha)
     if tilt:

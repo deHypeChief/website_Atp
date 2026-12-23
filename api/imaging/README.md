@@ -13,8 +13,17 @@ Then a colour pass (OpenCV GrabCut, on a brightened copy of the photo) decides t
 were unsure of: what they are sure of teaches it the item's colours, the floor around it teaches it the
 background's. This is what keeps the sleeves of a dark jersey photographed on a dark floor in dim light,
 which both models alone cut off. It may only add areas the models at least faintly saw, so the floor,
-shadows and things lying next to the item stay out. Small gaps inside the item are filled and the edge
-is firmed against the photo, so there is no halo. Using IS-Net alone dropped whole parts of items.
+shadows and things lying next to the item stay out. Using IS-Net alone dropped whole parts of items.
+
+Finishing:
+
+- **Edge**: small gaps inside the item are filled, thin slivers dropped, and the outline smoothed into
+  a clean anti-aliased edge (without rounding real corners). The outer pixels are recoloured from the
+  item itself, so no floor-coloured rim shows.
+- **Light and colour**, kept mild so the item stays exactly as it is: a lamp's colour cast is removed
+  (using the item's own white or grey parts, when it has enough), exposure is set from the item's
+  brightest parts (so a black item stays black), hazy blacks are deepened, and a little local contrast
+  and colour are added. Plain light items get almost no local contrast, so soft folds don't turn blotchy.
 
 Straightening: clothing, bags and most kit are mirror-symmetric when upright, so the item is turned
 (up to 35°) to the angle where its two halves match. Items with no clear upright (a single shoe
@@ -29,7 +38,7 @@ from the side, a car, food) are left as photographed rather than turned wrongly.
    - `IMAGING_URL` = the image service's internal address, e.g. `http://<internal hostname>:3000`
    - `IMAGING_TOKEN` = the same value as above
 
-Memory: about 1.4 GB while a photo is processed (both models loaded). Each photo takes 4–7 seconds on two CPU cores.
+Memory: about 1.4 GB while a photo is processed (both models loaded). Each photo takes 4–8 seconds on two CPU cores.
 Set `CUTOUT_THREADS` to the number of cores the service may use (default 2).
 
 Without `IMAGING_URL`, vendor uploads still work: the photo is kept as sent and ATP tidies it.
