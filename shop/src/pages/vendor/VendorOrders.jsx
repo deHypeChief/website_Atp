@@ -21,6 +21,14 @@ export default function VendorOrders({ support, onChange }) {
   const [tab, setTab] = useState('confirm')
   const [error, setError] = useState('')
   useEffect(() => { vendorApi.orders().then(list => { setOrders(list); if (!list.some(GROUPS[0][2]) && list.some(GROUPS[1][2])) setTab('bring') }).catch(e => setError(e.message)) }, [])
+  // Stays current without reloading: new orders and ATP's checks show up every minute, and as
+  // soon as the tab is looked at again.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') vendorApi.orders().then(list => { setOrders(list); setError('') }).catch(() => {}) }
+    const timer = setInterval(refresh, 60_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh) }
+  }, [])
   const update = order => { setOrders(list => list.map(o => o._id === order._id ? order : o)); onChange?.() }
   const filter = GROUPS.find(g => g[0] === tab)[2]
   const shown = (orders || []).filter(filter)

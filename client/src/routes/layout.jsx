@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
-import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
-import { useEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { isOutdated } from "../libs/freshness";
 import Home from "./index";
 import Navbar from "../components/navbar/navbar";
 import Footer from "../components/footer/footer";
@@ -60,6 +61,7 @@ export default function App() {
     return (
         <>
             <BrowserRouter>
+                <UpdateOnNavigate />
                 <ScrollToTop />
                 <Navbar />
                 <LiveScoreTicker mode="public" />
@@ -132,4 +134,15 @@ export default function App() {
             </BrowserRouter>
         </>
     )
+}
+
+/** A newer version of the site is live: the next move to another page loads it. */
+function UpdateOnNavigate() {
+    const { pathname } = useLocation();
+    const last = useRef(pathname);
+    useEffect(() => {
+        if (pathname !== last.current && isOutdated()) window.location.reload();
+        last.current = pathname;
+    }, [pathname]);
+    return null;
 }

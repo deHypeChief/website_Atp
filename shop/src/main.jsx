@@ -7,6 +7,7 @@ import { CartProvider } from './store/cart.jsx'
 import { acceptSessionFromHash, safeReturnPath } from './lib/auth'
 import { BASE_PATH } from './lib/config'
 import { startIdleSignOut } from './lib/idle'
+import { watchForUpdates } from './lib/freshness'
 
 // Arriving from atpinternational.org with the player's session: keep it (if it is usable) and
 // open the page they asked for straight away. There is no sign-in screen on the way into the shop.
@@ -21,6 +22,9 @@ startIdleSignOut({
   keys: ['user-payload', 'atp-vendor-session'],
   onSignOut: () => { window.dispatchEvent(new Event('atp-auth-change')); window.dispatchEvent(new Event('atp-vendor-auth')) },
 })
+
+// Open tabs move onto a new version of the shop by themselves (see lib/freshness).
+watchForUpdates(`${BASE_PATH}/version.json`)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

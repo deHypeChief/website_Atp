@@ -1,6 +1,7 @@
 import { shopOriginSetting } from "../../lib/env";
 import Elysia from "elysia";
 import mongoose from "mongoose";
+import Vendor from "../vendor/vendor.model";
 import { randomBytes } from "crypto";
 import validator from "validator";
 import { findUserByEmail } from "../user/findByEmail";
@@ -22,8 +23,8 @@ import { planState } from "../../lib/planState";
 import { getPerks, memberPrice, membershipOf } from "../../lib/memberPerks";
 import { hasRole } from "../../lib/adminRoles";
 import { availableFor, holdStock, readStock, releaseStock } from "./stock";
-import { buildParts, holdForComplaint, releaseHold, vendorPartsReady } from "../vendor/service";
-import { recordCheck, deliveryAreas, confirmReceipt, refundStoreItem, problemReportDays, MAX_UNPAID_ORDERS, NIGERIAN_STATES, methodForState, HOLD_MINUTES, addBusinessDays, addHistory, confirmStoreOrder, deliveryOptions, failStoreOrder, newOrderNumber, notifyBuyer, refundStoreOrder } from "./service";
+import { buildParts, dropoffNote, ensureParts, holdForComplaint, mailVendor, releaseHold, vendorPartsReady } from "../vendor/service";
+import { VENDOR_BRING_DAYS, recordCheck, deliveryAreas, confirmReceipt, refundStoreItem, problemReportDays, MAX_UNPAID_ORDERS, NIGERIAN_STATES, methodForState, HOLD_MINUTES, addBusinessDays, addHistory, confirmStoreOrder, deliveryOptions, failStoreOrder, newOrderNumber, notifyBuyer, refundStoreOrder } from "./service";
 
 const slugify=(value:string)=>value.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/(^-|-$)/g,"");
 
@@ -302,8 +303,9 @@ const customerStore = new Elysia()
 const adminStore = new Elysia({prefix:"/admin"})
   .use(isAdmin_Authenticated)
   .get("/overview", async () => {
-    const [products,orders,revenue,settings,openComplaints]=await Promise.all([Product.find({vendorArchived:{$ne:true}}).populate("vendor","businessName").sort({createdAt:-1}),StoreOrder.find({status:{$ne:"Expired"}}).populate("user","fullName email phoneNumber").populate("items.vendor","businessName phone").populate("parts.vendor","businessName phone").sort({createdAt:-1}),StoreOrder.aggregate([{$match:{paymentStatus:"Paid"}},{$group:{_id:null,total:{$sum:"$total"},count:{$sum:1}}}]),currentSettings(),StoreComplaint.countDocuments({status:"open"})]);
-    return {products,orders,revenue:revenue[0]?.total||0,paidOrders:revenue[0]?.count||0,settings,openComplaints};
+    const [products,orders,revenue,settings,openComplaints]=await Promise.all([Product.find({vendorArchived:{$ne:true}}).populate("vendor","businessName").sort({createdAt:-1}),StoreOrder.find({status:{$ne:"Expired"}}).populate("user","fullName email phoneNumber").populate("items.vendor","businessName contactName phone email").populate("parts.vendor","businessName contactName phone email").sort({createdAt:-1}),StoreOrder.aggregate([{$match:{paymentStatus:"Paid"}},{$group:{_id:null,total:{$sum:"$total"},count:{$sum:1}}}]),currentSettings(),StoreComplaint.countDocuments({status:"open"})]);
+    // The vendor deadlines, so the admin shows the same dates the vendor sees.
+    return {products,orders,revenue:revenue[0]?.total||0,paidOrders:revenue[0]?.count||0,settings,openComplaints,vendorDeadlines:{confirmHours:24,bringDays:VENDOR_BRING_DAYS}};
   })
   // The shop's customers: everyone with a shopper account, and every ATP member who has bought.
   .get("/customers", async ()=>{
@@ -413,6 +415,60 @@ const adminStore = new Elysia({prefix:"/admin"})
     if(!order){set.status=404;return {message:"Order not found"}}
     try{const r=await recordCheck(order,vendorId,{ok:!!ok,note:String(note||"").trim().slice(0,300),by:adminName(admin),failAction:failAction==="refund"?"refund":"replace"});return {message:ok?"Checked: the vendor is now owed for it":failAction==="refund"?"The buyer is being refunded for those items":"The vendor has been asked for a replacement",order:r.order}}
     catch(error:any){set.status=400;return {message:error.message}}
+  })
+  // ATP acting on a vendor's part from what the vendor said by phone, or chasing them:
+  // have-it (they confirmed they have it: stops the automatic refund), at-atp (their items reached
+  // ATP: check them next), remind (email them what's expected now), note (a call or message logged).
+  .post("/orders/:id/parts/:vendorId/:action", async ({params:{id,vendorId,action},body,set,admin}:any)=>{
+    if(!["have-it","at-atp","remind","note"].includes(action)){set.status=404;return {message:"Not found"}}
+    if(!mongoose.isValidObjectId(id)||!mongoose.isValidObjectId(vendorId)){set.status=404;return {message:"Order not found"}}
+    const order:any=await StoreOrder.findById(id);
+    if(!order){set.status=404;return {message:"Order not found"}}
+    ensureParts(order);
+    const part=order.parts.find((p:any)=>String(p.vendor||"")===vendorId);
+    if(!part){set.status=404;return {message:"That vendor has nothing in this order"}}
+    const vendor:any=await Vendor.findById(vendorId).select("businessName").lean();
+    const name=vendor?.businessName||"The vendor";
+    const by=adminName(admin);
+    const note=String((body as any)?.note||"").trim().replace(/\s+/g," ").slice(0,300);
+    const open=order.paymentStatus==="Paid"&&order.status==="Processing"&&part.status==="to_send";
+    const reload=async()=>(await StoreOrder.findById(id).populate("user","fullName email phoneNumber").populate("items.vendor","businessName contactName phone email").populate("parts.vendor","businessName contactName phone email"));
+    if(action==="note"){
+      if(note.length<3){set.status=400;return {message:"Write what happened, e.g. who you spoke to and what they said"}}
+      addHistory(order,`Note about ${name}`,by,note);await order.save();
+      return {message:"Note saved to the order's history",order:await reload()};
+    }
+    if(!open){set.status=400;return {message:"Nothing is waiting on this vendor any more"}}
+    if(action==="have-it"){
+      if(part.confirmedAt){set.status=400;return {message:`${name} has already confirmed`}}
+      part.confirmedAt=new Date();
+      addHistory(order,`${name} has it (confirmed to ATP)`,by,note);
+      await order.save();
+      return {message:`Recorded. ${name} now has ${VENDOR_BRING_DAYS} days from payment to bring it to ATP.`,order:await reload()};
+    }
+    if(action==="at-atp"){
+      if(part.droppedAt){set.status=400;return {message:"Already recorded as at ATP"}}
+      if(!part.confirmedAt)part.confirmedAt=new Date();
+      part.droppedAt=new Date();
+      addHistory(order,`${name}'s items arrived at ATP`,by,note);
+      await order.save();
+      return {message:"Recorded. Check the items next: OK, or failed.",order:await reload()};
+    }
+    // remind
+    if(!hit(`vendor-remind:${order._id}:${vendorId}`,1,10*60_000).ok){set.status=429;return {message:"A reminder went to this vendor in the last 10 minutes"}}
+    const start=new Date(part.dueFrom||order.paidAt||order.createdAt);
+    const at=(d:Date)=>d.toLocaleString("en-NG",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Africa/Lagos"});
+    const lines=order.items.filter((i:any)=>String(i.vendor||"")===vendorId&&i.quantity-(i.refundedQuantity||0)>0).map((i:any)=>`<li>${i.quantity-(i.refundedQuantity||0)} × ${esc(i.name)}${i.size?`, size ${esc(i.size)}`:""}${i.color?`, ${esc(i.color)}`:""}</li>`).join("");
+    const step=!part.confirmedAt
+      ?`<p><strong>What we need now:</strong> confirm in your vendor portal that you have it, by <strong>${at(new Date(start.getTime()+24*3600_000))}</strong>. If it isn't confirmed by then, the order is cancelled for these items and the buyer is refunded.</p><p><strong>Then:</strong> bring it to ATP by <strong>${at(new Date(start.getTime()+VENDOR_BRING_DAYS*864e5))}</strong>.</p>`
+      :part.droppedAt
+        ?`<p>You've told us it's at ATP. We're checking it and will tell you when you're owed. If it hasn't actually reached us, please bring it today.</p>`
+        :`<p><strong>What we need now:</strong> bring it to ATP by <strong>${at(new Date(start.getTime()+VENDOR_BRING_DAYS*864e5))}</strong>, then tap "I've brought it" in your vendor portal.</p>`;
+    await mailVendor(vendorId,`Order ${order.orderNumber}: what ATP needs from you`,`<p>This is about order <strong>${esc(order.orderNumber)}</strong>:</p><ul>${lines}</ul>${step}<p>${esc(await dropoffNote())}</p>${note?`<p>A note from ATP: ${esc(note)}</p>`:""}<p>Something wrong? Tell ATP from the order in your portal, or reply to this email.</p>`);
+    part.remindedAt=new Date();
+    addHistory(order,`Reminder sent to ${name}`,by,note);
+    await order.save();
+    return {message:`Reminder emailed to ${name}`,order:await reload()};
   })
   // A delivery-proof photo taken by ATP staff.
   .post("/uploads/proof", async ({ body, set }) => handleImageUpload(body,set))

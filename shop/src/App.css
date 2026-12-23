@@ -893,3 +893,8 @@ h3 { font-weight: 700; }
 .ClaimAccount h2 { font-family: var(--font); font-stretch: normal; font-size: 17px; font-weight: 700; margin-bottom: 4px; }
 .ClaimAccount p { color: var(--soft); font-size: 14.5px; }
 @media (max-width: 640px) { .ClaimAccount { grid-template-columns: 1fr; } .ClaimAccount .Btn { width: 100%; } }
+
+/* A newer version is live. Sits above everything, out of the way of the bag panel. */
+.UpdateBar { position: fixed; z-index: 80; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; background: #f4f4f4; color: #0a0a0a; border-radius: 999px; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); font-size: 14px; white-space: nowrap; animation: addedIn .4s var(--ease-out); }
+.UpdateBar button { padding: 8px 16px; border: 0; border-radius: 999px; background: #0a0a0a; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+@media (max-width: 520px) { .UpdateBar { left: 12px; right: 12px; transform: none; justify-content: space-between; white-space: normal; } }

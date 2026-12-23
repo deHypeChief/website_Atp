@@ -109,10 +109,28 @@ test("vendor marketplace", async () => {
   const oid = vo._id;
   expect((await req("POST", `/vendor/orders/${oid}/shipped`, V, {})).status).toBe(404);
   expect((await req("POST", `/vendor/orders/${oid}/have-it`, V, {})).message).toContain("bring it to ATP");
+  // ATP's view of the vendor's part: contact details and deadlines, and chasing them.
+  const ov = await req("GET", "/store/admin/overview", A);
+  expect(ov.vendorDeadlines).toEqual({ confirmHours: 24, bringDays: 2 });
+  const ovPart = ov.orders.find((o: any) => o._id === oid).parts.find((p: any) => p.vendor);
+  expect(ovPart.vendor).toMatchObject({ businessName: expect.any(String), contactName: expect.any(String), phone: expect.any(String), email: "chidi@net.test" });
+  mails.length = 0;
+  const reminded = await req("POST", `/store/admin/orders/${oid}/parts/${vid}/remind`, A, { note: "Call us when you set off" });
+  expect(reminded.message).toContain("Reminder emailed");
+  const remindMail = mails.find(m => m.to === "chidi@net.test");
+  expect(remindMail.subject).toContain("what ATP needs from you"); expect(remindMail.html).toContain("bring it to ATP by"); expect(remindMail.html).toContain("Call us when you set off");
+  expect((await req("POST", `/store/admin/orders/${oid}/parts/${vid}/remind`, A, {})).status).toBe(429);
+  expect((await req("POST", `/store/admin/orders/${oid}/parts/${vid}/have-it`, A, {})).status).toBe(400);
+  expect((await req("POST", `/store/admin/orders/${oid}/parts/${vid}/note`, A, { note: "x" })).status).toBe(400);
+  const noted = await req("POST", `/store/admin/orders/${oid}/parts/${vid}/note`, A, { note: "Called Chidi: bringing it tomorrow at 10" });
+  expect(noted.order.history.at(-1)).toMatchObject({ note: "Called Chidi: bringing it tomorrow at 10" });
+  expect(noted.order.history.at(-1).status).toContain("Note about");
+  expect((await req("POST", `/store/admin/orders/${oid}/parts/${vid}/ship-it`, A, {})).status).toBe(404);
   const sum2 = (await req("GET", "/vendor/me", V)).summary;
   expect(sum2.toConfirm).toBe(0); expect(sum2.toBring).toBe(1);
   expect((await req("POST", `/vendor/orders/${oid}/dropped`, V, {})).message).toContain("ATP will check");
   expect(mails.some(m => m.to === "team@atp.test" && m.subject.includes("vendor items to check"))).toBe(true);
+  expect((await req("POST", `/store/admin/orders/${oid}/parts/${vid}/at-atp`, A, {})).message).toContain("Already recorded");
   // ATP can't ship until it has checked the vendor's items.
   expect((await req("PUT", `/store/admin/orders/${oid}/status`, A, { status: "Shipped" })).status).toBe(409);
   expect((await req("GET", "/vendor/payouts", V)).payables.length).toBe(0);
