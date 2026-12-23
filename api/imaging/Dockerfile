@@ -2,14 +2,14 @@
 # Deploy in Coolify as its own service from this folder (api/imaging), port 3000 (Coolify's default).
 FROM python:3.12-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 U2NET_HOME=/models CUTOUT_MODEL=isnet-general-use
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 U2NET_HOME=/models CUTOUT_MODEL=isnet-general-use CUTOUT_SHAPE_MODEL=u2net
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Download the model while building, so the service starts ready.
-RUN python -c "from rembg import new_session; new_session('isnet-general-use')"
+# Download both models while building, so the service starts ready.
+RUN python -c "from rembg import new_session; new_session('isnet-general-use'); new_session('u2net')"
 
 COPY cutout.py app.py ./
 

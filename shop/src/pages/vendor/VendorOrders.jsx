@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { vendorApi } from '../../lib/vendorApi'
 import { money } from '../../lib/config'
+import { Field } from './fields'
 
 const when = d => d ? new Date(d).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''
 const day = d => d ? new Date(d).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'short' }) : ''
@@ -65,7 +66,7 @@ function OrderCard({ order, support, onUpdated }) {
       <button className="VdLink" onClick={() => setProblem('')}>{p.confirmedAt ? 'Problem with this order?' : "Can't supply it?"}</button>
     </div>}
     {problem !== null && <div className="VdForm">
-      <label className="VdField"><span>What's the problem?</span><textarea value={problem} onChange={e => setProblem(e.target.value)} placeholder="e.g. out of stock in that size, it will be a day late" /></label>
+      <Field label="What's the problem?"><textarea value={problem} onChange={e => setProblem(e.target.value)} placeholder="e.g. out of stock in that size, it will be a day late" /></Field>
       <div className="VdOrderActions"><button className="VdButton" disabled={state.busy || problem.trim().length < 5} onClick={() => run('problem', problem)}>Tell ATP</button><button className="VdLink" onClick={() => setProblem(null)}>Cancel</button></div>
       {support?.phone && <p className="VdSmall">Urgent? Call ATP on <a href={`tel:${support.phone}`}>{support.phone}</a>.</p>}
     </div>}

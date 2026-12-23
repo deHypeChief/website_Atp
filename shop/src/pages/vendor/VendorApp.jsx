@@ -11,6 +11,7 @@ import crest from '../../assets/brand/crest.png'
 import { clientAuthUrl } from '../../lib/auth'
 import Photo from '../../components/Photo'
 import { CAMPAIGN } from '../../lib/campaign'
+import { Field, Group, PasswordInput } from './fields'
 import './vendor.css'
 
 /** The vendor portal (/vendor). Lives in the shop for now; it can move to its own subdomain unchanged. */
@@ -59,10 +60,6 @@ export function ContactAtp({ support, compact = false }) {
   </section>
 }
 
-function Field({ label, hint, children }) {
-  return <label className="VdField"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>
-}
-
 function SignIn() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [state, setState] = useState({ busy: false, error: '' })
@@ -78,7 +75,7 @@ function SignIn() {
       <p className="VdMuted">For businesses that sell through the ATP ROYALE shop.</p>
       <form onSubmit={submit} className="VdForm">
         <Field label="Email"><input type="email" required autoComplete="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
-        <Field label="Password"><input type="password" required autoComplete="current-password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></Field>
+        <Field label="Password"><PasswordInput required autoComplete="current-password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} /></Field>
         {state.error && <p className="VdError">{state.error}</p>}
         <button className="VdButton" disabled={state.busy}>{state.busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
@@ -126,24 +123,28 @@ function Apply() {
       <h1>Create a vendor account</h1>
       <p className="VdMuted">{check.label ? <>Invite for <b>{check.label}</b>. </> : null}Tell us about your business. ATP reviews it and emails you once you&apos;re approved.</p>
       <form onSubmit={submit} className="VdForm">
-        <div className="VdGrid2">
-          <Field label="Business name"><input required value={form.businessName} onChange={set('businessName')} /></Field>
+        <Group title="Your business">
+          <Field label="Business name"><input required autoComplete="organization" value={form.businessName} onChange={set('businessName')} /></Field>
+          <Field label="CAC registration number" optional hint="The RC or BN number on your certificate. It speeds up approval."><input autoCapitalize="characters" value={form.cacNumber} onChange={set('cacNumber')} /></Field>
+          <Field label="City"><input autoComplete="address-level2" value={form.city} onChange={set('city')} /></Field>
+          <Field label="Business address" optional><input autoComplete="street-address" value={form.address} onChange={set('address')} /></Field>
+          <Field label="What do you sell?" wide hint="For example: new rackets, strings, tennis shoes, bags"><textarea required minLength={10} value={form.sells} onChange={set('sells')} /></Field>
+        </Group>
+        <Group title="Who we talk to">
           <Field label="Your name"><input required autoComplete="name" value={form.contactName} onChange={set('contactName')} /></Field>
-          <Field label="Email"><input type="email" required autoComplete="email" value={form.email} onChange={set('email')} /></Field>
           <Field label="Phone"><input type="tel" required autoComplete="tel" value={form.phone} onChange={set('phone')} /></Field>
-          <Field label="City"><input value={form.city} onChange={set('city')} /></Field>
-          <Field label="Business address" hint="Optional"><input value={form.address} onChange={set('address')} /></Field>
-          <Field label="CAC registration number" hint="Optional. The RC or BN number on your certificate. It speeds up approval."><input value={form.cacNumber} onChange={set('cacNumber')} /></Field>
-        </div>
-        <Field label="What do you sell?" hint="For example: new rackets, strings, tennis shoes, bags"><textarea required minLength={10} value={form.sells} onChange={set('sells')} /></Field>
-        <Field label="Choose a password" hint="At least 8 characters"><input type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
+        </Group>
+        <Group title="How you sign in">
+          <Field label="Email"><input type="email" required autoComplete="email" value={form.email} onChange={set('email')} /></Field>
+          <Field label="Choose a password" hint="At least 8 characters"><PasswordInput required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
+        </Group>
+        <div className="VdNext"><h3>What happens next</h3><ol><li>ATP reviews your application and checks your business details.</li><li>We call you to confirm your details and answer any questions.</li><li>Once you're approved, you list your items here and ATP puts them on sale.</li></ol></div>
         <div className="VdTerms">
           <h3>How selling through ATP works</h3>
           <ul>{VENDOR_TERMS.map(t => <li key={t}>{t}</li>)}</ul>
           <p className="VdSmall">This is a summary. The full <Link to="/vendor-terms" target="_blank">Vendor terms</Link> apply.</p>
         </div>
         <label className="VdCheck"><input type="checkbox" checked={form.agree} onChange={set('agree')} required /> <span>I agree to ATP&apos;s <Link to="/vendor-terms" target="_blank">Vendor terms</Link> and <Link to="/terms" target="_blank">Terms of use</Link>, and I&apos;ve read the <Link to="/privacy" target="_blank">Privacy policy</Link>.</span></label>
-        <div className="VdNext"><h3>What happens next</h3><ol><li>ATP reviews your application and checks your business details.</li><li>We call you to confirm your details and answer any questions.</li><li>Once you're approved, you list your items here and ATP puts them on sale.</li></ol></div>
         {state.error && <p className="VdError">{state.error}</p>}
         <button className="VdButton" disabled={state.busy}>{state.busy ? 'Creating your account…' : 'Create account'}</button>
       </form>
@@ -166,13 +167,13 @@ function Reset() {
     <section className="VdCard">
       <h1>Reset your password</h1>
       {step === 'email' ? <form className="VdForm" onSubmit={e => { e.preventDefault(); run(() => vendorApi.forgot(form.email), () => setStep('code')) }}>
-        <Field label="Email"><input type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
+        <Field label="Email"><input type="email" required autoComplete="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></Field>
         {state.error && <p className="VdError">{state.error}</p>}
         <button className="VdButton" disabled={state.busy}>Email me a code</button>
       </form> : <form className="VdForm" onSubmit={e => { e.preventDefault(); run(() => vendorApi.reset(form), () => setTimeout(() => navigate('/vendor'), 1500)) }}>
         {state.message && <p className="VdNote">{state.message}</p>}
-        <Field label="6-digit code"><input inputMode="numeric" required value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} /></Field>
-        <Field label="New password" hint="At least 8 characters"><input type="password" required minLength={8} autoComplete="new-password" value={form.newPassword} onChange={e => setForm({ ...form, newPassword: e.target.value })} /></Field>
+        <Field label="6-digit code" hint="From the email we just sent you"><input inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={form.code} onChange={e => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })} /></Field>
+        <Field label="New password" hint="At least 8 characters"><PasswordInput required minLength={8} autoComplete="new-password" value={form.newPassword} onChange={e => setForm({ ...form, newPassword: e.target.value })} /></Field>
         {state.error && <p className="VdError">{state.error}</p>}
         <button className="VdButton" disabled={state.busy}>Change password</button>
       </form>}

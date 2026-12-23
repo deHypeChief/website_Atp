@@ -3,6 +3,7 @@ import { Icon } from '@iconify/react'
 import { detailInfo, detailsFor } from '../../lib/details'
 import { vendorApi } from '../../lib/vendorApi'
 import { money } from '../../lib/config'
+import { Field } from './fields'
 
 const CATEGORIES = ['Rackets', 'Strings', 'Balls', 'Shoes', 'Apparel', 'Bags', 'Accessories', 'Other gear']
 // Item types whose back looks different, so a back photo is required (the server checks too).
@@ -154,12 +155,12 @@ function ItemForm({ item, onDone }) {
   return <form className="VdCard VdForm" onSubmit={save}>
     <div className="VdHead"><h1 className="VdTitle">{isNew ? 'List an item' : 'Edit item'}</h1><button type="button" className="VdLink" onClick={() => onDone()}>Cancel</button></div>
     {!isNew && <p className="VdNote">Changing only the stock keeps the item on sale. Changing anything else sends it back to ATP for review, and it's off sale until then.</p>}
-    <label className="VdField"><span>Item name</span><input required value={form.name} onChange={set('name')} placeholder="e.g. Wilson Pro Staff 97 racket" /></label>
     <div className="VdGrid2">
-      <label className="VdField"><span>Type</span><select value={form.category} onChange={set('category')}>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></label>
-      <label className="VdField"><span>Your price per item (₦)</span><input required inputMode="numeric" value={form.vendorPrice} onChange={e => setForm({ ...form, vendorPrice: e.target.value.replace(/\D/g, '') })} /><small>What ATP pays you for each one sold, including bringing it to ATP.</small></label>
+      <Field label="Item name" wide><input required value={form.name} onChange={set('name')} placeholder="e.g. Wilson Pro Staff 97 racket" /></Field>
+      <Field label="Type"><select value={form.category} onChange={set('category')}>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></Field>
+      <Field label="Your price per item (₦)" hint="What ATP pays you for each one sold, including bringing it to ATP."><input required inputMode="numeric" value={form.vendorPrice} onChange={e => setForm({ ...form, vendorPrice: e.target.value.replace(/\D/g, '') })} /></Field>
+      <Field label="Description" wide><textarea required minLength={10} value={form.description} onChange={set('description')} placeholder="New or used, condition, size or weight, what's included" /></Field>
     </div>
-    <label className="VdField"><span>Description</span><textarea required minLength={10} value={form.description} onChange={set('description')} placeholder="New or used, condition, size or weight, what's included" /></label>
     <div className="VdField"><span>Photos</span>
       <p className="VdTip"><Icon icon="solar:camera-linear" aria-hidden="true" />Lay the item flat on a plain surface in good light, and fill the frame. The background is removed for you.</p>
       <div className="VdSlots">
@@ -173,18 +174,18 @@ function ItemForm({ item, onDone }) {
     </div>
     <DetailsEditor category={form.category} details={form.details} setDetails={details => setForm(f => ({ ...f, details }))} />
     <div className="VdGrid2">
-      <label className="VdField"><span>Sizes <small>(optional)</small></span><input value={form.sizesText} onChange={set('sizesText')} placeholder="e.g. 40, 41, 42 or S, M, L" /></label>
-      <label className="VdField"><span>Colours <small>(optional)</small></span><input value={form.colorsText} onChange={set('colorsText')} placeholder="e.g. White, Black" /></label>
+      <Field label="Sizes" optional hint="Separate them with commas"><input value={form.sizesText} onChange={set('sizesText')} placeholder="e.g. 40, 41, 42 or S, M, L" /></Field>
+      <Field label="Colours" optional hint="Separate them with commas"><input value={form.colorsText} onChange={set('colorsText')} placeholder="e.g. White, Black" /></Field>
     </div>
     <div className="VdField"><span>How many do you have?</span>
-      {!sizes.length && !colors.length ? <input inputMode="numeric" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value.replace(/\D/g, '') })} />
+      {!sizes.length && !colors.length ? <input className="VdStockOne" aria-label="How many do you have?" inputMode="numeric" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value.replace(/\D/g, '') })} />
         : <div className="VdStockGrid" style={{ gridTemplateColumns: `auto repeat(${sizes.length && colors.length ? colors.length : 1}, minmax(70px, 1fr))` }}>
           <span />{(sizes.length ? (colors.length ? colors : ['In stock']) : ['In stock']).map(c => <b key={c}>{c}</b>)}
           {(sizes.length ? sizes : colors).map(row => <Row key={row} row={row} sizes={sizes} colors={colors} grid={grid} setGrid={setGrid} />)}
         </div>}
     </div>
     {state.error && <p className="VdError">{state.error}</p>}
-    <div className="VdHead">
+    <div className="VdHead VdFormEnd">
       <button className="VdButton" disabled={state.busy || state.uploading}>{state.busy ? 'Saving…' : isNew ? 'Send to ATP for review' : 'Save'}</button>
       {!isNew && (confirmRemove ? <span className="VdSmall">Remove this item? <button type="button" className="VdLink danger" onClick={remove}>Yes, remove</button> <button type="button" className="VdLink" onClick={() => setConfirmRemove(false)}>No</button></span> : <button type="button" className="VdLink danger" onClick={() => setConfirmRemove(true)}>Remove item</button>)}
     </div>
