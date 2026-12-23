@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import logo from "../../libs/images/logo.svg";
 import "./style-v2.css";
-import { shopHref, shopLinkProps } from "../../libs/shop";
+import { shopLinkProps } from "../../libs/shop";
 
 const groups = [
   { title: "Play", links: [["Training", "/coaching"], ["Tournaments", "/tournaments"], ["Leaderboard", "/leaderboard"], ["Community", "/community"]] },
   { title: "Explore", links: [["About ATP", "/about"], ["Gallery", "/gallery"], ["News", "/news"], ["ATP ROYALE", { shop: "/" }], ["Contact", "/contact"]] },
   { title: "Player", links: [["Dashboard", "/u"], ["My coach", "/u/coach"], ["Tickets", "/u/tickets"], ["Orders", { shop: "/orders" }]] },
-  { title: "Work with ATP", links: [["Coach sign-in", "/coach/login"], ["Coach with ATP", "/coach/apply"], ["Vendor sign-in", shopHref("/vendor")]] },
+  { title: "Work with ATP", links: [["Coach sign-in", "/coach/login"], ["Coach with ATP", "/coach/apply"]] },
 ];
 
 export default function Footer() {

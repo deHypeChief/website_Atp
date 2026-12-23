@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import logo from "../../libs/images/logo.svg";
+import coachPhoto from "../../assets/brand/club-community.jpg";
 import { coachForgot, coachLogin, coachSession, coachSetPassword, problem, saveCoachSession } from "../../libs/api/coach.api";
 import "../../libs/styles/coach-portal.css";
 
@@ -13,7 +14,7 @@ export function CoachAuthShell({ eyebrow, title, text, children, wide = false })
     return () => { if (footer) footer.style.display = ""; };
   }, []);
   return (
-    <main className={`coachAuth${wide ? " coachAuthWide" : ""}`}>
+    <main className={`coachAuth coachAuthSplit${wide ? " coachAuthWide" : ""}`}>
       <section>
         <Link to="/" className="coachAuthLogo"><img src={logo} alt="ATP International" /></Link>
         <span>{eyebrow}</span>
@@ -21,6 +22,11 @@ export function CoachAuthShell({ eyebrow, title, text, children, wide = false })
         <p>{text}</p>
         {children}
       </section>
+      <aside className="coachAuthArt" aria-hidden="true">
+        <img src={coachPhoto} alt="" />
+        <span />
+        <div><small>Coach with ATP</small><h2>Shape the next generation.</h2></div>
+      </aside>
     </main>
   );
 }

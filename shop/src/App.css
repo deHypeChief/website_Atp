@@ -173,7 +173,7 @@ h3 { font-weight: 700; }
 .Socials a { width: 44px; height: 44px; border: 1px solid var(--line-2); border-radius: 50%; display: grid; place-items: center; transition: border-color .2s, background-color .2s, color .2s; }
 .Socials a:hover { border-color: var(--text); background: var(--text); color: #0a0a0a; }
 .Socials svg { width: 19px; height: 19px; }
-.FootCols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+.FootCols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
 .FootCols h2, .FootPay h2 { font-family: var(--font); font-stretch: normal; font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--text); margin-bottom: 18px; }
 .FootCols a { display: block; text-decoration: none; padding: 5px 0; font-size: 15px; color: var(--soft); transition: color .2s, transform .3s var(--ease-out); }
 .FootCols a:hover { color: var(--text); transform: translateX(4px); }

@@ -26,7 +26,6 @@ const send = (path, body, method = 'POST') => request(path, { method, body: JSON
 
 export const vendorApi = {
   apply: body => send('/apply', body),
-  checkInvite: code => request(`/invite/${encodeURIComponent(code)}`),
   login: body => send('/login', body),
   forgot: email => send('/forgot-password', { email }),
   reset: body => send('/reset-password', body),

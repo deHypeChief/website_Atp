@@ -37,19 +37,13 @@ test("vendor marketplace", async () => {
 
   // Apply: validation, then a pending account that can sign in but not list.
   const app = { cacNumber: "RC 123456", businessName: "Net Gains", contactName: "Chidi", email: "Chidi@Net.test", phone: "0803 111 2222", city: "Lagos", sells: "Rackets and strings", password: "secret123", agree: true };
-  // By invitation only: no invite, no account; an invite works once.
-  const { VendorInvite, hashInvite } = await import("../src/routes/vendor/invite.model");
-  await VendorInvite.create({ codeHash: hashInvite("inv-1"), label: "Net Gains", expiresAt: new Date(Date.now() + 86400_000) });
-  await VendorInvite.create({ codeHash: hashInvite("inv-2"), label: "Second", expiresAt: new Date(Date.now() + 86400_000) });
-  expect((await req("POST", "/vendor/apply", H(""), app)).status).toBe(403);
-  expect((await req("GET", "/vendor/invite/inv-1", H(""))).ok).toBe(true);
-  expect((await req("GET", "/vendor/invite/nope", H(""))).status).toBe(404);
-  expect((await req("POST", "/vendor/apply", H(""), { ...app, agree: false, invite: "inv-1" })).status).toBe(400);
-  const applied = await req("POST", "/vendor/apply", H(""), { ...app, invite: "inv-1" });
+  // Open sign-up at the vendor portal: the account waits for ATP's approval.
+  expect((await req("POST", "/vendor/apply", H(""), { ...app, agree: false })).status).toBe(400);
+  expect((await req("POST", "/vendor/apply", H(""), { ...app, email: "not-an-email" })).status).toBe(400);
+  const applied = await req("POST", "/vendor/apply", H(""), app);
   expect(applied.status).toBe(201); expect(applied.vendor.password).toBeUndefined(); expect(applied.vendor.status).toBe("pending");
   expect(mails.some(m => m.to === "team@atp.test" && m.subject.includes("New vendor application"))).toBe(true);
-  expect((await req("POST", "/vendor/apply", H(""), { ...app, invite: "inv-1" })).status).toBe(403);
-  expect((await req("POST", "/vendor/apply", H(""), { ...app, invite: "inv-2" })).status).toBe(409);
+  expect((await req("POST", "/vendor/apply", H(""), app)).status).toBe(409);
   expect((await req("POST", "/vendor/login", H(""), { email: "chidi@net.test", password: "wrong" })).status).toBe(401);
   const login = await req("POST", "/vendor/login", H(""), { email: "chidi@net.test", password: "secret123" });
   const V = H(login.token);

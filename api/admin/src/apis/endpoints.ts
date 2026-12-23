@@ -408,9 +408,6 @@ export const getAdminActivity = async () => (await api.get('/admin/activity')).d
 
 // ---- Vendors (businesses that supply stock to the store) ----
 export const getVendors = async () => (await api.get('/store/admin/vendors')).data.vendors as any[]
-export const getVendorInvites = async () => (await api.get('/store/admin/vendor-invites')).data.invites as any[]
-export const createVendorInvite = async (body: { label: string, days: number }) => (await api.post('/store/admin/vendor-invites', body)).data as { link: string, message: string }
-export const cancelVendorInvite = async (id: string) => (await api.delete(`/store/admin/vendor-invites/${id}`)).data
 export const setVendorStatus = async ({ id, status, note }: { id: string, status: 'approved' | 'rejected' | 'suspended', note?: string }) => (await api.put(`/store/admin/vendors/${id}/status`, { status, note })).data
 export const confirmVendorBank = async (id: string) => (await api.post(`/store/admin/vendors/${id}/bank-confirmed`)).data
 export const getVendorListings = async (status = 'submitted') => (await api.get('/store/admin/listings', { params: { status } })).data.listings as any[]

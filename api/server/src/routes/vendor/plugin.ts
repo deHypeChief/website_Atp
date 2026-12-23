@@ -12,7 +12,6 @@ import StoreSettings from "../store/settings.model";
 import { readStock } from "../store/stock";
 import { VENDOR_BRING_DAYS, addHistory } from "../store/service";
 import { handleImageUpload, sniffImageType } from "../uploads/plugin";
-import { VendorInvite, hashInvite, inviteOpen } from "./invite.model";
 import { hit } from "../../lib/rateLimit";
 import { dropoffNote, ensureParts, esc, mailAtpTeam, mailVendor } from "./service";
 
@@ -317,13 +316,8 @@ const portal = new Elysia()
 
 export default new Elysia({ prefix: "/vendor" })
   .use(vendorJwt)
-  // Anyone can apply; nothing can be listed until ATP approves the application.
-  // The apply page checks its invite link before showing the form.
-  .get("/invite/:code", async ({ params: { code }, set }) => {
-    const invite: any = await VendorInvite.findOne({ codeHash: hashInvite(String(code || "")) }).lean();
-    if (!inviteOpen(invite)) { set.status = 404; return { ok: false, message: "This invite link has expired or was already used. Ask ATP for a new one." }; }
-    return { ok: true, label: invite.label || "", expiresAt: invite.expiresAt };
-  })
+  // Anyone can create a vendor account at the vendor portal's own address. Nothing can be listed
+  // until ATP reviews and approves it, and the ATP team is emailed about every new account.
   .post("/apply", async ({ body, set, vendorJwt }) => {
     const d = (body || {}) as any;
     const email = clean(d.email, 120).toLowerCase();
@@ -337,15 +331,8 @@ export default new Elysia({ prefix: "/vendor" })
     if (application.sells.length < 10) { set.status = 400; return { message: "Tell us what you sell" }; }
     if (String(d.password || "").length < 8) { set.status = 400; return { message: "Choose a password of at least 8 characters" }; }
     if (d.agree !== true) { set.status = 400; return { message: "Please accept the vendor terms" }; }
-    // By invitation only: the link an Owner made in the admin, used once.
-    const code = String(d.invite || "").trim();
-    const invite: any = code ? await VendorInvite.findOne({ codeHash: hashInvite(code) }) : null;
-    if (!inviteOpen(invite)) { set.status = 403; return { message: "Vendor accounts are by invitation. This link has expired or was already used. Ask ATP for a new one." }; }
     if (await Vendor.exists({ email })) { set.status = 409; return { message: "There's already a vendor account with this email. Sign in instead." }; }
-    const claimed = await VendorInvite.findOneAndUpdate({ _id: invite._id, usedAt: null, revokedAt: null }, { $set: { usedAt: new Date() } }, { new: true });
-    if (!claimed) { set.status = 403; return { message: "This invite link was just used. Ask ATP for a new one." }; }
     const vendor: any = await Vendor.create({ ...application, password: await Bun.password.hash(String(d.password)), agreementAcceptedAt: new Date() });
-    await VendorInvite.updateOne({ _id: invite._id }, { $set: { usedBy: vendor._id } });
     await mailVendor(vendor, "We've received your ATP vendor application", `<p>Thanks for applying to sell through ATP. We'll review your application and email you when it's approved.</p>`);
     await mailAtpTeam(`New vendor application: ${application.businessName}`, `<p>${esc(application.businessName)} (${esc(application.contactName)}, ${esc(application.phone)}) wants to sell: ${esc(application.sells)}</p><p>Review it in Store → Vendors.</p>`);
     set.status = 201;
