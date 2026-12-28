@@ -99,16 +99,8 @@ export const COPY_GROUPS: CopyGroup[] = [
             { key: "home.stories.title", label: "News title", type: "heading", default: "Fresh from the baseline." },
             { key: "home.stories.cta", label: "News button", type: "heading", default: "All stories" },
 
-            { key: "home.coaches.eyebrow", label: "Coaches eyebrow", type: "heading", default: "The coaching team" },
-            { key: "home.coaches.title", label: "Coaches title", type: "heading", default: "Meet\nyour coach." },
-            { key: "home.coaches.text", label: "Coaches text", type: "text", default: "Coaches who meet you at your level and build every session around where you want to go." },
-            { key: "home.coaches.cta", label: "Coaches button", type: "heading", default: "All coaches" },
-
-            { key: "home.join.eyebrow", label: "Join eyebrow", type: "heading", default: "The club" },
-            { key: "home.join.title", label: "Join title", type: "heading", default: "Join\nthe club." },
-            { key: "home.join.text", label: "Join text", type: "text", default: "A free account gets you the dashboard, tournament entry and the clubhouse. Premium adds training discounts and early entry." },
-            { key: "home.join.cta", label: "Join button", type: "heading", default: "Create your account" },
-            { key: "home.join.secondary", label: "Join second button", type: "heading", default: "See membership" },
+            { key: "home.newsletter.eyebrow", label: "Newsletter eyebrow", type: "heading", default: "ATP / COURTSIDE" },
+            { key: "home.newsletter.title", label: "Newsletter title", type: "heading", default: "Stay close\nto the game." },
             { key: "home.newsletter.label", label: "Newsletter label", type: "text", default: "Tournament news, training notes and club updates." },
         ],
     },

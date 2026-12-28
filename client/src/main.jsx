@@ -11,11 +11,6 @@ import {
 
 const queryClient = new QueryClient()
 
-// Every page wears the club look from the first paint; the player and coach desks are
-// marked as the portal (see ClubMode in routes/layout).
-document.documentElement.classList.add('club')
-if (/^\/(u|coach)(\/|$)/.test(window.location.pathname)) document.documentElement.classList.add('portal')
-
 // Players and coaches are signed out after an hour without using the site, or when their sign-in expires.
 startIdleSignOut({
   keys: ['user-payload', 'coach-payload'],

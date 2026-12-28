@@ -8,8 +8,6 @@ import { buildBracket } from "../libs/draw";
 import ShareDraw from "../components/draw/shareDraw";
 import { isSignedIn } from "../libs/membership-plans";
 import "../libs/styles/draw.css";
-import { StockPhoto } from "../components/system/system";
-import { STOCK } from "../libs/stock";
 
 // Every match card is the same height, so each round can sit centred between the two it comes from.
 const CARD = 96;
@@ -58,21 +56,11 @@ export default function DrawPage() {
     }
   }, [bracket, highlight]);
   // Players go back to their dashboard (the tournaments page they came from); people opening a shared link go to the site.
-  // Headline numbers for the strip under the title.
-  const stats = bracket ? (() => {
-    const games = bracket.rounds.flatMap((round) => round.games).filter((g) => !g.a.bye && !g.b.bye);
-    const players = (data?.slots || []).filter(Boolean).length;
-    const played = games.filter((g) => g.status === "completed").length;
-    const live = allDone ? "Complete" : bracket.rounds[openRound]?.name || "";
-    return [["Players", players], ["Rounds", bracket.rounds.length], ["Matches played", `${played} of ${games.length}`], [allDone ? "Draw" : "Now playing", live]];
-  })() : null;
   const back = isSignedIn() ? { to: "/u/tournaments", label: "Back to dashboard" } : { to: "/", label: "ATP home" };
 
   return (
     <main className="drawPage">
       <header className="drawHero">
-        <StockPhoto photo={STOCK.racketsAtNet} className="drawHeroPic" eager />
-        <span className="drawHeroShade" aria-hidden="true" />
         <div>
           <Link className="drawBack" to={back.to}><Icon icon="solar:arrow-left-linear" />{back.label}</Link>
           <span>Official draw</span>
@@ -84,7 +72,6 @@ export default function DrawPage() {
             <ShareDraw tournamentId={tournamentId} tournamentName={data.tournament.name} className="revealPrimary" />
           </div>
         )}
-        {stats && <dl className="drawStats">{stats.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>}
       </header>
 
       {q.isLoading ? (

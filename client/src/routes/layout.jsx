@@ -10,7 +10,6 @@ import Coaching from "./coaching";
 import Dashboard from "./user/dashboard"
 import YourTicket from "./user/ticket"
 import Videos from "./videos";
-import NotFound from "./notFound";
 import CoachInfo from "./coachId";
 import About from "./about";
 import { Privacy, Terms } from "./legal";
@@ -51,11 +50,6 @@ import { ScrollToTop } from "../libs/hooks/use-scrollTop";
 import "../libs/styles/routes-v2.css";
 import "../libs/styles/pages-v3.css";
 import "../libs/styles/mobile-polish.css";
-import "../libs/styles/club.css";
-import "../libs/styles/club-pages.css";
-import "../libs/styles/portal-theme.css";
-import "../libs/styles/portal.css";
-import ClubChrome from "../components/system/club-chrome";
 import { openShopWithSession, shopHref } from "../libs/shop";
 
 // Hands the signed-in session to the shop when there is one, so a redirected player
@@ -68,7 +62,6 @@ export default function App() {
         <>
             <BrowserRouter>
                 <UpdateOnNavigate />
-                <ClubMode />
                 <ScrollToTop />
                 <Navbar />
                 <LiveScoreTicker mode="public" />
@@ -136,29 +129,11 @@ export default function App() {
                     </Route>
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
-                    <Route path="*" element={<NotFound />} />
                 </Routes>
                 <Footer />
             </BrowserRouter>
         </>
     )
-}
-
-/** Pages a player or coach works in once signed in: the club look, without the public chrome. */
-const isPortal = path => path === "/u" || path.startsWith("/u/") || path === "/coach" || path.startsWith("/coach/");
-
-/**
- * Everywhere else is a club page: html.club switches on the ATP ROYALE look, and the
- * shop's motion and chrome come with it. The dashboard and coach portal keep neither.
- */
-function ClubMode() {
-    const { pathname } = useLocation();
-    const portal = isPortal(pathname);
-    useEffect(() => {
-        document.documentElement.classList.add("club");
-        document.documentElement.classList.toggle("portal", portal);
-    }, [portal]);
-    return portal ? null : <ClubChrome />;
 }
 
 /** A newer version of the site is live: the next move to another page loads it. */

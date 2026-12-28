@@ -6,8 +6,7 @@ import { Icon } from "@iconify/react";
 import { useAuth } from "../libs/hooks/use-auth";
 import { completeAuthRedirect } from "../libs/shop";
 import { confirmEmail, resendEmailCode } from "../libs/api/api.endpoints";
-import { STOCK } from "../libs/stock";
-import { StockPhoto } from "../components/system/system";
+import heroImage from "../assets/brand/hero-pro-player.jpg";
 
 const SHELL_TEXT = {
   login: ["Welcome back", "Sign in to your training, tournaments and tennis community."],
@@ -27,7 +26,7 @@ function AuthShell({ mode, children, foot }) {
       </div>
       {foot}
     </section>
-    <aside className="authArt"><StockPhoto photo={STOCK.braidsGrip} sizes="50vw" eager /><span /><div><small>Play · Train · Belong</small><h2>Own your next point.</h2></div></aside>
+    <aside className="authArt"><img src={heroImage} alt="" /><span /><div><small>Play · Train · Belong</small><h2>Own your next point.</h2></div></aside>
   </main>;
 }
 
