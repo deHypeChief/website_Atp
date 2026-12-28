@@ -1,0 +1,110 @@
+/* The player dashboard and coach portal in the club look. portal-theme.css (generated) turns
+   their light colours to the club's navy; this file is the hand-tuned layer on top: type,
+   the side menu, page heads, cards, buttons and forms, in the shop's manner. */
+html.portal {
+  /* The portal stylesheets read these by their original values; the generated theme maps
+     every use to the dark palette, so anything it misses still shows as it was. */
+  --atp-navy: #06182e; --atp-blue: #0a4e78; --atp-lime: #9be229; --atp-chalk: #f7f8f4; --atp-mist: #e8f0f3;
+  --atp-line: #bfd0d8; --atp-muted: #587080;
+  --atp-display: var(--display); --atp-body: var(--font);
+  --sky: #5bb4f0;
+}
+html.portal body { background: var(--bg); }
+
+/* ---------- Shell: the side menu and top bar ---------- */
+html.portal .dashV2 { background: var(--bg); color: var(--text); }
+html.portal .dashV2 > aside { background: #020812; border-right: 1px solid var(--line); padding: 26px 16px; }
+html.portal .dashLogo { margin: 4px 12px 30px; width: 96px; }
+html.portal .dashV2 aside nav { gap: 2px; }
+html.portal .dashV2 aside nav a, html.portal .dashAsideBottom a, html.portal .dashAsideBottom button { position: relative; min-height: 44px; border-radius: 0; color: var(--muted); font-family: var(--font); font-size: 14px; font-weight: 500; letter-spacing: 0; transition: color .2s, background-color .2s, padding .4s var(--ease-out); }
+html.portal .dashV2 aside nav a:hover { background: rgba(255, 255, 255, .04); color: var(--text); padding-left: 16px; }
+html.portal .dashV2 aside nav a.active { background: linear-gradient(90deg, rgba(155, 226, 41, .12), transparent 85%); color: var(--text); box-shadow: inset 2px 0 var(--acc); }
+html.portal .dashV2 aside nav a.active svg { color: var(--acc); }
+html.portal .dashAsideBottom { border-top: 1px solid var(--line); }
+html.portal .dashAsideBottom a:hover, html.portal .dashAsideBottom button:hover { color: var(--text); background: none; }
+html.portal .dashPlayer { border-top: 1px solid var(--line); }
+html.portal .dashPlayer > span { background: var(--acc); color: var(--on-acc); border-radius: 50%; font-weight: 800; }
+html.portal .dashPlayer strong { color: var(--text); font-weight: 700; }
+html.portal .dashBadge { background: var(--acc); color: var(--on-acc); font-weight: 800; }
+html.portal .dashMain > header { background: rgba(3, 11, 23, .88); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border-bottom: 1px solid var(--line); }
+html.portal .dashMain > header small { display: flex; align-items: center; gap: 10px; color: var(--muted); font: 600 10.5px var(--font); letter-spacing: .24em; text-transform: uppercase; }
+html.portal .dashMain > header small::before { content: ''; width: 22px; height: 1px; background: var(--rule); }
+html.portal .dashMain > header span { color: var(--text); font-family: var(--font); font-size: 14px; font-weight: 700; }
+html.portal .dashMain > header > button { color: var(--text); }
+html.portal .dashHeaderActions a { border-radius: 999px; border-color: var(--line-2); color: var(--text); font-family: var(--font); font-weight: 600; transition: border-color .2s, background-color .2s; }
+html.portal .dashHeaderActions a:hover { border-color: var(--text); background: rgba(255, 255, 255, .04); }
+html.portal .dashOutlet { padding: clamp(18px, 2.6vw, 40px); }
+
+/* ---------- Page heads: the shop's label and big set title, no box ---------- */
+html.portal .playerPageHeader { min-height: 0; padding: clamp(18px, 3vw, 44px) 0 clamp(26px, 3vw, 40px); margin-bottom: clamp(20px, 2.4vw, 32px); background: none; color: var(--text); border-bottom: 1px solid var(--line); align-items: flex-end; }
+html.portal .playerPageHeader span { position: relative; display: flex; align-items: center; gap: 14px; color: var(--text); font: 600 11px var(--font); letter-spacing: .24em; text-transform: uppercase; }
+html.portal .playerPageHeader span::before { content: ''; width: 38px; height: 1px; background: var(--rule); }
+html.portal .playerPageHeader span::after { content: '+'; position: absolute; left: -2px; top: -17px; color: var(--acc); font-size: 15px; font-weight: 300; }
+html.portal .playerPageHeader h1 { margin: 22px 0 14px; font-family: var(--display); font-weight: 800; font-size: clamp(40px, 5vw, 84px); line-height: .92; letter-spacing: -0.045em; text-transform: uppercase; color: var(--text); }
+html.portal .playerPageHeader p { color: var(--soft); font-size: 15.5px; max-width: 56ch; }
+
+/* ---------- Headings, text and links inside the desks ---------- */
+html.portal .dashOutlet h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; }
+html.portal .dashOutlet h3 { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; }
+html.portal .dashOutlet p { line-height: 1.6; }
+
+/* ---------- Panels and cards: the shop's clipped corner, a fine edge ---------- */
+html.portal :is(.playerNext, .playerCommunity, .playerActions, .playerStats, .coachPanel, .classCard, .playerEmpty, .reviewSummary, .reviewList > *, .assessForm, .assessHistory, .messageForm, .messageHistory, .profileForm, .freeList > *, .cpRoster, .coachTiles > *, .notificationList, .transactionTable, .playerMetric, .billingChoice, .checkoutCard) {
+  border-radius: 0; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+html.portal .playerEmpty { background: var(--surface); border-color: var(--line); }
+html.portal .playerEmpty > svg { color: var(--acc); }
+html.portal .playerEmpty h2 { font-size: clamp(24px, 2.4vw, 34px); text-transform: uppercase; }
+html.portal .playerEmpty a { color: var(--text); font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-decoration: underline; text-decoration-color: var(--acc); text-underline-offset: 6px; }
+html.portal .playerLoading i { background: linear-gradient(90deg, var(--surface), var(--raise), var(--surface)); background-size: 200%; }
+
+/* ---------- Buttons: pills with the club green for the action that matters ---------- */
+html.portal :is(.coachPrimary, .coachGhost, .playerWelcome > a, .previewActions button, .classActions button, .assessActions button, .coachFormActions button, .messageForm button[type='submit']) {
+  border-radius: 999px; font-family: var(--font); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 11.5px; transition: background-color .3s, border-color .3s, color .3s, transform .3s var(--ease-out);
+}
+html.portal .coachPrimary { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+html.portal .coachPrimary:hover:not(:disabled) { background: var(--acc-hi); border-color: var(--acc-hi); }
+html.portal .coachGhost { background: transparent; border: 1px solid var(--line-2); color: var(--text); }
+html.portal .coachGhost:hover { border-color: var(--text); }
+
+/* ---------- Forms: dark wells with a light line on focus ---------- */
+html.portal .dashOutlet :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) { background: var(--bg); border: 1px solid var(--line-2); border-radius: 0; color: var(--text); font-family: var(--font); }
+html.portal .dashOutlet :is(input, select, textarea):focus { border-color: var(--text); outline: none; box-shadow: none; }
+html.portal .dashOutlet ::placeholder { color: #5f7488; }
+html.portal .dashOutlet :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--acc); }
+
+/* ---------- ATP ROYALE banner keeps its black and gold ---------- */
+html.portal .atpRoyaleBanner { background: radial-gradient(ellipse at 85% 50%, rgba(201, 162, 83, .12), transparent 55%), #050505; color: #fff; border: 1px solid #222; }
+html.portal .atpRoyaleBanner > a { background: #fff; color: #050505; }
+html.portal .atpRoyaleBanner > a svg { background: #050505; color: #fff; }
+
+@media (max-width: 760px) {
+  html.portal .playerPageHeader { flex-direction: column; align-items: flex-start; }
+  html.portal .playerPageHeader h1 { font-size: clamp(30px, 8.6vw, 52px); overflow-wrap: anywhere; }
+}
+
+/* ---------- Motion: each desk page rises in, piece by piece ---------- */
+html.portal .dashOutlet > * > * { animation: portalRise .7s var(--ease-out) both; }
+html.portal .dashOutlet > * > *:nth-child(2) { animation-delay: .06s; }
+html.portal .dashOutlet > * > *:nth-child(3) { animation-delay: .12s; }
+html.portal .dashOutlet > * > *:nth-child(n+4) { animation-delay: .18s; }
+@keyframes portalRise { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { html.portal .dashOutlet > * > * { animation: none; } }
+
+/* ---------- Coach sign-in, apply and set-up pages ---------- */
+html.portal .coachAuthLogo img { filter: none; }
+html.portal .coachAuth a:not(.coachAuthLogo) { color: var(--text); text-decoration: underline; text-decoration-color: var(--acc); text-underline-offset: 4px; }
+html.portal .coachAuth a:not(.coachAuthLogo):hover { color: var(--acc); }
+
+/* ---------- Billing: the current plan sits on a raised panel, not a blue block ---------- */
+html.portal .currentPlanV3 { background: var(--surface-2); border: 1px solid var(--line); box-shadow: inset 3px 0 var(--acc); }
+html.portal .currentPlanV3 > svg { color: var(--acc); }
+html.portal .billingOptionsV3 { background: var(--surface); }
+html.portal .accountModal { background: rgba(2, 8, 18, .78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html.portal .accountModal > section { background: var(--surface); border: 1px solid var(--line-2); color: var(--text); }
+
+/* ---------- Payment result pages: calmer title size, the colour of the state on the top edge ---------- */
+html.portal .paymentStatusV3 h1 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 4vw, 56px); line-height: .98; letter-spacing: -.035em; max-width: 18ch; overflow-wrap: anywhere; }
+html.portal .paymentStatusV3 > svg { color: var(--acc); }
+html.portal .paymentStatusV3.error > svg { color: #ff8a7a; }
+html.portal .paymentStatusV3 > small { letter-spacing: .24em; font-weight: 600; }

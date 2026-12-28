@@ -8,9 +8,9 @@ import { useCopy, Lines } from "../libs/hooks/use-copy";
 import { PageHero } from "../components/system/system";
 import { billingCheckoutPath, isSignedIn } from "../libs/membership-plans";
 import { coachMeta, monthsLabel, quickMonths, savingPercent, trainingPrice } from "../libs/trainingPrice";
-import adultImage from "../assets/brand/pro-serve.jpg";
 import childrenImage from "../assets/brand/youth-training.jpg";
 import comboImage from "../assets/brand/club-community.jpg";
+import { STOCK } from "../libs/stock";
 import "../libs/styles/training-flow-v5.css";
 
 const money = (value) => `₦${Number(value || 0).toLocaleString()}`;
@@ -437,7 +437,7 @@ export function AdultMembership() {
       type="adult"
       titleKey="membership.adult.title"
       titleFallback={"Make tennis\npart of your week."}
-      image={adultImage}
+      image={STOCK.courtSide}
     />
   );
 }
