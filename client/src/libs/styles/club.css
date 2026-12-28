@@ -10,21 +10,27 @@
 @import "@fontsource/italiana/400.css";
 
 html.club {
-  --bg: #050505;
-  --ink: #0b0b0b;
-  --surface: #111;
-  --surface-2: #171717;
-  --raise: #1e1e1e;
-  --text: #fff;
-  --soft: #c4c4c4;
-  --muted: #8a8a8a;
-  --line: #222;
-  --line-2: #2f2f2f;
+  /* The club's own colours: white and chalk, navy and blue, tennis green. */
+  --navy: #06182e;
+  --blue: #0a4e78;
+  --bg: #f7f8f4;
+  --surface: #ffffff;
+  --surface-2: #eef3f5;
+  --raise: #e4ecf0;
+  --text: #06182e;
+  --soft: #3e566a;
+  --muted: #667d8e;
+  --line: #dbe3e8;
+  --line-2: #c3d1da;
   --acc: #9be229;
-  --acc-hi: #d2f58c;
+  --acc-hi: #b8f251;
   --acc-lo: #4f7d12;
-  --on-acc: #0a0a0a;
-  --warn: #ff8a75;
+  --acc-ink: #3b6d00;
+  --on-acc: #06182e;
+  --btn-hover: var(--blue);
+  --rule: rgba(6, 24, 46, .4);
+  --outline: rgba(6, 24, 46, .42);
+  --warn: #c2410c;
   --metal: linear-gradient(100deg, #4f7d12 0%, #8fd420 24%, #e4fbb4 48%, #9be229 66%, #4f7d12 100%);
   --display: 'Archivo Variable', 'Archivo', 'Arial Black', sans-serif;
   --font: 'DM Sans Variable', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -34,18 +40,45 @@ html.club {
   --gutter: clamp(16px, 4.4vw, 64px);
   --max: 1400px;
   --cut: 18px;
-  /* The older page styles read these; on the club pages they point at the dark palette. */
+  /* The older page styles read these. */
   --atp-chalk: var(--bg);
-  --atp-mist: var(--surface);
+  --atp-mist: var(--surface-2);
   --atp-line: var(--line-2);
   --atp-muted: var(--muted);
   --atp-lime: var(--acc);
-  --atp-blue: var(--acc);
+  --atp-blue: var(--blue);
+  --atp-navy: var(--navy);
   --atp-body: var(--font);
   --atp-display: var(--display);
   --atp-gutter: var(--gutter);
-  color-scheme: dark;
+  color-scheme: light;
   background: var(--bg);
+}
+
+/* Navy sections: the same names, the dark values. Text, lines and buttons follow. */
+html.club .clubDark, html.club .clubHero, html.club .clubTicker, html.club .scoreTape, html.club .clubStory, html.club .homeMembership,
+html.club .trainStartBand, html.club .championWall, html.club .pageCta, html.club .trainFinalCta, html.club .clubFoot, html.club .ledPage .ledPodium,
+html.club .clubPanel, html.club .sportCard, html.club .authArt, html.club .clubPhotoBand, html.club .clubBand {
+  --bg: #06182e;
+  --surface: #0a2340;
+  --surface-2: #0d2a4a;
+  --raise: #123456;
+  --text: #ffffff;
+  --soft: #c6d3dd;
+  --muted: #8ea4b5;
+  --line: rgba(255, 255, 255, .12);
+  --line-2: rgba(255, 255, 255, .22);
+  --acc-ink: var(--acc);
+  --btn-hover: #dde8ee;
+  --rule: rgba(255, 255, 255, .45);
+  --outline: rgba(255, 255, 255, .55);
+  --warn: #ff9b85;
+  color: var(--text);
+}
+/* ATP ROYALE keeps its own black and gold wherever it appears. */
+html.club .atpRoyaleBanner, html.club .royalePop {
+  --bg: #050505; --surface: #0d0d0d; --surface-2: #151515; --raise: #1e1e1e; --text: #fff; --soft: #c4c4c4; --muted: #858585;
+  --line: #222; --line-2: #2f2f2f; --btn-hover: #ececec; --rule: rgba(255, 255, 255, .45);
 }
 html.club body { background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
 html.club * { font-family: var(--font); }
@@ -71,23 +104,27 @@ html.club .clubMetal { background: var(--metal); background-size: 240% 100%; -we
 
 /* Section label: a green plus, a rule, then the words. */
 html.club .clubLabel { position: relative; display: flex; align-items: center; gap: 14px; margin: 0; font-family: var(--font); font-size: 11px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--text); }
-html.club .clubLabel::before { content: ''; flex: none; width: 38px; height: 1px; background: rgba(255, 255, 255, .45); }
-html.club .clubLabel::after { content: '+'; position: absolute; left: -2px; top: -17px; color: var(--acc); font-size: 15px; font-weight: 300; letter-spacing: 0; }
+html.club .clubLabel::before { content: ''; flex: none; width: 38px; height: 1px; background: var(--rule); }
+html.club .clubLabel::after { content: '+'; position: absolute; left: -2px; top: -17px; color: var(--acc-ink); font-size: 15px; font-weight: 300; letter-spacing: 0; }
 
 /* ---------- Buttons: a pill with a round arrow that turns on hover ---------- */
-html.club .atpButton { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 16px; min-height: 54px; padding: 0 7px 0 28px; border-radius: 999px; border: 1px solid var(--text); background: var(--text); color: #0a0a0a; font-family: var(--font); font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transform: none; box-shadow: none; transition: background-color .3s, color .3s, border-color .3s; }
+html.club .atpButton { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 16px; min-height: 54px; padding: 0 7px 0 28px; border-radius: 999px; border: 1px solid var(--text); background: var(--text); color: var(--bg); font-family: var(--font); font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transform: none; box-shadow: none; transition: background-color .3s, color .3s, border-color .3s; }
 html.club .atpButton:not(:has(svg)) { padding-right: 28px; }
-html.club .atpButton svg { flex: none; width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: #0a0a0a; color: var(--text); font-size: inherit; transition: transform .5s var(--ease-out); }
-html.club .atpButton:hover { background: #ececec; transform: none; }
+html.club .atpButton svg { flex: none; width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: var(--bg); color: var(--text); font-size: inherit; transition: transform .5s var(--ease-out); }
+html.club .atpButton:hover { background: var(--btn-hover); transform: none; }
 html.club .atpButton:hover svg { transform: rotate(-45deg); }
 html.club .atpButton:disabled { background: var(--raise); border-color: var(--raise); color: var(--muted); cursor: not-allowed; }
 /* lime: the club's green, for the one action that matters most on a screen */
-html.club .atpButton.lime { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+html.club .atpButton.lime { background: var(--acc); border-color: var(--acc-ink); color: var(--on-acc); }
 html.club .atpButton.lime:hover { background: var(--acc-hi); border-color: var(--acc-hi); }
-html.club .atpButton.navy { background: var(--text); border-color: var(--text); color: #0a0a0a; }
-html.club .atpButton.ghost, html.club .atpButton.line { background: rgba(10, 10, 10, .28); color: var(--text); border-color: rgba(255, 255, 255, .32); }
-html.club .atpButton.ghost svg, html.club .atpButton.line svg { background: var(--text); color: #0a0a0a; }
-html.club .atpButton.ghost:hover, html.club .atpButton.line:hover { border-color: var(--text); background: rgba(255, 255, 255, .06); }
+html.club .atpButton.lime svg { background: var(--on-acc); color: var(--acc); }
+html.club .atpButton.navy:hover, html.club .atpButton:not(.lime):not(.ghost):not(.line):hover { color: var(--bg); }
+html.club .atpButton.navy { background: var(--text); border-color: var(--text); color: var(--bg); }
+html.club .atpButton.ghost, html.club .atpButton.line { background: transparent; color: var(--text); border-color: var(--line-2); }
+html.club .atpButton.ghost svg, html.club .atpButton.line svg { background: var(--text); color: var(--bg); }
+html.club .atpButton.ghost:hover, html.club .atpButton.line:hover { border-color: var(--text); background: transparent; }
+/* On a photo the outline button keeps a light glass so it reads over any picture. */
+html.club .clubHero .atpButton.ghost { background: rgba(4, 16, 32, .3); border-color: rgba(255, 255, 255, .35); }
 
 /* ---------- Layout helpers ---------- */
 html.club .atpShell { width: 100%; max-width: calc(var(--max) + var(--gutter) * 2); margin-left: auto; margin-right: auto; padding-left: var(--gutter); padding-right: var(--gutter); }
@@ -116,9 +153,9 @@ html.club .atpPageHero.noPic .atpPageHeroIn { grid-template-columns: 1fr; }
 html.club .heroBall { display: none; }
 
 /* ---------- Numbers strip ---------- */
-html.club .scoreTape { display: grid; grid-template-columns: repeat(4, 1fr); background: #090909; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--text); backdrop-filter: none; }
+html.club .scoreTape { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--text); backdrop-filter: none; }
 html.club .scoreTape > div { position: relative; display: flex; align-items: center; gap: 18px; min-height: 0; padding: 30px var(--gutter); border-left: 1px solid var(--line); border-right: 0; }
-html.club .scoreTape > div::before { content: '+'; position: absolute; left: -5px; top: -11px; color: var(--acc); font-size: 15px; font-weight: 300; line-height: 1; }
+html.club .scoreTape > div::before { content: '+'; position: absolute; left: -5px; top: -11px; color: var(--acc-ink); font-size: 15px; font-weight: 300; line-height: 1; }
 html.club .scoreTape > div:first-child { border-left: 0; }
 html.club .scoreTape > div:first-child::before { display: none; }
 html.club .scoreTape svg { flex: none; width: 26px; height: 26px; color: var(--text); font-size: inherit; }
@@ -131,9 +168,9 @@ html.club .sportCard { --c: 26px; position: relative; display: flex; min-height:
 html.club .sportCardPic { position: absolute; inset: 0; overflow: hidden; }
 html.club .sportCardPic img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.92); transition: transform .9s var(--ease-out), filter .6s; }
 html.club .sportCard:hover .sportCardPic img { transform: scale(1.05); filter: saturate(1.1); }
-html.club .sportCardShade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .86)); }
+html.club .sportCardShade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 16, 32, 0) 40%, rgba(4, 16, 32, .86)); }
 html.club .sportCard > div { position: relative; z-index: 1; align-self: flex-end; padding: 28px; width: 100%; }
-html.club .sportCard small { color: var(--acc); font-size: 10.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
+html.club .sportCard small { color: var(--acc-ink); font-size: 10.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
 html.club .sportCard h3 { margin: 10px 0 0; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 112%; text-transform: uppercase; font-size: clamp(26px, 2.4vw, 38px); line-height: .92; letter-spacing: -0.01em; }
 html.club .sportCard p { margin: 12px 0 0; color: #d8d8d8; max-width: 36ch; font-size: 14.5px; }
 html.club .sportCard em { position: relative; display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding-bottom: 6px; font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
@@ -166,18 +203,18 @@ html.club .sportCard em svg { position: static; width: 13px; height: 13px; font-
 }
 
 /* ---------- ATP ROYALE banner and its one-time message ---------- */
-html.club .atpRoyaleBanner { background: radial-gradient(ellipse at 85% 50%, rgba(201, 162, 83, .12), transparent 55%), #080808; color: var(--text); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 0; padding: clamp(32px, 4vw, 52px) var(--gutter); }
+html.club .atpRoyaleBanner { background: radial-gradient(ellipse at 85% 50%, rgba(201, 162, 83, .12), transparent 55%), var(--surface); color: var(--text); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 0; padding: clamp(32px, 4vw, 52px) var(--gutter); }
 html.club .atpRoyaleBanner::before, html.club .atpRoyaleCourtLine { display: none; }
-html.club .atpRoyaleMark { border: 1px solid rgba(201, 162, 83, .45); background: #000; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+html.club .atpRoyaleMark { border: 1px solid rgba(201, 162, 83, .45); background: var(--bg); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
 html.club .atpRoyaleBanner small { display: block; color: #c9a253; font: 600 10.5px var(--font); letter-spacing: .24em; text-transform: uppercase; }
 html.club .atpRoyaleBanner h2 { margin: 10px 0 10px; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 118%; font-size: clamp(30px, 3.4vw, 54px); line-height: .9; letter-spacing: -0.015em; text-transform: uppercase; }
 html.club .atpRoyaleBanner p { color: var(--soft); font-size: 15px; }
-html.club .atpRoyaleBanner > a { min-height: 54px; padding: 0 7px 0 26px; gap: 16px; border-radius: 999px; background: var(--text); color: #0a0a0a; font: 700 12px var(--font); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; }
-html.club .atpRoyaleBanner > a svg { width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: #0a0a0a; color: var(--text); transition: transform .5s var(--ease-out); }
+html.club .atpRoyaleBanner > a { min-height: 54px; padding: 0 7px 0 26px; gap: 16px; border-radius: 999px; background: var(--text); color: var(--bg); font: 700 12px var(--font); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; }
+html.club .atpRoyaleBanner > a svg { width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: var(--bg); color: var(--text); transition: transform .5s var(--ease-out); }
 html.club .atpRoyaleBanner > a:hover svg { transform: rotate(-45deg); }
-html.club .royalePopScrim { background: rgba(0, 0, 0, .72); }
-html.club .royalePop { --c: 26px; border-radius: 0; background: #0d0d0d; color: var(--text); border: 1px solid var(--line-2); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
-html.club .royalePopArt { background: radial-gradient(ellipse at 50% 40%, #17130b, #030303 70%); }
+html.club .royalePopScrim { background: rgba(4, 16, 32, .72); }
+html.club .royalePop { --c: 26px; border-radius: 0; background: var(--surface); color: var(--text); border: 1px solid var(--line-2); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
+html.club .royalePopArt { background: radial-gradient(ellipse at 50% 40%, #17130b, var(--bg) 70%); }
 html.club .royalePopArt span { background: none; border-top: 1px solid rgba(201, 162, 83, .35); color: #c9a253; font: 600 10.5px var(--font); letter-spacing: .24em; text-transform: uppercase; }
 html.club .royalePopClose { color: var(--muted); }
 html.club .royalePopClose:hover { background: var(--raise); color: var(--text); }
@@ -186,6 +223,15 @@ html.club .royalePop h2 { font-family: var(--display); font-style: italic; font-
 html.club .royalePopText { color: var(--soft); font-size: 15px; }
 html.club .royalePopPerks li { border-color: var(--line-2); color: var(--text); font-size: 12px; }
 html.club .royalePopPerks svg { color: #c9a253; }
-html.club .royalePopPrimary { min-height: 54px; padding: 0 7px 0 26px; gap: 16px; background: var(--text); color: #0a0a0a; font: 700 12px var(--font); letter-spacing: .16em; text-transform: uppercase; }
-html.club .royalePopPrimary svg { width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: #0a0a0a; color: var(--text); }
-html.club .royalePopLater { color: var(--soft); font: 600 12px var(--font); letter-spacing: .14em; text-transform: uppercase; text-decoration-color: var(--acc); }
+html.club .royalePopPrimary { min-height: 54px; padding: 0 7px 0 26px; gap: 16px; background: var(--text); color: var(--bg); font: 700 12px var(--font); letter-spacing: .16em; text-transform: uppercase; }
+html.club .royalePopPrimary svg { width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: var(--bg); color: var(--text); }
+html.club .royalePopLater { color: var(--soft); font: 600 12px var(--font); letter-spacing: .14em; text-transform: uppercase; text-decoration-color: var(--acc-ink); }
+
+/* ---------- Stock photos: black and white, so ATP's own colour photos lead ---------- */
+html.club .clubBW { filter: grayscale(1) contrast(1.08); }
+html.club .clubPhotoBand { position: relative; overflow: hidden; isolation: isolate; background: var(--navy); }
+html.club .clubPhotoBand > .clubBandPic { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+html.club .clubPhotoBand > .clubBandShade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(6, 24, 46, .95) 0%, rgba(6, 24, 46, .82) 42%, rgba(6, 24, 46, .5) 100%); }
+@media (max-width: 760px) {
+  html.club .clubPhotoBand > .clubBandShade { background: linear-gradient(0deg, rgba(6, 24, 46, .96) 30%, rgba(6, 24, 46, .7)); }
+}

@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import { getSiteContent } from "../libs/api/api.endpoints";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
-import { AtpButton, Heading, Label, PageHero } from "../components/system/system";
+import { AtpButton, Heading, Label, PageHero, StockPhoto } from "../components/system/system";
+import { STOCK } from "../libs/stock";
 import heroImage from "../assets/brand/pro-serve.jpg";
 import youthImage from "../assets/brand/youth-training.jpg";
 
@@ -29,7 +30,8 @@ export default function About() {
       <article><Icon icon="solar:eye-linear" aria-hidden="true"/><Label>{copy("about.vision.eyebrow", "Our vision")}</Label><h2>{copy("about.vision.title", "Tennis within reach.")}</h2><p>{copy("about.vision.text", "A thriving African tennis culture where anyone with the desire to play can find a court, a coach and a community.")}</p></article>
       <article><Icon icon="solar:flag-2-linear" aria-hidden="true"/><Label>{copy("about.mission.eyebrow", "Our mission")}</Label><h2>{copy("about.mission.title", "Progress with purpose.")}</h2><p>{copy("about.mission.text", "Build confident players through excellent coaching, meaningful competition and enduring connections on and off court.")}</p></article>
     </section>
-    <section className="pageCta">
+    <section className="pageCta clubPhotoBand">
+      <StockPhoto photo={STOCK.readyPosition} className="clubBandPic"/><span className="clubBandShade" aria-hidden="true"/>
       <Label>{copy("about.cta.eyebrow", "Your next point starts here")}</Label>
       <Heading>{copy("about.cta.title", "Come find your game.")}</Heading>
       <AtpButton to="/contact" variant="lime">{copy("about.cta.button", "Talk to ATP")}</AtpButton>

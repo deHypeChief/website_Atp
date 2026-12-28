@@ -51,6 +51,15 @@ export function SportCard({image,eyebrow,title,text,to,icon="solar:arrow-right-u
 
 export function ScoreTape({items}){return <div className="scoreTape">{items.map(item=><div key={item.label}><Icon icon={item.icon} aria-hidden="true"/><p><strong>{item.value}</strong><span>{item.label}</span></p></div>)}</div>}
 
+/**
+ * A stock photo from libs/stock, in black and white. ATP's own photos stay in colour, so
+ * the club's people always stand out from the stand-ins.
+ */
+export function StockPhoto({photo,className="",sizes="100vw",eager=false}){
+  if(!photo)return null;
+  return <img className={`clubBW ${className}`} src={photo.src} srcSet={photo.srcSet} sizes={sizes} alt={photo.alt||""} loading={eager?"eager":"lazy"} decoding="async" style={{objectPosition:photo.position}}/>;
+}
+
 const asText=title=>{
   if(typeof title==="string")return title;
   // Older callers pass <Lines>{text}</Lines>; the text inside is what we set.
@@ -72,7 +81,7 @@ export function PageHero({eyebrow,title,text,image,actions,compact=false}){
         {text&&<p className="atpPageHeroText">{text}</p>}
         {actions&&<div className="atpPageHeroActions">{actions}</div>}
       </div>
-      {image&&<div className="atpPageHeroPic" data-parallax=""><img src={image} alt=""/></div>}
+      {image&&<div className={`atpPageHeroPic ${typeof image==="object"?"isStock":""}`} data-parallax="">{typeof image==="object"?<StockPhoto photo={image} sizes="(max-width: 960px) 100vw, 50vw" eager/>:<img src={image} alt=""/>}</div>}
     </div>
   </header>
 }

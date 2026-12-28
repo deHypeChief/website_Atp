@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import BlogCard from "../components/blogCard/blogCard";
-import { Heading, Label, Reveal } from "../components/system/system";
+import { PageHero, Reveal } from "../components/system/system";
+import { STOCK } from "../libs/stock";
 import { getNews } from "../libs/api/api.endpoints";
 import "../libs/styles/resources.css";
 import "../libs/styles/news-v3.css";
@@ -17,15 +18,9 @@ export default function Resources() {
 
     return (
         <main className="newsPage">
-            <header className="newsMasthead">
-                <div className="newsMastCopy">
-                    <Label>ATP courtside</Label>
-                    <Heading as="h1">{"The game,\nreported."}</Heading>
-                    <p>Match reports, player stories and practical notes from across the ATP community.</p>
-                </div>
-            </header>
+            <PageHero compact eyebrow="ATP courtside" title={"The game,\nreported."} text="Match reports, player stories and practical notes from across the ATP community." image={STOCK.netAndBalls} />
 
-            <nav className="newsTicker" aria-label="Filter news by category">
+            <nav className="newsTicker clubFilterBar" aria-label="Filter news by category">
                 <div className="clubTabs">{categories.map((category) => <button key={category} type="button" aria-pressed={activeCategory === category} className={activeCategory === category ? "active" : ""} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>
                 <span className="clubCount">{filteredArticles.length} {filteredArticles.length === 1 ? "story" : "stories"}</span>
             </nav>

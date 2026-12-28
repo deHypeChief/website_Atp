@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import { getNews, getReleasedDraws, getTour, subscribeNewsletter } from "../libs/api/api.endpoints";
 import { useCopy } from "../libs/hooks/use-copy";
-import { AtpButton, Heading, Label, Reveal, ScoreTape, SectionHeading } from "../components/system/system";
+import { AtpButton, Heading, Label, Reveal, ScoreTape, SectionHeading, StockPhoto } from "../components/system/system";
+import { STOCK } from "../libs/stock";
 import { titleLines } from "../libs/title-lines";
 import { ScrollTrigger, bigScreen, gsap, reducedMotion } from "../libs/motion";
 import heroImage from "../assets/brand/hero-pro-player.jpg";
@@ -320,8 +321,14 @@ export default function Home(){
   <StorePromo placement="landing" />
 
   <section className="homeNewsletter">
-   <div><Label>{copy("home.newsletter.eyebrow","ATP courtside")}</Label><Heading>{copy("home.newsletter.title","Stay close\nto the game.")}</Heading></div>
-   <form onSubmit={subscribe}><label htmlFor="home-email">{copy("home.newsletter.label","Tournament news, training notes and club updates.")}</label><div><input id="home-email" name="email" type="email" placeholder="Your email address" autoComplete="email" required/><button type="submit" aria-label="Subscribe"><Icon icon="solar:arrow-right-linear" aria-hidden="true"/></button></div>{message&&<p role="status">{message}</p>}</form>
+   <div className="homeNewsletterIn">
+    <div className="homeNewsletterPic" data-parallax=""><StockPhoto photo={STOCK.clayServe} sizes="(max-width: 960px) 100vw, 50vw"/></div>
+    <div className="homeNewsletterCopy">
+     <Label>{copy("home.newsletter.eyebrow","ATP courtside")}</Label>
+     <Heading>{copy("home.newsletter.title","Stay close\nto the game.")}</Heading>
+     <form onSubmit={subscribe}><label htmlFor="home-email">{copy("home.newsletter.label","Tournament news, training notes and club updates.")}</label><div><input id="home-email" name="email" type="email" placeholder="Your email address" autoComplete="email" required/><button type="submit" aria-label="Subscribe"><Icon icon="solar:arrow-right-linear" aria-hidden="true"/></button></div>{message&&<p role="status">{message}</p>}</form>
+    </div>
+   </div>
   </section>
  </main>
 }

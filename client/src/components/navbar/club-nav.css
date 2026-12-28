@@ -1,7 +1,7 @@
 /* The club header, laid out like the ATP ROYALE shop's: logo left, links centred, tools right. */
-html.club .clubSkip { position: absolute; left: 12px; top: -60px; z-index: 300; background: var(--text); color: #0a0a0a; padding: 10px 16px; font-weight: 700; text-decoration: none; }
+html.club .clubSkip { position: absolute; left: 12px; top: -60px; z-index: 300; background: var(--text); color: var(--bg); padding: 10px 16px; font-weight: 700; text-decoration: none; }
 html.club .clubSkip:focus { top: 12px; }
-html.club .clubTop { position: sticky; top: 0; z-index: 60; background: rgba(5, 5, 5, .97); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .07), 0 14px 34px -24px rgba(0, 0, 0, .9); }
+html.club .clubTop { position: sticky; top: 0; z-index: 60; background: rgba(255, 255, 255, .97); box-shadow: inset 0 -1px 0 var(--line), 0 14px 34px -26px rgba(6, 24, 46, .35); }
 html.club .clubTopBar { padding: 0 var(--gutter); height: 72px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 40px; }
 html.club .clubBrand { justify-self: start; display: inline-flex; align-items: center; }
 html.club .clubBrand img { display: block; height: 34px; width: auto; transition: filter .3s; }
@@ -20,7 +20,7 @@ html.club .clubTools > a:hover { color: var(--text); }
 html.club .clubTools svg, html.club .clubBag svg { width: 21px; height: 21px; }
 html.club .clubSignIn svg { color: var(--text); }
 html.club .clubTools > a.clubJoin { min-height: 40px; padding: 0 18px; border-radius: 999px; background: var(--acc); color: var(--on-acc); font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; transition: background-color .3s; }
-html.club .clubTools > a.clubJoin:hover { background: var(--acc-hi); color: var(--on-acc); }
+html.club .clubTools > a.clubJoin:hover { background: var(--navy); color: #fff; }
 html.club .clubAccount span { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--acc); color: var(--on-acc); font-weight: 800; font-size: 13px; text-transform: uppercase; }
 html.club .clubAccount span img { width: 100%; height: 100%; object-fit: cover; }
 html.club .clubAccount b { font-weight: 600; color: var(--text); }
@@ -45,13 +45,13 @@ html.club .clubDrawerName strong { display: block; font-family: var(--display); 
 html.club .clubDrawerName small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
 html.club .clubDrawerRow > svg { width: 20px; height: 20px; color: var(--muted); transition: transform .3s var(--ease-out), color .3s; }
 html.club .clubDrawerRow:hover > svg, html.club .clubDrawerRow:active > svg { transform: translateX(4px); color: var(--text); }
-html.club .clubDrawerRow.active .clubDrawerName strong { color: var(--acc); }
+html.club .clubDrawerRow.active .clubDrawerName strong { color: var(--acc-ink); }
 html.club .clubDrawerQuick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 18px 0; }
-html.club .clubDrawerQuick a { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px; border: 1px solid var(--line); background: #0b0b0b; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; }
-html.club .clubDrawerQuick svg { flex: none; width: 19px; height: 19px; color: var(--acc); }
+html.club .clubDrawerQuick a { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 14px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; }
+html.club .clubDrawerQuick svg { flex: none; width: 19px; height: 19px; color: var(--acc-ink); }
 html.club .clubDrawerAccount { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 16px 0 4px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 html.club .clubDrawerAccount svg { width: 20px; height: 20px; color: var(--text); }
-html.club .clubDrawerAccount a { color: var(--text); font-weight: 700; text-decoration: underline; text-decoration-color: var(--acc); text-underline-offset: 4px; }
+html.club .clubDrawerAccount a { color: var(--text); font-weight: 700; text-decoration: underline; text-decoration-color: var(--acc-ink); text-underline-offset: 4px; }
 
 @media (max-width: 1180px) {
   html.club .clubNav { gap: 22px; }

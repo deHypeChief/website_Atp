@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 import { getHonours, getPastTournaments, getReleasedDraws, getTour } from "../libs/api/api.endpoints";
 import { tourCategory, tourName, tournamentAction, upcomingTournaments } from "../libs/tournaments";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
-import { AtpButton, Heading, Label, PageHero, Reveal, SectionHeading } from "../components/system/system";
+import { AtpButton, Heading, Label, PageHero, Reveal, SectionHeading, StockPhoto } from "../components/system/system";
+import { STOCK } from "../libs/stock";
 import heroImage from "../assets/brand/pro-serve.jpg";
 import winner1 from "../libs/images/imgUpdate/IMG-20241205-WA0011.jpg";
 import winner2 from "../libs/images/imgUpdate/IMG-20241205-WA0012.jpg";
@@ -79,6 +80,6 @@ export default function Tournament() {
         {past.map((event, index) => <Reveal key={event.id}><article><span>{String(index + 1).padStart(2, "0")}</span><div><small>{tourCategory(event)}</small><h2>{event.name}</h2></div><p><Icon icon="solar:calendar-linear" />{formatDate(event.date)}</p><p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p><AtpButton to={`/draw/${event.id}`} variant="ghost">View draw</AtpButton></article></Reveal>)}
       </div>
     </section>}
-    <section className="registrationSteps atpShell"><SectionHeading eyebrow={copy("tournaments.entry.eyebrow","How to enter")} title={copy("tournaments.entry.title","Four steps to match day.")} /><div>{[["01", copy("tournaments.entry.stepOne","Create your account")], ["02", copy("tournaments.entry.stepTwo","Choose membership")], ["03", copy("tournaments.entry.stepThree","Book your tournament")], ["04", copy("tournaments.entry.stepFour","Show up ready")]].map((step) => <article key={step[0]}><span>{step[0]}</span><h3>{step[1]}</h3></article>)}</div></section>
+    <section className="registrationSteps clubPhotoBand"><StockPhoto photo={STOCK.racketsAtNet} className="clubBandPic"/><span className="clubBandShade" aria-hidden="true"/><div className="atpShell"><SectionHeading eyebrow={copy("tournaments.entry.eyebrow","How to enter")} title={copy("tournaments.entry.title","Four steps to match day.")} /><div>{[["01", copy("tournaments.entry.stepOne","Create your account")], ["02", copy("tournaments.entry.stepTwo","Choose membership")], ["03", copy("tournaments.entry.stepThree","Book your tournament")], ["04", copy("tournaments.entry.stepFour","Show up ready")]].map((step) => <article key={step[0]}><span>{step[0]}</span><h3>{step[1]}</h3></article>)}</div></div></section>
   </main>;
 }
