@@ -10,6 +10,7 @@ import Coaching from "./coaching";
 import Dashboard from "./user/dashboard"
 import YourTicket from "./user/ticket"
 import Videos from "./videos";
+import NotFound from "./notFound";
 import CoachInfo from "./coachId";
 import About from "./about";
 import { Privacy, Terms } from "./legal";
@@ -52,6 +53,8 @@ import "../libs/styles/pages-v3.css";
 import "../libs/styles/mobile-polish.css";
 import "../libs/styles/club.css";
 import "../libs/styles/club-pages.css";
+import "../libs/styles/portal-theme.css";
+import "../libs/styles/portal.css";
 import ClubChrome from "../components/system/club-chrome";
 import { openShopWithSession, shopHref } from "../libs/shop";
 
@@ -133,6 +136,7 @@ export default function App() {
                     </Route>
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
+                    <Route path="*" element={<NotFound />} />
                 </Routes>
                 <Footer />
             </BrowserRouter>
@@ -140,7 +144,7 @@ export default function App() {
     )
 }
 
-/** Pages a player or coach works in once signed in; they keep their own look. */
+/** Pages a player or coach works in once signed in: the club look, without the public chrome. */
 const isPortal = path => path === "/u" || path.startsWith("/u/") || path === "/coach" || path.startsWith("/coach/");
 
 /**
@@ -149,9 +153,12 @@ const isPortal = path => path === "/u" || path.startsWith("/u/") || path === "/c
  */
 function ClubMode() {
     const { pathname } = useLocation();
-    const club = !isPortal(pathname);
-    useEffect(() => { document.documentElement.classList.toggle("club", club); }, [club]);
-    return club ? <ClubChrome /> : null;
+    const portal = isPortal(pathname);
+    useEffect(() => {
+        document.documentElement.classList.add("club");
+        document.documentElement.classList.toggle("portal", portal);
+    }, [portal]);
+    return portal ? null : <ClubChrome />;
 }
 
 /** A newer version of the site is live: the next move to another page loads it. */
