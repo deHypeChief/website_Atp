@@ -12,7 +12,7 @@ export default function LeaderboardPage() {
       eyebrow={copy("leaderboard.hero.eyebrow", "ATP standings")}
       title={copy("leaderboard.hero.title", "The leaderboard.")}
       text={copy("leaderboard.hero.text", "Every ATP player ranked on the points they have won. Medals go to the top three.")}
-      image={STOCK.shadowServe}
+      image={STOCK.atTheNet}
     />
     <section className="ledSection atpShell">
       <Leaderboard variant="public" />

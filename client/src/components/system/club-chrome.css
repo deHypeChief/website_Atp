@@ -11,7 +11,7 @@ html.club .clubIntro::after { bottom: 0; border-top: 1px solid rgba(155, 226, 41
 html.club .clubIntroStage { display: grid; justify-items: center; gap: 18px; animation: clubStageOut .45s ease-in 1.72s forwards; }
 html.club .clubIntroMark { width: clamp(96px, 9vw, 132px); color: var(--acc); animation: clubMarkIn 1.2s var(--ease-out) both; filter: drop-shadow(0 0 28px rgba(155, 226, 41, .35)); }
 html.club .clubIntroCredit { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .65em; text-transform: uppercase; opacity: 0; padding-left: .34em; color: var(--text); animation: clubCredit .9s ease .55s forwards; }
-html.club .clubIntroCredit.Sub { font-family: var(--serif); font-size: 22px; letter-spacing: .12em; text-transform: none; color: var(--soft); animation-delay: .75s; }
+html.club .clubIntroCredit.Sub { font-size: 15px; letter-spacing: .3em; color: var(--acc); animation-delay: .75s; }
 @keyframes clubBars { to { height: 9vh; } }
 @keyframes clubMarkIn { from { opacity: 0; transform: scale(.7) rotate(-90deg); filter: blur(10px); } 50% { opacity: 1; filter: blur(0); } to { opacity: 1; transform: none; } }
 @keyframes clubCredit { to { opacity: .92; letter-spacing: .34em; } }

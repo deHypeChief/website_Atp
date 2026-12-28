@@ -29,8 +29,8 @@ import kit6 from "../assets/slides/kit-6.jpg";
 import "../libs/styles/home-club.css";
 
 // The hero's photo pairs: the left frame and the right frame of each slide.
-const HERO_SLIDES=[[heroImage,serveImage],[kit4,kit3],[youthImage,kit5]];
-const youthShots=[kit1,kit4,kit2,kit3,kit6,kit5];
+const HERO_SLIDES=[[heroImage,serveImage],[STOCK.racketFace.src,kit4],[youthImage,STOCK.claySetUp.src],[kit3,STOCK.courtSide.src]];
+const youthShots=[kit1,STOCK.juniorsBench.src,kit2,kit6,kit5,STOCK.courtRest.src];
 const TICKER=["Train","Compete","Belong","Abuja"];
 
 // Served from the Cloudflare R2 bucket rather than client/public, so it is not copied into
@@ -380,7 +380,7 @@ export default function Home(){
 
   <section className="clubJoin">
    <div className="clubJoinWindow" aria-hidden="true">
-    <div className="clubJoinPic"><StockPhoto photo={STOCK.clayServe} sizes="(max-width: 960px) 80vw, 40vw"/></div>
+    <div className="clubJoinPic"><StockPhoto photo={STOCK.racketFace} sizes="(max-width: 960px) 80vw, 40vw"/></div>
     <BallMark className="clubJoinSeams"/>
    </div>
    <div className="clubJoinText">

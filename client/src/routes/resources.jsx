@@ -18,7 +18,7 @@ export default function Resources() {
 
     return (
         <main className="newsPage">
-            <PageHero compact eyebrow="ATP courtside" title={"The game,\nreported."} text="Match reports, player stories and practical notes from across the ATP community." image={STOCK.netAndBalls} />
+            <PageHero compact eyebrow="ATP courtside" title={"The game,\nreported."} text="Match reports, player stories and practical notes from across the ATP community." image={STOCK.claySetUp} />
 
             <nav className="newsTicker clubFilterBar" aria-label="Filter news by category">
                 <div className="clubTabs">{categories.map((category) => <button key={category} type="button" aria-pressed={activeCategory === category} className={activeCategory === category ? "active" : ""} onClick={() => setActiveCategory(category)}>{category}</button>)}</div>

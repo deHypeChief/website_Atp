@@ -15,7 +15,7 @@ html.club .clubSocials a { width: 44px; height: 44px; border: 1px solid var(--li
 html.club .clubSocials a:hover { border-color: var(--text); background: var(--text); color: var(--bg); }
 html.club .clubSocials svg { width: 19px; height: 19px; }
 html.club .clubFootCols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
-html.club .clubFootCols h2 { margin: 0 0 14px; font-family: var(--font); font-stretch: normal; font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); line-height: 1.4; }
+html.club .clubFootCols h2 { margin: 0 0 14px; font-family: var(--font); font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); line-height: 1.4; }
 html.club .clubFootCols a { display: block; text-decoration: none; padding: 5px 0; font-size: 15px; color: var(--soft); transition: color .2s, transform .3s var(--ease-out); }
 html.club .clubFootCols a:hover { color: var(--text); transform: translateX(4px); }
 html.club .clubFootSmall { grid-column: 1 / -1; margin: 0; border-top: 1px solid var(--line); padding-top: 24px; font-size: 13px; color: var(--muted); }
@@ -23,7 +23,7 @@ html.club .clubFootSmall a { color: inherit; margin-left: 14px; }
 html.club .clubFootCredit { margin-left: 14px; }
 html.club .clubFootCredit a { margin-left: 0; text-decoration: underline; text-underline-offset: 3px; }
 html.club .clubFootSmall a:hover { color: var(--text); }
-html.club .clubFootMark { display: flex; align-items: center; justify-content: center; gap: .24em; margin: 0 0 -.12em; padding: 0 var(--gutter); font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 125%; font-size: clamp(30px, 6.7vw, 128px); line-height: .9; letter-spacing: -0.02em; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1px var(--line-2); user-select: none; white-space: nowrap; }
+html.club .clubFootMark { display: flex; align-items: center; justify-content: center; gap: .24em; margin: 0 0 -.12em; padding: 0 var(--gutter); font-family: var(--display); font-weight: 800; font-size: clamp(30px, 6.7vw, 128px); line-height: .9; letter-spacing: -0.03em; text-transform: uppercase; color: transparent; -webkit-text-stroke: 1px var(--line-2); user-select: none; white-space: nowrap; }
 html.club .clubFootMark span { font: inherit; transition: -webkit-text-stroke-color .6s; }
 html.club .clubFootMark:hover span { -webkit-text-stroke-color: var(--acc-lo); }
 

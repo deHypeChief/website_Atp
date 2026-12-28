@@ -27,7 +27,7 @@ function AuthShell({ mode, children, foot }) {
       </div>
       {foot}
     </section>
-    <aside className="authArt"><StockPhoto photo={STOCK.courtRest} sizes="50vw" eager /><span /><div><small>Play · Train · Belong</small><h2>Own your next point.</h2></div></aside>
+    <aside className="authArt"><StockPhoto photo={STOCK.braidsGrip} sizes="50vw" eager /><span /><div><small>Play · Train · Belong</small><h2>Own your next point.</h2></div></aside>
   </main>;
 }
 

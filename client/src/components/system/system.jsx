@@ -18,7 +18,9 @@ export function Reveal({children,className="",delay=0,as:Tag="div"}){
 export function Heading({as:Tag="h2",children,className="",soft=true}){
   if(typeof children!=="string")return <Tag className={`clubLines ${className}`}>{children}</Tag>;
   const lines=titleLines(children);
-  return <Tag className={`clubLines ${className}`} data-lines="">
+  // A long word can't wrap inside its line's mask, so long titles are set a size smaller.
+  const longest=Math.max(...lines.flatMap(line=>line.split(/\s+/)).map(word=>word.length));
+  return <Tag className={`clubLines ${longest>9?"isLong":""} ${className}`} data-lines="">
     {lines.map((line,index)=><span className="Ln" key={index}><span className="LnIn">{soft&&lines.length>1&&index===lines.length-1?<em>{line}</em>:line}</span></span>)}
   </Tag>;
 }
@@ -57,7 +59,7 @@ export function ScoreTape({items}){return <div className="scoreTape">{items.map(
  */
 export function StockPhoto({photo,className="",sizes="100vw",eager=false}){
   if(!photo)return null;
-  return <img className={`clubBW ${className}`} src={photo.src} srcSet={photo.srcSet} sizes={sizes} alt={photo.alt||""} loading={eager?"eager":"lazy"} decoding="async" style={{objectPosition:photo.position}}/>;
+  return <img className={`${photo.mono?"clubBW":"clubGrade"} ${className}`} src={photo.src} srcSet={photo.srcSet} sizes={sizes} alt={photo.alt||""} loading={eager?"eager":"lazy"} decoding="async" style={{objectPosition:photo.position}}/>;
 }
 
 const asText=title=>{

@@ -84,7 +84,7 @@ export default function Coaching() {
       </article>)}{!isLoading&&!coaches.length&&<p className="pageState">{copy("coaching.roster.empty", "Coach profiles are being prepared.")}</p>}</div></section>
     {applyInfo?.open && <p className="coachJoinNote pagePad">{copy("coaching.join.text", "Are you a coach looking for students?")} <Link to="/coach/apply">{copy("coaching.join.cta", "Apply to coach with ATP")}</Link></p>}
     <section className="trainFinalCta clubPhotoBand" ref={finalCta}>
-      <StockPhoto photo={STOCK.lyingOnCourt} className="clubBandPic"/><span className="clubBandShade" aria-hidden="true"/>
+      <StockPhoto photo={STOCK.coachAtNet} className="clubBandPic"/><span className="clubBandShade" aria-hidden="true"/>
       <div>
         <Label>{copy("coaching.final.eyebrow", "Found your coach?")}</Label>
         <Heading>{copy("coaching.final.title", "Pick a plan and book your first session.")}</Heading>

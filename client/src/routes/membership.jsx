@@ -437,7 +437,7 @@ export function AdultMembership() {
       type="adult"
       titleKey="membership.adult.title"
       titleFallback={"Make tennis\npart of your week."}
-      image={STOCK.serveReady}
+      image={STOCK.courtSide}
     />
   );
 }

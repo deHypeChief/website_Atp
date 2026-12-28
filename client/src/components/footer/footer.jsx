@@ -41,7 +41,7 @@ export default function Footer() {
       <nav className="clubFootCols" aria-label="Footer">
         {groups.map(group => <div key={group.title}><h2>{group.title}</h2>{group.links.map(linkFor)}</div>)}
       </nav>
-      <p className="clubFootSmall">© {new Date().getFullYear()} Amateur Tennis Pro, Abuja. <Link to="/privacy">Privacy</Link> <Link to="/terms">Terms</Link> <span className="clubFootCredit">Black-and-white photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>
+      <p className="clubFootSmall">© {new Date().getFullYear()} Amateur Tennis Pro, Abuja. <Link to="/privacy">Privacy</Link> <Link to="/terms">Terms</Link> <span className="clubFootCredit">Some photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a>.</span></p>
     </div>
     <p className="clubFootMark" aria-hidden="true"><span>Amateur</span><span>Tennis</span><span>Pro</span></p>
   </footer>;

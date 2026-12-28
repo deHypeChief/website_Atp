@@ -34,14 +34,14 @@ html.club .clubDrawerPanel { width: 100%; max-width: 560px; height: 100%; margin
 html.club .clubDrawerHead { flex: none; height: 64px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; border-bottom: 1px solid var(--line); }
 html.club .clubDrawerClose { width: 44px; height: 44px; display: grid; place-items: center; margin-left: -10px; background: none; border: 0; color: var(--text); cursor: pointer; }
 html.club .clubDrawerClose svg { width: 26px; height: 26px; }
-html.club .clubDrawerWord { justify-self: center; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 125%; font-size: 15px; letter-spacing: .03em; text-transform: uppercase; text-decoration: none; color: var(--text); }
+html.club .clubDrawerWord { justify-self: center; font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .03em; text-transform: uppercase; text-decoration: none; color: var(--text); }
 html.club .clubDrawerHead .clubBag { justify-self: end; color: var(--text); display: grid; place-items: center; }
 html.club .clubDrawerRows { display: flex; flex-direction: column; padding-top: 8px; }
 html.club .clubDrawerRow { display: grid; grid-template-columns: 58px minmax(0, 1fr) 20px; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--text); animation: clubRowIn .5s var(--ease-out) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
 @keyframes clubRowIn { from { opacity: 0; transform: translateY(14px); } }
 html.club .clubDrawerThumb { width: 58px; height: 64px; overflow: hidden; background: var(--surface); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
 html.club .clubDrawerThumb img { width: 100%; height: 100%; object-fit: cover; }
-html.club .clubDrawerName strong { display: block; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 118%; text-transform: uppercase; font-size: 21px; line-height: 1; }
+html.club .clubDrawerName strong { display: block; font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 21px; line-height: 1; }
 html.club .clubDrawerName small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
 html.club .clubDrawerRow > svg { width: 20px; height: 20px; color: var(--muted); transition: transform .3s var(--ease-out), color .3s; }
 html.club .clubDrawerRow:hover > svg, html.club .clubDrawerRow:active > svg { transform: translateX(4px); color: var(--text); }
