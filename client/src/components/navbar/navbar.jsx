@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Icon } from "@iconify/react";
-import logoColor from "../../libs/images/logoColor.svg";
+import logoLight from "../../libs/images/logo.svg";
 import { useAuth } from "../../libs/hooks/use-auth";
 import { shopLinkProps } from "../../libs/shop";
 import heroImage from "../../assets/brand/hero-pro-player.jpg";
@@ -53,7 +53,7 @@ export default function Navbar() {
     <header className="clubTop">
       <div className="clubTopBar">
         <button type="button" className="clubTopMenu" onClick={() => setOpen(true)} aria-expanded={open} aria-label="Open menu"><Icon icon="solar:hamburger-menu-linear" aria-hidden="true" /></button>
-        <Link className="clubBrand" to="/" aria-label="ATP International, home"><img src={logoColor} alt="ATP International" /></Link>
+        <Link className="clubBrand" to="/" aria-label="ATP International, home"><img src={logoLight} alt="ATP International" /></Link>
         <nav className="clubNav" aria-label="Main">
           {links.map(link => <NavLink key={link.to} to={link.to} end={link.to === "/"}>{link.name}</NavLink>)}
           <a {...shopLinkProps("/")}>Shop</a>

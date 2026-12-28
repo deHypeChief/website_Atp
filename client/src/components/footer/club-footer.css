@@ -39,4 +39,4 @@ html.club .clubFootMark:hover span { -webkit-text-stroke-color: var(--acc-lo); }
   html.club .clubFootMark { font-size: 5.6vw; gap: .2em; margin-bottom: -.08em; }
 }
 /* A page that already closes on its own photo band skips the footer's, so two never stack. */
-html.club main:has(> .pageCta:last-child, > .trainFinalCta, > .registrationSteps:last-child) ~ .clubFoot .clubFootBand { display: none; }
+html.club main:has(> .pageCta:last-child, > .trainFinalCta, > .registrationSteps:last-child, > .clubJoin:last-child) ~ .clubFoot .clubFootBand { display: none; }

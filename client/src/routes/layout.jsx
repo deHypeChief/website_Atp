@@ -52,7 +52,7 @@ import "../libs/styles/pages-v3.css";
 import "../libs/styles/mobile-polish.css";
 import "../libs/styles/club.css";
 import "../libs/styles/club-pages.css";
-import { revealIn } from "../libs/motion";
+import ClubChrome from "../components/system/club-chrome";
 import { openShopWithSession, shopHref } from "../libs/shop";
 
 // Hands the signed-in session to the shop when there is one, so a redirected player
@@ -144,18 +144,14 @@ export default function App() {
 const isPortal = path => path === "/u" || path.startsWith("/u/") || path === "/coach" || path.startsWith("/coach/");
 
 /**
- * Everywhere else is a club page: html.club switches on the ATP ROYALE look, and headings
- * and photos get the shop's entrances. Leaving for the dashboard switches both off.
+ * Everywhere else is a club page: html.club switches on the ATP ROYALE look, and the
+ * shop's motion and chrome come with it. The dashboard and coach portal keep neither.
  */
 function ClubMode() {
     const { pathname } = useLocation();
     const club = !isPortal(pathname);
-    useEffect(() => {
-        document.documentElement.classList.toggle("club", club);
-        if (!club) return undefined;
-        return revealIn(document.getElementById("root"));
-    }, [club, pathname]);
-    return null;
+    useEffect(() => { document.documentElement.classList.toggle("club", club); }, [club]);
+    return club ? <ClubChrome /> : null;
 }
 
 /** A newer version of the site is live: the next move to another page loads it. */

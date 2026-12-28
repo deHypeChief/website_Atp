@@ -1,9 +1,11 @@
 /* eslint-disable react/prop-types */
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
-import { getNews, getReleasedDraws, getTour, subscribeNewsletter } from "../libs/api/api.endpoints";
+import { getCoaches, getNews, getReleasedDraws, getTour, subscribeNewsletter } from "../libs/api/api.endpoints";
+import { coachMeta } from "../libs/trainingPrice";
+import { BallMark } from "../components/system/club-chrome";
 import { useCopy } from "../libs/hooks/use-copy";
 import { AtpButton, Heading, Label, Reveal, ScoreTape, SectionHeading, StockPhoto } from "../components/system/system";
 import { STOCK } from "../libs/stock";
@@ -115,7 +117,7 @@ function HomeHero({copy}){
     <span className="clubHeroShade" aria-hidden="true"/>
     <div className="clubHeroText">
       <Label>{copy("home.hero.eyebrow","Amateur Tennis Pro, Abuja")}</Label>
-      <h1 className="clubHeroTitle" data-lines="">{title.map((line,n)=><span className="Ln" key={n}><span className={`LnIn ${n===title.length-1&&title.length>1?"clubMetal":""}`}>{line}</span></span>)}</h1>
+      <h1 className="clubHeroTitle">{title.map((line,n)=><span className="Ln" key={n}><span className={`LnIn ${n===title.length-1&&title.length>1?"clubMetal":""}`}>{line}</span></span>)}</h1>
       <p className="clubHeroSub">{copy("home.hero.text","Training, competition and a tennis community built for every level of ambition.")}</p>
       <div className="clubHeroCtas"><AtpButton to="/signup" variant="lime">{copy("home.hero.primaryCta","Join the club")}</AtpButton><AtpButton to="/coaching" variant="ghost">{copy("home.hero.secondaryCta","Find training")}</AtpButton></div>
     </div>
@@ -230,25 +232,79 @@ function HomeMembership({copy}){
   </div></section>;
 }
 
-/** The scroll effects that belong to the home page alone, on large screens with a mouse. */
+/**
+ * The home page's own motion, as on the shop: the hero comes in after the opening shot, the
+ * camera pulls back as you leave it, the coaching film swings into frame, the junior photos
+ * drift sideways and the ball window opens up.
+ */
 function useHomeMotion(){
-  useEffect(()=>{
-    if(reducedMotion()||!bigScreen())return undefined;
+  useLayoutEffect(()=>{
+    if(reducedMotion())return undefined;
+    let play=null;
     const ctx=gsap.context(()=>{
+      const intro=gsap.timeline({paused:true,defaults:{ease:"power4.out"}})
+        .from(".clubHeroMedia",{scale:1.12,opacity:0,duration:1.6,ease:"power2.out"})
+        .from(".clubHeroTitle .LnIn",{yPercent:118,rotateX:-55,opacity:0,duration:1.15,stagger:.1},.25)
+        .from(".clubHeroText .clubLabel, .clubHeroSub, .clubHeroCtas",{y:26,opacity:0,duration:.9,stagger:.08,ease:"power3.out"},.55)
+        .from(".clubBadge",{scale:.4,rotate:-120,opacity:0,duration:1.2,ease:"back.out(1.4)"},.6)
+        .from(".clubHeroDots button, .clubHeroScroll",{x:16,opacity:0,duration:.6,stagger:.05,ease:"power3.out"},.8);
+      play=()=>intro.play();
+      if(document.querySelector(".clubIntro"))window.addEventListener("atp:intro-done",play,{once:true});
+      else play();
+
       // The word strip leans with the speed of the scroll.
       const lean=gsap.quickTo(".clubTickerLean","skewX",{duration:.5,ease:"power3.out"});
       ScrollTrigger.create({trigger:".clubTicker",start:"top bottom",end:"bottom top",onUpdate:self=>lean(gsap.utils.clamp(-12,12,self.getVelocity()/-260)),onLeave:()=>lean(0),onLeaveBack:()=>lean(0)});
+
+      if(!bigScreen())return;
+      // Hero: the camera pulls back and tips away as you leave the first screen.
+      gsap.to(".clubHeroMedia",{scale:.86,rotateX:7,yPercent:-3,transformPerspective:1600,transformOrigin:"50% 100%",ease:"none",scrollTrigger:{trigger:".clubHero",start:"top top",end:"bottom top",scrub:true}});
+      gsap.to(".clubHeroText",{yPercent:-22,opacity:.15,ease:"none",scrollTrigger:{trigger:".clubHero",start:"30% top",end:"bottom top",scrub:true}});
       // Coaching: the section holds while the film swings out of depth to the full frame.
-      gsap.timeline({scrollTrigger:{trigger:".clubStory",start:"top top",end:"+=80%",pin:true,scrub:true,anticipatePin:1}})
+      gsap.timeline({scrollTrigger:{trigger:".clubStory",start:"top top",end:"+=90%",pin:true,scrub:true,anticipatePin:1}})
         .fromTo(".clubStoryFrame",{scale:.72,rotateX:12,rotate:-4,transformPerspective:1400,clipPath:"inset(8% 10% 8% 10%)"},{scale:1,rotateX:0,rotate:0,clipPath:"inset(0% 0% 0% 0%)",ease:"none"},0)
         .fromTo(".clubStoryFrame video, .clubStoryFrame img",{scale:1.3},{scale:1.02,ease:"none"},0);
-      // Juniors: the photo rail slides sideways as the page scrolls past it.
+      // Juniors: the rail drifts sideways and the photos bob against each other.
       const track=document.querySelector(".clubLookTrack");
-      if(track)gsap.to(track,{x:()=>-(track.scrollWidth-window.innerWidth),ease:"none",scrollTrigger:{trigger:".clubLooks",start:"top 70%",end:"bottom top",scrub:true,invalidateOnRefresh:true}});
+      if(track)gsap.to(track,{x:()=>-Math.max(0,track.scrollWidth-window.innerWidth+64),ease:"none",scrollTrigger:{trigger:".clubLooks",start:"top 80%",end:"bottom top",scrub:true,invalidateOnRefresh:true}});
+      document.querySelectorAll(".clubShot").forEach((shot,i)=>gsap.fromTo(shot,{yPercent:0},{yPercent:i%2?7:-7,ease:"none",scrollTrigger:{trigger:".clubLooks",start:"top bottom",end:"bottom top",scrub:true}}));
+      // The ball window opens up as it comes into view.
+      gsap.timeline({scrollTrigger:{trigger:".clubJoin",start:"top 85%",end:"center 45%",scrub:true}})
+        .fromTo(".clubJoinWindow",{scale:.55,rotate:-30},{scale:1,rotate:0,ease:"none"},0);
     });
     const settle=setTimeout(()=>ScrollTrigger.refresh(),900);
-    return()=>{clearTimeout(settle);ctx.revert()};
+    return()=>{clearTimeout(settle);if(play)window.removeEventListener("atp:intro-done",play);ctx.revert()};
   },[]);
+}
+
+/**
+ * Coaches, set like the shop's product cards: a photo in a clipped frame with a light edge,
+ * a round button in the corner, then who they coach and their name.
+ */
+function HomeCoaches({copy}){
+  const {data:coaches=[],isLoading}=useQuery({queryKey:["coachesMem"],queryFn:getCoaches});
+  return <section className="clubSplit homeCoaches">
+    <div className="clubSplitIntro clubSticky">
+      <Label>{copy("home.coaches.eyebrow","The coaching team")}</Label>
+      <Heading>{copy("home.coaches.title","Meet\nyour coach.")}</Heading>
+      <p>{copy("home.coaches.text","Coaches who meet you at your level and build every session around where you want to go.")}</p>
+      <AtpButton to="/coaching" variant="ghost">{copy("home.coaches.cta","All coaches")}</AtpButton>
+    </div>
+    <div className="clubGrid" data-deal="">
+      {isLoading?[0,1,2].map(n=><div className="clubSkeleton" key={n}><i/><b/><b/></div>):coaches.slice(0,6).map(coach=><article className="clubProduct" key={coach._id}>
+        <div className="clubCard">
+          <Link to={`/coaching/${coach._id}`} className="clubCardLink" aria-label={`${coach.coachName?.trim()}, view profile`}>
+            <span className="clubCardPic">{coach.imageUrl?<img src={coach.imageUrl} alt="" loading="lazy"/>:<span className="clubCardMark">{coach.coachName?.charAt(0)}</span>}</span>
+            <span className="clubCardSheen" aria-hidden="true"/>
+          </Link>
+          <span className="clubCardTag">{coach.avgRate?`${coach.avgRate} ★`:"ATP coach"}</span>
+          <Link to={`/coaching/${coach._id}`} className="clubCardQuick" tabIndex={-1} aria-hidden="true"><Icon icon="solar:arrow-right-up-linear"/></Link>
+        </div>
+        <p className="clubCardCat">{coachMeta(coach)||"All levels"}</p>
+        <h3><Link to={`/coaching/${coach._id}`}>{coach.coachName?.trim()}</Link></h3>
+      </article>)}
+    </div>
+  </section>;
 }
 
 export default function Home(){
@@ -272,11 +328,13 @@ export default function Home(){
     <p>{copy("home.intro.text","ATP combines structured training, real competition and a welcoming club culture so every player has a clear next step.")}</p>
     <AtpButton to="/about" variant="ghost">{copy("home.intro.cta","Meet ATP")}</AtpButton>
    </div>
-   <div className="clubPanels">{programs.map(program=><Link key={program.title} className="clubPanel" to={program.to}>
+   <div className="clubPanels" data-deal="">{programs.map(program=><Link key={program.title} className="clubPanel" to={program.to}>
     <span className="clubPanelPic"><img src={program.image} alt="" loading="lazy"/></span>
     <span className="clubPanelText"><small>{program.eyebrow}</small><strong>{program.title}</strong><span>{program.text}</span><em>Explore<Icon icon="solar:arrow-right-up-linear" aria-hidden="true"/></em></span>
    </Link>)}</div>
   </section>
+
+  <HomeCoaches copy={copy}/>
 
   <HomeTournaments tournaments={tournaments} copy={copy}/>
 
@@ -316,16 +374,21 @@ export default function Home(){
    <Reveal className="communityPreview" delay={140}><figure><span className="communityPreviewBar"><i/><i/><i/><small>atp / community</small></span><img src={clubhousePreview} alt="The ATP clubhouse feed showing member polls, discussions and club activity" loading="lazy"/></figure><span className="communityPreviewTag">{copy("home.community.previewTag","Live in the clubhouse")}</span></Reveal>
   </section>
 
-  {news.length>0&&<section className="homeStories atpShell"><SectionHeading eyebrow={copy("home.stories.eyebrow","Courtside notes")} title={copy("home.stories.title","Fresh from the baseline.")} action={<AtpButton to="/news" variant="ghost">{copy("home.stories.cta","All stories")}</AtpButton>}/><div className="storyGrid">{news.slice(0,3).map((story,index)=><Reveal key={story._id} delay={index*80}><Link to={`/news/${story.slug}`} className="storyCard"><div className="storyCardPic">{story.imageUrl?<img src={story.imageUrl} alt="" loading="lazy"/>:<span>ATP</span>}</div><small>{story.category}</small><h3>{story.title}</h3><p>{story.excerpt}</p></Link></Reveal>)}</div></section>}
+  {news.length>0&&<section className="homeStories atpShell"><SectionHeading eyebrow={copy("home.stories.eyebrow","Courtside notes")} title={copy("home.stories.title","Fresh from the baseline.")} action={<AtpButton to="/news" variant="ghost">{copy("home.stories.cta","All stories")}</AtpButton>}/><div className="storyGrid" data-deal="">{news.slice(0,3).map(story=><Link key={story._id} to={`/news/${story.slug}`} className="storyCard"><div className="clubCard"><span className="clubCardPic">{story.imageUrl?<img src={story.imageUrl} alt="" loading="lazy"/>:<span className="clubCardMark">ATP</span>}</span><span className="clubCardSheen" aria-hidden="true"/><span className="clubCardTag">{story.category||"Courtside"}</span></div><h3>{story.title}</h3><p>{story.excerpt}</p></Link>)}</div></section>}
 
   <StorePromo placement="landing" />
 
-  <section className="homeNewsletter">
-   <div className="homeNewsletterIn">
-    <div className="homeNewsletterPic" data-parallax=""><StockPhoto photo={STOCK.clayServe} sizes="(max-width: 960px) 100vw, 50vw"/></div>
-    <div className="homeNewsletterCopy">
-     <Label>{copy("home.newsletter.eyebrow","ATP courtside")}</Label>
-     <Heading>{copy("home.newsletter.title","Stay close\nto the game.")}</Heading>
+  <section className="clubJoin">
+   <div className="clubJoinWindow" aria-hidden="true">
+    <div className="clubJoinPic"><StockPhoto photo={STOCK.clayServe} sizes="(max-width: 960px) 80vw, 40vw"/></div>
+    <BallMark className="clubJoinSeams"/>
+   </div>
+   <div className="clubJoinText">
+    <Label>{copy("home.join.eyebrow","The club")}</Label>
+    <Heading>{copy("home.join.title","Join\nthe club.")}</Heading>
+    <p>{copy("home.join.text","A free account gets you the dashboard, tournament entry and the clubhouse. Premium adds training discounts and early entry.")}</p>
+    <div className="clubJoinCtas"><AtpButton to="/signup" variant="lime">{copy("home.join.cta","Create your account")}</AtpButton><AtpButton to="/membership/adult" variant="ghost">{copy("home.join.secondary","See membership")}</AtpButton></div>
+    <div className="clubJoinNews">
      <form onSubmit={subscribe}><label htmlFor="home-email">{copy("home.newsletter.label","Tournament news, training notes and club updates.")}</label><div><input id="home-email" name="email" type="email" placeholder="Your email address" autoComplete="email" required/><button type="submit" aria-label="Subscribe"><Icon icon="solar:arrow-right-linear" aria-hidden="true"/></button></div>{message&&<p role="status">{message}</p>}</form>
     </div>
    </div>

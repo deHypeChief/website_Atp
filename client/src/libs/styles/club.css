@@ -10,27 +10,31 @@
 @import "@fontsource/italiana/400.css";
 
 html.club {
-  /* The club's own colours: white and chalk, navy and blue, tennis green. */
+  /* The club's colours, worn the way the shop wears black and gold: a deep navy night,
+     white type, tennis green for light and action, court blue for depth. */
   --navy: #06182e;
   --blue: #0a4e78;
-  --bg: #f7f8f4;
-  --surface: #ffffff;
-  --surface-2: #eef3f5;
-  --raise: #e4ecf0;
-  --text: #06182e;
-  --soft: #3e566a;
-  --muted: #667d8e;
-  --line: #dbe3e8;
-  --line-2: #c3d1da;
+  --sky: #3aa0e6;
+  --bg: #030b17;
+  --surface: #071427;
+  --surface-2: #0a1c35;
+  --raise: #0f2744;
+  --text: #ffffff;
+  --soft: #c3cfdb;
+  --muted: #8396a9;
+  --line: rgba(255, 255, 255, .1);
+  --line-2: rgba(255, 255, 255, .18);
   --acc: #9be229;
-  --acc-hi: #b8f251;
+  --acc-hi: #c4f76b;
   --acc-lo: #4f7d12;
-  --acc-ink: #3b6d00;
-  --on-acc: #06182e;
-  --btn-hover: var(--blue);
-  --rule: rgba(6, 24, 46, .4);
-  --outline: rgba(6, 24, 46, .42);
-  --warn: #c2410c;
+  --acc-ink: #9be229;
+  --on-acc: #04111f;
+  --btn-hover: #dfe8ee;
+  --rule: rgba(255, 255, 255, .45);
+  --outline: rgba(255, 255, 255, .55);
+  --warn: #ff9b85;
+  --edge: linear-gradient(160deg, #2d4a68, #0b1d35 38%, #0b1d35 68%, #2d4a68);
+  --edge-hot: linear-gradient(160deg, #c4f76b, #0e2440 34%, #0e2440 70%, #3aa0e6);
   --metal: linear-gradient(100deg, #4f7d12 0%, #8fd420 24%, #e4fbb4 48%, #9be229 66%, #4f7d12 100%);
   --display: 'Archivo Variable', 'Archivo', 'Arial Black', sans-serif;
   --font: 'DM Sans Variable', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -46,35 +50,17 @@ html.club {
   --atp-line: var(--line-2);
   --atp-muted: var(--muted);
   --atp-lime: var(--acc);
-  --atp-blue: var(--blue);
-  --atp-navy: var(--navy);
+  --atp-blue: var(--acc);
+  --atp-navy: var(--text);
   --atp-body: var(--font);
   --atp-display: var(--display);
   --atp-gutter: var(--gutter);
-  color-scheme: light;
+  color-scheme: dark;
   background: var(--bg);
 }
 
-/* Navy sections: the same names, the dark values. Text, lines and buttons follow. */
-html.club .clubDark, html.club .clubHero, html.club .clubTicker, html.club .scoreTape, html.club .clubStory, html.club .homeMembership,
-html.club .trainStartBand, html.club .championWall, html.club .pageCta, html.club .trainFinalCta, html.club .clubFoot, html.club .ledPage .ledPodium,
-html.club .clubPanel, html.club .sportCard, html.club .authArt, html.club .clubPhotoBand, html.club .clubBand {
-  --bg: #06182e;
-  --surface: #0a2340;
-  --surface-2: #0d2a4a;
-  --raise: #123456;
-  --text: #ffffff;
-  --soft: #c6d3dd;
-  --muted: #8ea4b5;
-  --line: rgba(255, 255, 255, .12);
-  --line-2: rgba(255, 255, 255, .22);
-  --acc-ink: var(--acc);
-  --btn-hover: #dde8ee;
-  --rule: rgba(255, 255, 255, .45);
-  --outline: rgba(255, 255, 255, .55);
-  --warn: #ff9b85;
-  color: var(--text);
-}
+/* Navy sections sit a shade lighter than the page so the rhythm reads. */
+html.club .clubBand { background: var(--surface); }
 /* ATP ROYALE keeps its own black and gold wherever it appears. */
 html.club .atpRoyaleBanner, html.club .royalePop {
   --bg: #050505; --surface: #0d0d0d; --surface-2: #151515; --raise: #1e1e1e; --text: #fff; --soft: #c4c4c4; --muted: #858585;
@@ -235,3 +221,34 @@ html.club .clubPhotoBand > .clubBandShade { position: absolute; inset: 0; z-inde
 @media (max-width: 760px) {
   html.club .clubPhotoBand > .clubBandShade { background: linear-gradient(0deg, rgba(6, 24, 46, .96) 30%, rgba(6, 24, 46, .7)); }
 }
+
+/* ---------- Photo cards, as the shop's product cards ----------
+   A clipped frame with a fine light edge that turns green on hover, a sheen that follows the
+   pointer, a tag in the corner and a round button. The tilt comes from libs/motion. */
+html.club .clubGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 22px; perspective: 1400px; }
+html.club .clubProduct { position: relative; min-width: 0; }
+html.club .clubCard { --c: 20px; position: relative; display: block; padding: 1px; background: var(--edge); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); transition: background .5s; will-change: transform; }
+html.club .clubProduct:hover .clubCard, html.club .storyCard:hover .clubCard, html.club .clubCard:hover { background: var(--edge-hot); }
+html.club .clubCardLink { display: block; clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
+html.club .clubCardPic { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #12294a, #050f1f 70%); clip-path: polygon(0 0, calc(100% - var(--c) + 1px) 0, 100% calc(var(--c) - 1px), 100% 100%, calc(var(--c) - 1px) 100%, 0 calc(100% - var(--c) + 1px)); }
+html.club .clubCardPic > img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+html.club .clubProduct:hover .clubCardPic > img, html.club .storyCard:hover .clubCardPic > img { transform: scale(1.05); }
+html.club .clubCardMark { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 125%; font-size: clamp(56px, 6vw, 110px); color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .18); }
+html.club .clubCardSheen { position: absolute; inset: 1px; z-index: 2; pointer-events: none; background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .16), transparent 45%), linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .1) 50%, transparent 62%) no-repeat; background-size: 100% 100%, 250% 100%; background-position: 0 0, 130% 0; transition: background-position 1s var(--ease-out); }
+html.club .clubProduct:hover .clubCardSheen, html.club .storyCard:hover .clubCardSheen { background-position: 0 0, -30% 0; }
+html.club .clubCardTag { position: absolute; z-index: 3; top: 14px; left: 14px; padding: 5px 10px; border: 1px solid rgba(155, 226, 41, .7); background: rgba(3, 11, 23, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--acc); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+html.club .clubCardQuick { position: absolute; z-index: 3; top: 12px; right: 12px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(3, 11, 23, .55); border: 1px solid rgba(255, 255, 255, .25); color: var(--text); transition: background-color .3s, color .3s, transform .4s var(--ease-out); }
+html.club .clubCardQuick svg { width: 16px; height: 16px; }
+html.club .clubProduct:hover .clubCardQuick { background: var(--acc); border-color: var(--acc); color: var(--on-acc); transform: rotate(45deg); }
+html.club .clubCardCat { margin: 18px 0 0; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
+html.club .clubProduct h3 { margin: 6px 0 0; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 112%; text-transform: uppercase; font-size: 22px; line-height: .98; }
+html.club .clubProduct h3 a { color: var(--text); text-decoration: none; background: linear-gradient(var(--acc), var(--acc)) 0 100% / 0 2px no-repeat; transition: background-size .5s var(--ease-out); }
+html.club .clubProduct h3 a:hover { background-size: 100% 2px; }
+html.club .clubSkeleton { animation: clubPulse2 1.4s ease-in-out infinite alternate; }
+html.club .clubSkeleton i { display: block; aspect-ratio: 4 / 5; background: var(--surface-2); clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); }
+html.club .clubSkeleton b { display: block; height: 12px; width: 60%; margin-top: 14px; background: var(--raise); }
+html.club .clubSkeleton b + b { width: 30%; }
+@keyframes clubPulse2 { to { opacity: .5; } }
+@media (max-width: 1100px) { html.club .clubGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { html.club .clubGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 12px; } html.club .clubProduct h3 { font-size: 17px; } html.club .clubCardTag { top: 8px; left: 8px; font-size: 9px; padding: 4px 7px; } html.club .clubCardQuick { width: 32px; height: 32px; top: 8px; right: 8px; } }
+@media (prefers-reduced-motion: reduce) { html.club .clubCardSheen, html.club .clubCardPic > img { transition: none; } html.club .clubSkeleton { animation: none; } }

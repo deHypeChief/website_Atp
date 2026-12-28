@@ -40,7 +40,7 @@ html.club .methodSteps h3 { margin: 0; font-family: var(--display); font-style: 
 html.club .methodSteps p { margin: 8px 0 0; color: var(--soft); font-size: 15.5px; }
 html.club .coachRoster { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 html.club .coachRoster .atpSectionSide p { color: var(--soft); }
-html.club .coachGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 22px; }
+html.club .coachGrid { gap: 44px 22px; }
 html.club .coachCardV3 { color: var(--text); }
 html.club .coachCardV3 > .coachCardPic { --c: 22px; position: relative; height: auto; aspect-ratio: 4 / 5; background: radial-gradient(ellipse at 50% 40%, var(--raise), var(--surface) 70%); overflow: hidden; clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
 html.club .coachCardV3 > .coachCardPic img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
@@ -60,7 +60,7 @@ html.club .trainFinalCta::before, html.club .trainFinalCta::after { display: non
 html.club .trainFinalCta .clubLabel { margin-bottom: 26px; }
 html.club .trainFinalCta .clubLines { font-size: clamp(40px, 4.8vw, 80px); max-width: 16ch; }
 html.club .trainFinalCta p { margin: 22px 0 0; color: var(--soft); max-width: 46ch; font-size: 16px; }
-html.club .trainStickyCta { background: rgba(255, 255, 255, .96); border-top: 1px solid var(--line); box-shadow: none; }
+html.club .trainStickyCta { background: rgba(3, 11, 23, .96); border-top: 1px solid var(--line); box-shadow: none; }
 html.club .trainStickyCta .atpButton { width: 100%; justify-content: space-between; }
 
 /* ======================= Coach profile ======================= */
@@ -151,11 +151,6 @@ html.club .newsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 
 html.club .newsState, html.club .newsCategoryEmpty { color: var(--muted); background: none; border: 1px dashed var(--line-2); }
 html.club .newsCategoryEmpty h2 { color: var(--text); font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; }
 html.club .bCard { display: block; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--text); overflow: visible; }
-html.club .bCardImage { --c: 20px; position: relative; display: block; aspect-ratio: 4 / 3; height: auto; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, var(--raise), var(--surface) 70%); border-radius: 0; clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
-html.club .bCardImage img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
-html.club .bCard:hover .bCardImage img { transform: scale(1.05); }
-html.club .bCardImage > span:not(.bCardImageAction) { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 125%; font-size: 56px; color: transparent; -webkit-text-stroke: 1px var(--line-2); }
-html.club .bCardImageAction { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(10, 10, 10, .55); border: 1px solid rgba(255, 255, 255, .25); color: var(--text); transition: background-color .3s, color .3s, transform .4s var(--ease-out); }
 html.club .bCard:hover .bCardImageAction { background: var(--text); color: var(--bg); transform: rotate(-45deg); }
 html.club .bCardContent { padding: 18px 0 0; background: none; }
 html.club .bCardMeta { display: flex; gap: 14px; justify-content: space-between; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
@@ -166,11 +161,21 @@ html.club .bCard h2 a:hover { background-size: 100% 1px; }
 html.club .bCard p { margin: 8px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
 html.club .bCardLink { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--text); font-size: 10.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; text-decoration: underline; text-decoration-color: var(--acc-ink); text-underline-offset: 6px; }
 html.club .newsLead .bCardFeatured, html.club .bCardFeatured { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
-html.club .newsLead .bCardFeatured .bCardImage { height: auto; min-height: 0; aspect-ratio: 16 / 11; --c: 30px; }
 html.club .newsLead .bCardFeatured .bCardContent { position: static; inset: auto; padding: 0; background: none; color: var(--text); }
 html.club .bCardFeatured .bCardContent { padding: 0; }
 html.club .newsLead .bCardFeatured h2 { padding-left: 0; border-left: 0; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 118%; text-transform: uppercase; font-size: clamp(32px, 3.6vw, 58px); line-height: .92; letter-spacing: -0.015em; }
 html.club .bCardFeatured p { font-size: 16px; color: var(--soft); max-width: 46ch; }
+
+html.club .bCardImage { position: relative; display: block; height: auto; min-height: 0; }
+html.club .bCard .clubCardPic { aspect-ratio: 4 / 3; }
+html.club .newsLead .bCardFeatured .bCardImage { height: auto; min-height: 0; --c: 30px; }
+html.club .newsLead .bCardFeatured .clubCardPic { aspect-ratio: 16 / 11; }
+html.club .bCard:hover .clubCard { background: var(--edge-hot); }
+html.club .bCard:hover .clubCardPic > img { transform: scale(1.05); }
+html.club .bCard:hover .clubCardSheen { background-position: 0 0, -30% 0; }
+html.club .bCardImageAction { position: absolute; z-index: 3; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(3, 11, 23, .55); border: 1px solid rgba(255, 255, 255, .25); color: var(--text); transition: background-color .3s, color .3s, transform .4s var(--ease-out); }
+html.club .bCard:hover .bCardImageAction { background: var(--acc); border-color: var(--acc); color: var(--on-acc); transform: rotate(45deg); }
+html.club .clubCardBio { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* Article */
 html.club .articlePage { max-width: 860px; margin: 0 auto; padding: clamp(40px, 5vw, 72px) var(--gutter) clamp(80px, 8vw, 120px); background: var(--bg); color: var(--text); }
@@ -357,13 +362,13 @@ html.club .clubhousePublicShell .clubhouseComposerActions button.active { backgr
 html.club .clubhousePublicShell .clubhouseComposerStart > button { color: var(--muted); }
 html.club .clubhousePublicShell .clubhouseComposer input, html.club .clubhousePublicShell .clubhouseComposer textarea, html.club .clubhousePublicShell .clubhouseReply textarea { background: var(--surface); color: var(--text); }
 html.club .clubhousePublicShell .clubhouseComposer form > footer button:last-child, html.club .clubhousePublicShell .clubhouseReply button:last-child, html.club .clubhousePublicShell .clubhouseFeedHead button.active { background: var(--text); color: var(--bg); }
-html.club .clubhousePublicShell .clubhouseAvatar { color: #fff; }
+html.club .clubhousePublicShell .clubhouseAvatar { color: var(--on-acc); }
 html.club .clubhousePublicShell .clubhouseCard > header em, html.club .clubhousePublicShell .clubhouseNotice { background: rgba(155, 226, 41, .12); color: var(--acc-ink); }
 html.club .clubhousePublicShell .clubhousePollOptions button { background: var(--surface-2); color: var(--text); }
 html.club .clubhousePublicShell .clubhousePollOptions button i { background: rgba(155, 226, 41, .16); }
 html.club .clubhousePublicShell .clubhousePollFields > div button { background: var(--surface-2); }
-html.club .clubhousePublicShell .clubhouseProfileCourt { background: linear-gradient(135deg, var(--blue), var(--navy)); }
-html.club .clubhousePublicShell .clubhousePulseScore { background: var(--navy); color: #fff; }
+html.club .clubhousePublicShell .clubhouseProfileCourt { background: linear-gradient(135deg, var(--blue), var(--raise)); }
+html.club .clubhousePublicShell .clubhousePulseScore { background: var(--raise); color: var(--text); }
 html.club .clubhousePublicShell .clubhouseLoading i { background: linear-gradient(90deg, var(--surface-2), var(--raise), var(--surface-2)); background-size: 200%; }
 html.club .clubhousePublicShell .clubhouseEmpty { border-color: var(--line-2); }
 html.club .clubhousePublicShell .clubhouseThreadLead h1 { font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 118%; }
@@ -466,7 +471,7 @@ html.club .membershipV3 .membershipBuilder > footer button { border-radius: 999p
 html.club .membershipV3 .membershipBuilder > footer button.primary { background: var(--acc); border-color: var(--acc-ink); color: var(--on-acc); }
 html.club .membershipV3 .membershipBuilder > footer button:disabled { opacity: .45; }
 @media (max-width: 760px) {
-  html.club .membershipV3 .membershipBuilder > footer { background: rgba(247, 248, 244, .97); margin-left: calc(var(--gutter) * -1); margin-right: calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); }
+  html.club .membershipV3 .membershipBuilder > footer { background: rgba(3, 11, 23, .96); margin-left: calc(var(--gutter) * -1); margin-right: calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); }
 }
 
 /* Nothing on a club page may push the page sideways on a phone. */

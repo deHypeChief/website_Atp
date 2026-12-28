@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@iconify/react";
 import BlogCard from "../components/blogCard/blogCard";
-import { PageHero, Reveal } from "../components/system/system";
+import { PageHero } from "../components/system/system";
 import { STOCK } from "../libs/stock";
 import { getNews } from "../libs/api/api.endpoints";
 import "../libs/styles/resources.css";
@@ -37,7 +37,7 @@ export default function Resources() {
 
                 {deskStories.length > 0 && <section className="newsLatest" aria-labelledby="latest-stories-heading">
                     <div className="newsSectionLabel"><h2 id="latest-stories-heading">Latest from the desk</h2></div>
-                    <div className="newsGrid">{deskStories.map((article, index) => <Reveal key={article._id || article.slug} delay={(index % 3) * 70}><BlogCard article={article} /></Reveal>)}</div>
+                    <div className="newsGrid" data-deal="">{deskStories.map((article) => <BlogCard key={article._id || article.slug} article={article} />)}</div>
                 </section>}
             </section>
         </main>
