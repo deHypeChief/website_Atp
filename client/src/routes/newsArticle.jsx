@@ -37,8 +37,8 @@ export default function NewsArticle() {
     if (isError || !article) return <main className="articleState">This report is unavailable. <Link to="/news">View all news</Link></main>;
     const date = new Intl.DateTimeFormat("en-NG", { day:"numeric", month:"long", year:"numeric" }).format(new Date(article.publishedAt || article.createdAt));
     return <main className="articlePage">
-        <Link className="articleBack" to="/news">← All tennis news</Link>
-        <header><p>{article.category} · {date}</p><h1>{article.title}</h1><div>By {article.author}</div></header>
+        <Link className="articleBack" to="/news">All tennis news</Link>
+        <header><p className="clubLabel">{article.category}</p><h1>{article.title}</h1><div><span>By {article.author}</span><time>{date}</time></div></header>
         {article.imageUrl && <img className="articleHero" src={article.imageUrl} alt="" />}
         <p className="articleLead">{article.excerpt}</p>
         <div className="articleBody" dangerouslySetInnerHTML={{ __html: articleHtml(article.body) }} />

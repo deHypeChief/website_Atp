@@ -1,27 +1,42 @@
 import { Link } from "react-router-dom";
 import { Icon } from "@iconify/react";
 import logo from "../../libs/images/logo.svg";
-import "./style-v2.css";
+import "./club-footer.css";
 import { shopLinkProps } from "../../libs/shop";
 
 const groups = [
-  { title: "Play", links: [["Training", "/coaching"], ["Tournaments", "/tournaments"], ["Leaderboard", "/leaderboard"], ["Community", "/community"]] },
+  { title: "Play", links: [["Training", "/coaching"], ["Tournaments", "/tournaments"], ["Leaderboard", "/leaderboard"], ["Community", "/community"], ["Membership", "/membership/adult"]] },
   { title: "Explore", links: [["About ATP", "/about"], ["Gallery", "/gallery"], ["News", "/news"], ["ATP ROYALE", { shop: "/" }], ["Contact", "/contact"]] },
   { title: "Player", links: [["Dashboard", "/u"], ["My coach", "/u/coach"], ["Tickets", "/u/tickets"], ["Orders", { shop: "/orders" }]] },
   { title: "Work with ATP", links: [["Coach sign-in", "/coach/login"], ["Coach with ATP", "/coach/apply"]] },
 ];
 
+const linkFor = ([label, to]) => typeof to === "object"
+  ? <a key={label} {...shopLinkProps(to.shop)}>{label}</a>
+  : <Link key={label} to={to}>{label}</Link>;
+
 export default function Footer() {
-  return <footer className="footerV2">
-    <div className="footerLead">
-      <div><img src={logo} alt="ATP International"/><p>Train. Compete.<br/>Belong.</p></div>
-      <h2>Your court<br/>is waiting.</h2>
-      <Link to="/signup">Join ATP <Icon icon="solar:arrow-right-up-linear"/></Link>
+  return <footer className="clubFoot">
+    <div className="clubFootJoin">
+      <p className="clubLabel">Amateur Tennis Pro</p>
+      <h2 className="clubLines" data-lines=""><span className="Ln"><span className="LnIn">Your court</span></span><span className="Ln"><span className="LnIn"><em>is waiting.</em></span></span></h2>
+      <Link className="atpButton navy" to="/signup">Join ATP<Icon icon="solar:arrow-right-up-linear" aria-hidden="true" /></Link>
     </div>
-    <div className="footerLinks">
-      {groups.map(group => <div key={group.title}><h3>{group.title}</h3>{group.links.map(([label, to]) => typeof to === 'object' ? <a key={to.shop} {...shopLinkProps(to.shop)}>{label}</a> : to.startsWith('http') ? <a key={to} href={to}>{label}</a> : <Link key={to} to={to}>{label}</Link>)}</div>)}
-      <div><h3>Follow</h3><a href="https://www.instagram.com/amateurtennispro">Instagram</a><a href="https://youtube.com/@afropowerent">YouTube</a></div>
+    <div className="clubFootInner">
+      <div className="clubFootBrand">
+        <img src={logo} alt="ATP International" />
+        <p>Training, tournaments and a tennis community in Abuja, Nigeria.</p>
+        <div className="clubSocials">
+          <a href="https://www.instagram.com/amateurtennispro" target="_blank" rel="noreferrer" aria-label="Instagram"><Icon icon="solar:camera-linear" aria-hidden="true" /></a>
+          <a href="https://youtube.com/@afropowerent" target="_blank" rel="noreferrer" aria-label="YouTube"><Icon icon="solar:play-circle-linear" aria-hidden="true" /></a>
+          <Link to="/contact" aria-label="Contact ATP"><Icon icon="solar:letter-linear" aria-hidden="true" /></Link>
+        </div>
+      </div>
+      <nav className="clubFootCols" aria-label="Footer">
+        {groups.map(group => <div key={group.title}><h2>{group.title}</h2>{group.links.map(linkFor)}</div>)}
+      </nav>
+      <p className="clubFootSmall">© {new Date().getFullYear()} Amateur Tennis Pro, Abuja. <Link to="/privacy">Privacy</Link> <Link to="/terms">Terms</Link></p>
     </div>
-    <div className="footerBottom"><span>© {new Date().getFullYear()} Amateur Tennis Pro</span><span>Abuja, Nigeria</span><div><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link></div></div>
+    <p className="clubFootMark" aria-hidden="true"><span>Amateur</span><span>Tennis</span><span>Pro</span></p>
   </footer>;
 }

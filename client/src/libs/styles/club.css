@@ -1,0 +1,191 @@
+/* The club look for the public pages, taken from the ATP ROYALE shop.
+   Type: Archivo stretched wide and black for headlines, Italiana for the soft line,
+   DM Sans for everything you read or press. Shapes: slanted cuts and clipped corners.
+   Tennis green does the job the shop's gold does: the plus, the fine lines, the metal.
+   Everything is scoped to html.club, which the layout sets only outside the player
+   dashboard and the coach portal, so those keep their own look. */
+@import "@fontsource-variable/archivo/standard.css";
+@import "@fontsource-variable/archivo/standard-italic.css";
+@import "@fontsource-variable/dm-sans/wght.css";
+@import "@fontsource/italiana/400.css";
+
+html.club {
+  --bg: #050505;
+  --ink: #0b0b0b;
+  --surface: #111;
+  --surface-2: #171717;
+  --raise: #1e1e1e;
+  --text: #fff;
+  --soft: #c4c4c4;
+  --muted: #8a8a8a;
+  --line: #222;
+  --line-2: #2f2f2f;
+  --acc: #9be229;
+  --acc-hi: #d2f58c;
+  --acc-lo: #4f7d12;
+  --on-acc: #0a0a0a;
+  --warn: #ff8a75;
+  --metal: linear-gradient(100deg, #4f7d12 0%, #8fd420 24%, #e4fbb4 48%, #9be229 66%, #4f7d12 100%);
+  --display: 'Archivo Variable', 'Archivo', 'Arial Black', sans-serif;
+  --font: 'DM Sans Variable', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Italiana', 'Didot', Georgia, serif;
+  --ease: cubic-bezier(.77, 0, .18, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --gutter: clamp(16px, 4.4vw, 64px);
+  --max: 1400px;
+  --cut: 18px;
+  /* The older page styles read these; on the club pages they point at the dark palette. */
+  --atp-chalk: var(--bg);
+  --atp-mist: var(--surface);
+  --atp-line: var(--line-2);
+  --atp-muted: var(--muted);
+  --atp-lime: var(--acc);
+  --atp-blue: var(--acc);
+  --atp-body: var(--font);
+  --atp-display: var(--display);
+  --atp-gutter: var(--gutter);
+  color-scheme: dark;
+  background: var(--bg);
+}
+html.club body { background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+html.club * { font-family: var(--font); }
+html.club ::selection { background: var(--acc); color: var(--on-acc); }
+html.club :focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+html.club img { max-width: 100%; }
+html.club main { background: var(--bg); color: var(--text); }
+html.club h1, html.club h2, html.club h3 { letter-spacing: normal; }
+/* The old site-wide element rules (black links, 1.1rem paragraphs, padded sections) are
+   reset at zero specificity, so any class rule still wins. */
+html.club { --set-spacing: 0 var(--gutter); }
+:where(html.club) a { color: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
+:where(html.club) p { font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
+:where(html.club) h1, :where(html.club) h2, :where(html.club) h3 { font-size: inherit; line-height: inherit; font-weight: inherit; text-transform: none; }
+
+/* ---------- Headings: wide black capitals, then a soft serif line ---------- */
+html.club .clubLines { font-family: var(--display); font-weight: 900; font-stretch: 125%; text-transform: uppercase; letter-spacing: -0.015em; line-height: .9; font-size: clamp(34px, 3.4vw, 56px); margin: 0; color: var(--text); }
+html.club .clubLines .Ln { display: block; overflow: hidden; padding: .06em .12em .08em 0; margin-bottom: -.1em; font: inherit; }
+html.club .clubLines .LnIn { display: inline-block; transform-origin: 50% 100%; font: inherit; }
+html.club .clubLines em { font-family: var(--serif); font-style: normal; font-weight: 400; font-stretch: normal; text-transform: none; letter-spacing: -0.01em; font-size: 1.16em; line-height: .95; }
+html.club .clubMetal { background: var(--metal); background-size: 240% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: clubMetal 7s ease-in-out infinite; }
+@keyframes clubMetal { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+/* Section label: a green plus, a rule, then the words. */
+html.club .clubLabel { position: relative; display: flex; align-items: center; gap: 14px; margin: 0; font-family: var(--font); font-size: 11px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--text); }
+html.club .clubLabel::before { content: ''; flex: none; width: 38px; height: 1px; background: rgba(255, 255, 255, .45); }
+html.club .clubLabel::after { content: '+'; position: absolute; left: -2px; top: -17px; color: var(--acc); font-size: 15px; font-weight: 300; letter-spacing: 0; }
+
+/* ---------- Buttons: a pill with a round arrow that turns on hover ---------- */
+html.club .atpButton { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 16px; min-height: 54px; padding: 0 7px 0 28px; border-radius: 999px; border: 1px solid var(--text); background: var(--text); color: #0a0a0a; font-family: var(--font); font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; transform: none; box-shadow: none; transition: background-color .3s, color .3s, border-color .3s; }
+html.club .atpButton:not(:has(svg)) { padding-right: 28px; }
+html.club .atpButton svg { flex: none; width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: #0a0a0a; color: var(--text); font-size: inherit; transition: transform .5s var(--ease-out); }
+html.club .atpButton:hover { background: #ececec; transform: none; }
+html.club .atpButton:hover svg { transform: rotate(-45deg); }
+html.club .atpButton:disabled { background: var(--raise); border-color: var(--raise); color: var(--muted); cursor: not-allowed; }
+/* lime: the club's green, for the one action that matters most on a screen */
+html.club .atpButton.lime { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+html.club .atpButton.lime:hover { background: var(--acc-hi); border-color: var(--acc-hi); }
+html.club .atpButton.navy { background: var(--text); border-color: var(--text); color: #0a0a0a; }
+html.club .atpButton.ghost, html.club .atpButton.line { background: rgba(10, 10, 10, .28); color: var(--text); border-color: rgba(255, 255, 255, .32); }
+html.club .atpButton.ghost svg, html.club .atpButton.line svg { background: var(--text); color: #0a0a0a; }
+html.club .atpButton.ghost:hover, html.club .atpButton.line:hover { border-color: var(--text); background: rgba(255, 255, 255, .06); }
+
+/* ---------- Layout helpers ---------- */
+html.club .atpShell { width: 100%; max-width: calc(var(--max) + var(--gutter) * 2); margin-left: auto; margin-right: auto; padding-left: var(--gutter); padding-right: var(--gutter); }
+html.club .atpEmpty { border-top: 1px solid var(--line); padding: 40px 0; color: var(--muted); background: none; }
+
+/* Section heading: label and title on the left, a short line and an action on the right. */
+html.club .atpSectionHead { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .55fr); gap: 28px clamp(30px, 8vw, 120px); align-items: end; margin-bottom: clamp(34px, 4vw, 56px); color: var(--text); }
+html.club .atpSectionHead .clubLabel { margin-bottom: 26px; }
+html.club .atpSectionHead .clubLines { font-size: clamp(38px, 4.2vw, 68px); }
+html.club .atpSectionSide { display: grid; gap: 24px; justify-items: start; }
+html.club .atpSectionSide p { color: var(--soft); font-size: 15.5px; line-height: 1.65; max-width: 40ch; margin: 0; }
+
+/* ---------- Page header: words left, the photo right behind a slanted cut ---------- */
+html.club .atpPageHero { position: relative; min-height: 0; padding: 0; display: block; overflow: hidden; color: var(--text); background: radial-gradient(ellipse at 18% 0%, rgba(155, 226, 41, .09), transparent 55%), var(--bg); border-bottom: 1px solid var(--line); }
+html.club .atpPageHeroIn { max-width: calc(var(--max) + var(--gutter) * 2); margin: 0 auto; padding: 0 var(--gutter); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: stretch; }
+html.club .atpPageHeroCopy { padding: clamp(56px, 7vw, 112px) 0 clamp(44px, 5vw, 72px); align-self: end; }
+html.club .atpPageHeroCopy .clubLabel { margin-bottom: 28px; }
+html.club .atpPageHeroCopy .clubLines { font-size: clamp(50px, 6.4vw, 112px); line-height: .86; max-width: none; }
+html.club .atpPageHeroText { margin: 26px 0 0; color: var(--soft); font-size: 17px; line-height: 1.6; max-width: 46ch; }
+html.club .atpPageHeroActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+html.club .atpPageHeroPic { position: relative; min-height: clamp(320px, 36vw, 560px); margin-right: calc(var(--gutter) * -1); overflow: hidden; clip-path: polygon(clamp(60px, 9vw, 140px) 0, 100% 0, 100% 100%, 0 100%); background: var(--surface); }
+html.club .atpPageHeroPic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html.club .atpPageHeroPic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5, 5, 5, .35), transparent 40%); pointer-events: none; }
+html.club .atpPageHero.compact .atpPageHeroPic { min-height: clamp(280px, 30vw, 440px); }
+html.club .atpPageHero.noPic .atpPageHeroIn { grid-template-columns: 1fr; }
+html.club .heroBall { display: none; }
+
+/* ---------- Numbers strip ---------- */
+html.club .scoreTape { display: grid; grid-template-columns: repeat(4, 1fr); background: #090909; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--text); backdrop-filter: none; }
+html.club .scoreTape > div { position: relative; display: flex; align-items: center; gap: 18px; min-height: 0; padding: 30px var(--gutter); border-left: 1px solid var(--line); border-right: 0; }
+html.club .scoreTape > div::before { content: '+'; position: absolute; left: -5px; top: -11px; color: var(--acc); font-size: 15px; font-weight: 300; line-height: 1; }
+html.club .scoreTape > div:first-child { border-left: 0; }
+html.club .scoreTape > div:first-child::before { display: none; }
+html.club .scoreTape svg { flex: none; width: 26px; height: 26px; color: var(--text); font-size: inherit; }
+html.club .scoreTape p { margin: 0; }
+html.club .scoreTape strong { display: block; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 118%; font-size: 26px; line-height: 1; text-transform: uppercase; }
+html.club .scoreTape span { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+
+/* ---------- Photo cards ---------- */
+html.club .sportCard { --c: 26px; position: relative; display: flex; min-height: 440px; overflow: hidden; color: var(--text); text-decoration: none; background: var(--surface); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
+html.club .sportCardPic { position: absolute; inset: 0; overflow: hidden; }
+html.club .sportCardPic img { width: 100%; height: 100%; object-fit: cover; filter: saturate(.92); transition: transform .9s var(--ease-out), filter .6s; }
+html.club .sportCard:hover .sportCardPic img { transform: scale(1.05); filter: saturate(1.1); }
+html.club .sportCardShade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .86)); }
+html.club .sportCard > div { position: relative; z-index: 1; align-self: flex-end; padding: 28px; width: 100%; }
+html.club .sportCard small { color: var(--acc); font-size: 10.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
+html.club .sportCard h3 { margin: 10px 0 0; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 112%; text-transform: uppercase; font-size: clamp(26px, 2.4vw, 38px); line-height: .92; letter-spacing: -0.01em; }
+html.club .sportCard p { margin: 12px 0 0; color: #d8d8d8; max-width: 36ch; font-size: 14.5px; }
+html.club .sportCard em { position: relative; display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding-bottom: 6px; font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
+html.club .sportCard em::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--acc); transform: scaleX(.3); transform-origin: 0 50%; transition: transform .6s var(--ease-out); }
+html.club .sportCard:hover em::after { transform: scaleX(1); }
+html.club .sportCard em svg { position: static; width: 13px; height: 13px; font-size: inherit; }
+
+@media (max-width: 960px) {
+  html.club .atpPageHeroIn { grid-template-columns: 1fr; gap: 0; }
+  html.club .atpPageHeroCopy { padding: 44px 0 34px; }
+  html.club .atpPageHeroPic { min-height: 280px; margin: 0 calc(var(--gutter) * -1); clip-path: polygon(0 34px, 100% 0, 100% 100%, 0 100%); }
+  html.club .atpSectionHead { grid-template-columns: 1fr; }
+  html.club .scoreTape { grid-template-columns: 1fr 1fr; }
+  html.club .scoreTape > div:nth-child(3) { border-left: 0; }
+  html.club .scoreTape > div:nth-child(3)::before { display: none; }
+  html.club .scoreTape > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 560px) {
+  html.club .atpPageHeroCopy .clubLines { font-size: clamp(40px, 12.4vw, 64px); }
+  html.club .atpButton { min-height: 50px; padding-left: 22px; gap: 12px; }
+  html.club .atpButton svg { width: 36px; height: 36px; padding: 10px; }
+  html.club .scoreTape > div { padding: 22px 18px; gap: 12px; }
+  html.club .scoreTape strong { font-size: 21px; }
+  html.club .scoreTape span { font-size: 10px; letter-spacing: .14em; }
+  html.club .sportCard { min-height: 360px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.club .clubMetal { animation: none; }
+  html.club .atpButton svg, html.club .sportCardPic img { transition: none; }
+}
+
+/* ---------- ATP ROYALE banner and its one-time message ---------- */
+html.club .atpRoyaleBanner { background: radial-gradient(ellipse at 85% 50%, rgba(201, 162, 83, .12), transparent 55%), #080808; color: var(--text); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 0; padding: clamp(32px, 4vw, 52px) var(--gutter); }
+html.club .atpRoyaleBanner::before, html.club .atpRoyaleCourtLine { display: none; }
+html.club .atpRoyaleMark { border: 1px solid rgba(201, 162, 83, .45); background: #000; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+html.club .atpRoyaleBanner small { display: block; color: #c9a253; font: 600 10.5px var(--font); letter-spacing: .24em; text-transform: uppercase; }
+html.club .atpRoyaleBanner h2 { margin: 10px 0 10px; font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 118%; font-size: clamp(30px, 3.4vw, 54px); line-height: .9; letter-spacing: -0.015em; text-transform: uppercase; }
+html.club .atpRoyaleBanner p { color: var(--soft); font-size: 15px; }
+html.club .atpRoyaleBanner > a { min-height: 54px; padding: 0 7px 0 26px; gap: 16px; border-radius: 999px; background: var(--text); color: #0a0a0a; font: 700 12px var(--font); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; }
+html.club .atpRoyaleBanner > a svg { width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: #0a0a0a; color: var(--text); transition: transform .5s var(--ease-out); }
+html.club .atpRoyaleBanner > a:hover svg { transform: rotate(-45deg); }
+html.club .royalePopScrim { background: rgba(0, 0, 0, .72); }
+html.club .royalePop { --c: 26px; border-radius: 0; background: #0d0d0d; color: var(--text); border: 1px solid var(--line-2); clip-path: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c))); }
+html.club .royalePopArt { background: radial-gradient(ellipse at 50% 40%, #17130b, #030303 70%); }
+html.club .royalePopArt span { background: none; border-top: 1px solid rgba(201, 162, 83, .35); color: #c9a253; font: 600 10.5px var(--font); letter-spacing: .24em; text-transform: uppercase; }
+html.club .royalePopClose { color: var(--muted); }
+html.club .royalePopClose:hover { background: var(--raise); color: var(--text); }
+html.club .royalePopEyebrow { color: var(--muted); font: 600 10.5px var(--font); letter-spacing: .24em; text-transform: uppercase; }
+html.club .royalePop h2 { font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 118%; font-size: clamp(32px, 4vw, 48px); line-height: .9; letter-spacing: -0.015em; color: var(--text); }
+html.club .royalePopText { color: var(--soft); font-size: 15px; }
+html.club .royalePopPerks li { border-color: var(--line-2); color: var(--text); font-size: 12px; }
+html.club .royalePopPerks svg { color: #c9a253; }
+html.club .royalePopPrimary { min-height: 54px; padding: 0 7px 0 26px; gap: 16px; background: var(--text); color: #0a0a0a; font: 700 12px var(--font); letter-spacing: .16em; text-transform: uppercase; }
+html.club .royalePopPrimary svg { width: 40px; height: 40px; padding: 12px; border-radius: 50%; background: #0a0a0a; color: var(--text); }
+html.club .royalePopLater { color: var(--soft); font: 600 12px var(--font); letter-spacing: .14em; text-transform: uppercase; text-decoration-color: var(--acc); }

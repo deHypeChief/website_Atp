@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { getHonours, getPastTournaments, getReleasedDraws, getTour } from "../libs/api/api.endpoints";
 import { tourCategory, tourName, tournamentAction, upcomingTournaments } from "../libs/tournaments";
 import { useCopy, Lines } from "../libs/hooks/use-copy";
-import { AtpButton, PageHero, Reveal, SectionHeading } from "../components/system/system";
+import { AtpButton, Heading, Label, PageHero, Reveal, SectionHeading } from "../components/system/system";
 import heroImage from "../assets/brand/pro-serve.jpg";
 import winner1 from "../libs/images/imgUpdate/IMG-20241205-WA0011.jpg";
 import winner2 from "../libs/images/imgUpdate/IMG-20241205-WA0012.jpg";
@@ -49,14 +49,14 @@ export default function Tournament() {
 
   return <main className="editorialPage tournamentsV3">
     <PageHero eyebrow={copy("tournaments.hero.eyebrow","ATP competition")} title={<Lines>{copy("tournaments.hero.title","Put your game\non the line.")}</Lines>} text={copy("tournaments.hero.text","Organised match play for juniors and adults who want the focus, energy and growth that only competition brings.")} image={heroImage} actions={<AtpButton to="/login?redirect=%2Fu%2Ftournaments">{copy("tournaments.hero.cta","Enter a tournament")}</AtpButton>} />
-    <section className="eventCalendar pagePad">
-      <SectionHeading eyebrow={copy("tournaments.calendar.eyebrow","Competition calendar")} title={copy("tournaments.calendar.title","Your next match starts here.")} text={copy("tournaments.calendar.text","Choose an event that fits your level. ATP members can register from their player dashboard.")} />
+    <section className="clubSplit eventCalendar">
+      <div className="clubSplitIntro clubSticky"><Label>{copy("tournaments.calendar.eyebrow","Competition calendar")}</Label><Heading>{copy("tournaments.calendar.title","Your next match starts here.")}</Heading><p>{copy("tournaments.calendar.text","Choose an event that fits your level. ATP members can register from their player dashboard.")}</p></div>
       <div className="eventList">
         {isLoading ? <p className="pageState">Loading tournaments…</p> : upcoming.slice(0, 6).map((event, index) => { const action = tournamentAction(event, releasedDraws); return <Reveal key={event._id || index}><article className={action.live ? "isLive" : undefined}><span>{String(index + 1).padStart(2, "0")}</span><div><small>{action.live ? <><i className="liveDot" />Live now</> : tourCategory(event)}</small><h2>{tourName(event)}</h2></div><p><Icon icon="solar:calendar-linear" />{formatDate(event.startDate || event.date)}</p><p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p><AtpButton to={action.to} variant="ghost">{action.label}</AtpButton></article></Reveal>; })}
         {!isLoading && !upcoming.length && <div className="pageState">{copy("tournaments.calendar.empty","No tournament on right now.")}</div>}
       </div>
     </section>
-    <section className="championWall pagePad">
+    <section className="championWall atpShell">
       <SectionHeading light eyebrow={copy("tournaments.archive.eyebrow","Championship archive")} title={copy("tournaments.archive.title","Earned on court.")} text={copy("tournaments.archive.text","Every draw leaves a record. Meet the champions and finalists who raised the standard.")} />
       <div className="championArchive">
         {archive.map((item, index) => <Reveal key={item.key} delay={(index % 3) * 70}>
@@ -73,12 +73,12 @@ export default function Tournament() {
         </Reveal>)}
       </div>
     </section>
-    {past.length > 0 && <section className="eventCalendar pastTournaments pagePad">
-      <SectionHeading eyebrow={copy("tournaments.pastDraws.eyebrow","Past tournament draws")} title={copy("tournaments.pastDraws.title","Every draw, round by round.")} text={copy("tournaments.pastDraws.text","See how each tournament unfolded, from the first round to the final. Champions and finalists are in the championship archive.")} />
+    {past.length > 0 && <section className="clubSplit eventCalendar pastTournaments">
+      <div className="clubSplitIntro clubSticky"><Label>{copy("tournaments.pastDraws.eyebrow","Past tournament draws")}</Label><Heading>{copy("tournaments.pastDraws.title","Every draw, round by round.")}</Heading><p>{copy("tournaments.pastDraws.text","See how each tournament unfolded, from the first round to the final. Champions and finalists are in the championship archive.")}</p></div>
       <div className="eventList">
         {past.map((event, index) => <Reveal key={event.id}><article><span>{String(index + 1).padStart(2, "0")}</span><div><small>{tourCategory(event)}</small><h2>{event.name}</h2></div><p><Icon icon="solar:calendar-linear" />{formatDate(event.date)}</p><p><Icon icon="solar:map-point-linear" />{event.location || "ATP court"}</p><AtpButton to={`/draw/${event.id}`} variant="ghost">View draw</AtpButton></article></Reveal>)}
       </div>
     </section>}
-    <section className="registrationSteps pagePad"><SectionHeading eyebrow={copy("tournaments.entry.eyebrow","How to enter")} title={copy("tournaments.entry.title","Four steps to match day.")} /><div>{[["01", copy("tournaments.entry.stepOne","Create your account")], ["02", copy("tournaments.entry.stepTwo","Choose membership")], ["03", copy("tournaments.entry.stepThree","Book your tournament")], ["04", copy("tournaments.entry.stepFour","Show up ready")]].map((step) => <article key={step[0]}><span>{step[0]}</span><h3>{step[1]}</h3></article>)}</div></section>
+    <section className="registrationSteps atpShell"><SectionHeading eyebrow={copy("tournaments.entry.eyebrow","How to enter")} title={copy("tournaments.entry.title","Four steps to match day.")} /><div>{[["01", copy("tournaments.entry.stepOne","Create your account")], ["02", copy("tournaments.entry.stepTwo","Choose membership")], ["03", copy("tournaments.entry.stepThree","Book your tournament")], ["04", copy("tournaments.entry.stepFour","Show up ready")]].map((step) => <article key={step[0]}><span>{step[0]}</span><h3>{step[1]}</h3></article>)}</div></section>
   </main>;
 }
