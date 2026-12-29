@@ -69,3 +69,26 @@ export const getCoachApplyInfo = async () => (await publicApi.get("/coach-apply/
 export const sendCoachApplication = async (body) => (await publicApi.post("/coach-apply/", body)).data;
 export const uploadCoachApplyPhoto = async (file) => { const form = new FormData(); form.append("image", file); return (await publicApi.post("/coach-apply/photo", form)).data; };
 export const getCoachPaymentStatus = async (reference) => (await publicApi.get(`/coach-apply/status/${encodeURIComponent(reference)}`)).data;
+
+// Weekly tutorials: describe, upload straight to storage, then send for review.
+export const getCoachTutorials = () => get("/coach/portal/tutorials");
+export const startCoachTutorial = (body) => post("/coach/portal/tutorials", body);
+export const submitCoachTutorial = (id, durationSec) => post(`/coach/portal/tutorials/${id}/submit`, { durationSec });
+export const updateCoachTutorial = (id, body) => patch(`/coach/portal/tutorials/${id}`, body);
+export const deleteCoachTutorial = (id) => del(`/coach/portal/tutorials/${id}`);
+export const uploadCoachTutorialPoster = async (id, blob) => {
+  const form = new FormData();
+  form.append("image", blob, "cover.jpg");
+  return (await coachApi.post(`/coach/portal/tutorials/${id}/poster`, form, { headers: { "Content-Type": "multipart/form-data" } })).data;
+};
+/** PUTs the video to the signed storage address, reporting progress from 0 to 1. */
+export const putVideo = (url, file, headers, onProgress) => new Promise((resolve, reject) => {
+  const xhr = new XMLHttpRequest();
+  xhr.open("PUT", url);
+  Object.entries(headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+  xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
+  xhr.onerror = () => reject(new Error("The video couldn't upload. Check your connection and try again."));
+  xhr.onabort = () => reject(new Error("Upload cancelled"));
+  xhr.send(file);
+});

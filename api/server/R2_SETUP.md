@@ -7,8 +7,9 @@ content) are stored in a Cloudflare R2 bucket instead of on the API server's dis
 - `src/routes/uploads/plugin.ts` — `POST /uploads/image` and `DELETE /uploads/image`, admin-only.
 - Admin panel calls these through `api/admin/src/hooks/use-cloudinary.ts`.
 
-Uploads are proxied through the API server, so the browser never talks to R2 directly and
-no bucket CORS rules are needed.
+Image uploads are proxied through the API server. Coach tutorial videos are the exception:
+they are too big to pass through the server, so the coach's browser uploads them straight to
+R2 with a short-lived signed address. That needs the CORS rule in step 5.
 
 ## 1. Create the bucket
 
@@ -90,3 +91,22 @@ confirms the object landed.
   the configured public base are rejected, so it cannot be used to delete arbitrary keys.
   Nothing calls it yet — replacing an image in the admin panel leaves the old object in the
   bucket.
+
+
+## 5. CORS rule for coach videos
+
+Coach tutorial videos upload from the browser straight to R2. In the Cloudflare dashboard:
+**R2 → atp-images → Settings → CORS policy → Add CORS policy**, and paste:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://atpinternational.org", "https://www.atpinternational.org"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["content-type"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Without it, a coach's upload stops with "The video couldn't upload" and nothing is stored.

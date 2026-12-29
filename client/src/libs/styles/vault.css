@@ -87,3 +87,30 @@
   .vaultStep.next{grid-column:2;justify-self:end}
 }
 @media(prefers-reduced-motion:reduce){.vaultSkeleton{animation:none}.vaultCard,.vaultPhoto img{transition:none}.vaultCard:hover{transform:none}}
+
+/* Vault tabs and coach tutorials */
+.vaultTabs{display:flex;gap:6px;margin-bottom:28px;padding:5px;width:max-content;max-width:100%;border:1px solid rgba(255,255,255,.12);border-radius:999px;overflow-x:auto}
+.vaultTabs a{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;color:#dfe7ee;font:800 .82rem var(--atp-body);text-decoration:none;white-space:nowrap}
+.vaultTabs a.active{background:var(--atp-lime);color:var(--atp-navy)}
+.vaultTabs a:not(.active):hover{color:var(--atp-lime)}
+.tutorialCard .vaultCardPic{aspect-ratio:16/9}
+.tutorialPlay{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:rgba(155,226,41,.92);color:var(--atp-navy);font-size:1.6rem;transform:translate(-50%,-50%);transition:transform .25s ease}
+.tutorialCard:hover .tutorialPlay{transform:translate(-50%,-50%) scale(1.08)}
+.tutorialBy{display:flex;align-items:center;gap:8px;margin-top:4px;color:#d5e0e8;font-size:.82rem;font-weight:700}
+.tutorialBy img,.tutorialBy svg{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.tutorialWatch{display:grid;gap:22px;padding-top:clamp(110px,12vw,150px)}
+.tutorialVideo{width:100%;max-height:78vh;aspect-ratio:16/9;border-radius:16px;background:#000}
+.tutorialMeta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:28px;align-items:start}
+.tutorialMeta h1{margin:6px 0 8px;color:#fff;font:800 clamp(1.6rem,3.4vw,2.6rem)/1.1 var(--atp-display);text-transform:none}
+.tutorialDesc{max-width:65ch;margin-top:12px;color:#d5e0e8;font-size:1rem;line-height:1.65;white-space:pre-line}
+.tutorialShare{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:10px 18px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:transparent;color:#fff;font:800 .8rem var(--atp-body);cursor:pointer}
+.tutorialCoach{display:flex;gap:14px;padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.04);color:#fff;text-decoration:none}
+.tutorialCoach:hover{border-color:rgba(155,226,41,.5)}
+.tutorialCoach img,.tutorialCoach>span{flex:none;width:64px;height:64px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#0d2740;font-size:1.6rem}
+.tutorialCoach div{display:grid;gap:3px}
+.tutorialCoach small{color:#9fb3c3;font-size:.72rem;font-weight:700}
+.tutorialCoach strong{font-size:1rem}
+.tutorialCoach em{color:#9fb3c3;font-size:.8rem;font-style:normal}
+.tutorialCoach b{display:inline-flex;align-items:center;gap:6px;margin-top:6px;color:var(--atp-lime);font-size:.8rem}
+.tutorialMoreTitle{margin:18px 0 0;color:#fff;font:800 1.3rem var(--atp-display);text-transform:none}
+@media(max-width:860px){.tutorialMeta{grid-template-columns:1fr}}

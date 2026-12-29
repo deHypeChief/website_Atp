@@ -8,6 +8,7 @@ import { useCopy } from "../libs/hooks/use-copy";
 import { PageHero } from "../components/system/system";
 import heroImage from "../assets/brand/club-community.jpg";
 import { albumDate } from "../components/vault/date";
+import VaultTabs from "../components/vault/tabs";
 import "../libs/styles/vault.css";
 
 
@@ -38,6 +39,7 @@ export default function VaultPage() {
       image={heroImage}
     />
     <section className="vaultShell atpShell">
+      <VaultTabs />
       {isLoading
         ? <div className="vaultGrid">{Array.from({ length: 6 }, (_, i) => <i className="vaultSkeleton" key={i} />)}</div>
         : isError

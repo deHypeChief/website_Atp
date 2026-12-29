@@ -455,3 +455,15 @@ export const uploadVaultPhoto = async (id: string, photo: { full: Blob, thumb: B
 export const captionVaultPhoto = async (id: string, photoId: string, caption: string) => (await api.patch(`/vault/admin/${id}/photos/${photoId}`, { caption })).data as { message: string }
 export const deleteVaultPhoto = async (id: string, photoId: string) => (await api.delete(`/vault/admin/${id}/photos/${photoId}`)).data as { message: string, count: number }
 export const orderVaultPhotos = async (id: string, photoIds: string[]) => (await api.put(`/vault/admin/${id}/order`, { photoIds })).data as { message: string, album: VaultAlbum }
+
+// Coach tutorials: review queue
+export type Tutorial = {
+  id: string, title: string, description: string, topic: string, level: string, status: 'pending' | 'approved' | 'changes',
+  videoUrl: string, posterUrl: string, durationSec: number, sizeBytes: number, reviewNote: string,
+  submittedAt: string | null, publishedAt: string | null, createdAt: string, views: number,
+  coach?: { id: string, name: string, title: string, photo: string } | null,
+}
+export const getTutorialQueue = async () => (await api.get('/tutorials/admin')).data as { tutorials: Tutorial[], week: { id: string, name: string, posted: boolean }[] }
+export const approveTutorial = async (id: string) => (await api.post(`/tutorials/admin/${id}/approve`)).data as { message: string, tutorial: Tutorial }
+export const sendBackTutorial = async (id: string, note: string) => (await api.post(`/tutorials/admin/${id}/send-back`, { note })).data as { message: string, tutorial: Tutorial }
+export const deleteTutorial = async (id: string) => (await api.delete(`/tutorials/admin/${id}`)).data as { message: string }

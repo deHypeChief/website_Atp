@@ -827,3 +827,16 @@ html.portal .ledEmpty { border: 1px dashed var(--line-2); background: var(--surf
 html.portal .ledEmpty>svg { color: var(--sky); }
 html.portal .ledEmpty p { color: var(--muted); }
 html.portal .ledFootnote { color: var(--muted); }
+
+/* Coach tutorials in the dark portal */
+html.portal .tutorialRow { background: var(--surface); border-color: var(--line-2); }
+html.portal .tutorialInfo strong { color: var(--text); }
+html.portal .tutorialWeek { background: rgba(255, 200, 80, .1); color: var(--text); border: 1px solid rgba(255, 200, 80, .25); }
+html.portal .tutorialWeek.done { background: rgba(155, 226, 41, .1); border-color: rgba(155, 226, 41, .3); }
+html.portal .tutorialWeek>svg { color: var(--lime, #9be229); }
+html.portal .tutorialWeek button { background: var(--lime, #9be229); color: #06182e; }
+html.portal .tutorialFile { border-color: var(--line-2); color: var(--text); }
+html.portal .tutorialFile>svg { color: var(--sky); }
+html.portal .tutorialFile small { color: var(--muted); }
+html.portal .tutorialProgress { background: var(--surface); }
+html.portal .tutorialNote { background: rgba(255, 138, 117, .1); color: #ffb3a3; }

@@ -33,6 +33,7 @@ import matchCentrePlugin from "./routes/matchCentre/plugin";
 import drawPlugin from "./routes/draw/plugin";
 import honoursPlugin from "./routes/honours/plugin";
 import vaultPlugin from "./routes/vault/plugin";
+import tutorialsPlugin from "./routes/tutorials/plugin";
 import perksPlugin from "./routes/perks/plugin";
 import coachPortalPlugin from "./routes/coachPortal/plugin";
 
@@ -125,6 +126,7 @@ app
   .use(drawPlugin)
   .use(honoursPlugin)
   .use(vaultPlugin)
+  .use(tutorialsPlugin)
   .use(perksPlugin)
   .use(coachPortalPlugin)
   .use(coachApply)

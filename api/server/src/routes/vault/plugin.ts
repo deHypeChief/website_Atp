@@ -13,6 +13,8 @@ const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "
 // The photos that used to make up the flat gallery appear as one album, so nothing already
 // on the website disappears when the vault replaces it.
 const LEGACY_SLUG = "club-moments";
+// /vault/tutorials is the coach tutorials page, so no album may take that address.
+const RESERVED = new Set([LEGACY_SLUG, "tutorials"]);
 
 /** "ATP Junior Championship 2026" → "atp-junior-championship-2026" */
 export function slugify(title: string) {
@@ -25,7 +27,7 @@ async function uniqueSlug(title: string, exceptId?: string) {
     const base = slugify(title);
     for (let n = 1; n < 500; n++) {
         const slug = n === 1 ? base : `${base}-${n}`;
-        if (slug === LEGACY_SLUG) continue;
+        if (RESERVED.has(slug)) continue;
         const clash = await VaultAlbum.findOne({ slug, ...(exceptId ? { _id: { $ne: exceptId } } : {}) }).select("_id").lean();
         if (!clash) return slug;
     }

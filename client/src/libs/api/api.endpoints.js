@@ -426,3 +426,8 @@ export const getMyTraining = async () => (await api.get("/training/me")).data;
 // Picture vault: published albums and one album's photos.
 export const getVaultAlbums = async () => (await api.get('/vault')).data;
 export const getVaultAlbum = async slug => (await api.get(`/vault/album/${encodeURIComponent(slug)}`)).data.album;
+
+// Coach tutorials (free weekly videos, shown in the picture vault once approved).
+export const getTutorials = async () => (await api.get('/tutorials')).data;
+export const getTutorial = async id => (await api.get(`/tutorials/${encodeURIComponent(id)}`)).data;
+export const countTutorialView = id => api.post(`/tutorials/${encodeURIComponent(id)}/view`).catch(() => null);

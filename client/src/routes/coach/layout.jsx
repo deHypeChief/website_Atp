@@ -14,6 +14,7 @@ const nav = [
   { label: "Schedule", to: "/coach/schedule", icon: "solar:calendar-linear" },
   { label: "Messages", to: "/coach/messages", icon: "solar:letter-linear" },
   { label: "Free sessions", to: "/coach/free-sessions", icon: "solar:gift-linear", badge: "freeSessionRequests" },
+  { label: "Tutorials", to: "/coach/tutorials", icon: "solar:videocamera-record-linear" },
   { label: "Reviews", to: "/coach/reviews", icon: "solar:star-linear" },
   { label: "My profile", to: "/coach/profile", icon: "solar:user-id-linear" },
 ];

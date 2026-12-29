@@ -1,4 +1,5 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 // Values that are still the placeholders shipped in .env count as "not configured",
 // otherwise uploads fail against Cloudflare with a confusing signature error.
@@ -68,3 +69,25 @@ export const deleteFromR2 = async (key: string) => {
 };
 
 export default r2;
+
+/**
+ * A short-lived address the browser can PUT one file to, straight into R2. Used for coach
+ * videos, which are too big to pass through the API server. The bucket needs a CORS rule
+ * that allows PUT from the website (see R2_SETUP.md).
+ */
+export const presignUpload = async (key: string, contentType: string, expiresIn = 3600) => {
+    if (!r2) throw new Error('Cloudflare R2 is not configured');
+    return getSignedUrl(r2, new PutObjectCommand({ Bucket: r2Bucket, Key: key, ContentType: contentType }), { expiresIn });
+};
+
+/** Size and type of a stored object, or null when it isn't there. */
+export const headObject = async (key: string): Promise<{ size: number, type: string } | null> => {
+    if (!r2) throw new Error('Cloudflare R2 is not configured');
+    try {
+        const r = await r2.send(new HeadObjectCommand({ Bucket: r2Bucket, Key: key }));
+        return { size: Number(r.ContentLength || 0), type: String(r.ContentType || '') };
+    } catch (error: any) {
+        if (error?.$metadata?.httpStatusCode === 404 || error?.name === 'NotFound') return null;
+        throw error;
+    }
+};

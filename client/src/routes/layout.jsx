@@ -9,7 +9,6 @@ import Tournament from "./tornament";
 import Coaching from "./coaching";
 import Dashboard from "./user/dashboard"
 import YourTicket from "./user/ticket"
-import Videos from "./videos";
 import NotFound from "./notFound";
 import CoachInfo from "./coachId";
 import About from "./about";
@@ -35,6 +34,8 @@ import LeaderboardPage from "./leaderboard";
 import PlayerLeaderboard from "./user/leaderboardPage";
 import VaultPage from "./vault";
 import VaultAlbumPage from "./vaultAlbum";
+import TutorialsPage from "./tutorials";
+import TutorialPage from "./tutorial";
 import FriendlyMatches from "./user/matchesPage";
 import DrawPage from "./draw";
 import CoachLayout from "./coach/layout";
@@ -47,6 +48,7 @@ import CoachMessages from "./coach/messages";
 import CoachReviews from "./coach/reviews";
 import CoachFreeSessions from "./coach/freeSessions";
 import CoachProfile from "./coach/profile";
+import CoachTutorials from "./coach/tutorials";
 import LiveScoreTicker from "../components/system/live-score-ticker";
 import { ScrollToTop } from "../libs/hooks/use-scrollTop";
 import "../libs/styles/routes-v2.css";
@@ -91,6 +93,8 @@ export default function App() {
                     <Route path="/leaderboard" element={<LeaderboardPage />} />
                     <Route path="/draw/:tournamentId" element={<DrawPage />} />
                     <Route path="/vault" element={<VaultPage />} />
+                    <Route path="/vault/tutorials" element={<TutorialsPage />} />
+                    <Route path="/vault/tutorials/:id" element={<TutorialPage />} />
                     <Route path="/vault/:slug" element={<VaultAlbumPage />} />
                     <Route path="/gallery" element={<Navigate to="/vault" replace />} />
                     <Route path="/cart" element={<ShopRedirect path="/cart" />} />
@@ -104,7 +108,7 @@ export default function App() {
                         <Route index element={<Coaching />} />
                         <Route path="/coaching/:id" element={<CoachInfo />} />
                     </Route>
-                    <Route path="/videos" element={<Videos />} />
+                    <Route path="/videos" element={<Navigate to="/vault/tutorials" replace />} />
                     <Route path="/contact" element={<ContactUs />} />
                     <Route path="/u" element={<DashboardLayout />}>
                         <Route index element={<Dashboard />} />
@@ -134,6 +138,7 @@ export default function App() {
                         <Route path="/coach/schedule" element={<CoachSchedule />} />
                         <Route path="/coach/messages" element={<CoachMessages />} />
                         <Route path="/coach/free-sessions" element={<CoachFreeSessions />} />
+                        <Route path="/coach/tutorials" element={<CoachTutorials />} />
                         <Route path="/coach/reviews" element={<CoachReviews />} />
                         <Route path="/coach/profile" element={<CoachProfile />} />
                     </Route>

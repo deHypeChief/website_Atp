@@ -1,6 +1,6 @@
 import {
     BarChart3, BrainCircuit, Crown, Gift, Images, Link2, ListOrdered, MessagesSquare, Newspaper, Package,
-    PanelsTopLeft, Receipt, Settings, Store, Swords, ShoppingBag, Sun, Trophy, UserCog, Users, Tags, WalletCards,
+    PanelsTopLeft, Receipt, Settings, Store, Swords, ShoppingBag, Sun, Trophy, UserCog, Users, Tags, Video, WalletCards,
 } from "lucide-react"
 import type { ComponentType } from "react"
 
@@ -40,6 +40,7 @@ export const NAV: NavSection[] = [
             { label: "Coaches", to: "/coaching/coaches", icon: UserCog },
             { label: "Training packages", to: "/coaching/packages", icon: Package },
             { label: "Free sessions", to: "/coaching/free-sessions", icon: Gift },
+            { label: "Tutorials", to: "/coaching/tutorials", icon: Video },
         ],
     },
     {

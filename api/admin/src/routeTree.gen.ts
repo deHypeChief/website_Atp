@@ -20,6 +20,7 @@ import { Route as AdminVendorsRouteImport } from './routes/_admin/vendors'
 import { Route as AdminCoachingCoachesRouteImport } from './routes/_admin/coaching/coaches'
 import { Route as AdminCoachingFreeSessionsRouteImport } from './routes/_admin/coaching/free-sessions'
 import { Route as AdminCoachingPackagesRouteImport } from './routes/_admin/coaching/packages'
+import { Route as AdminCoachingTutorialsRouteImport } from './routes/_admin/coaching/tutorials'
 import { Route as AdminCommunityIndexRouteImport } from './routes/_admin/community/index'
 import { Route as AdminCommunityPollsRouteImport } from './routes/_admin/community/polls'
 import { Route as AdminMoneyPaymentsRouteImport } from './routes/_admin/money/payments'
@@ -92,6 +93,11 @@ const AdminCoachingFreeSessionsRoute =
 const AdminCoachingPackagesRoute = AdminCoachingPackagesRouteImport.update({
   id: '/coaching/packages',
   path: '/coaching/packages',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCoachingTutorialsRoute = AdminCoachingTutorialsRouteImport.update({
+  id: '/coaching/tutorials',
+  path: '/coaching/tutorials',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminCommunityIndexRoute = AdminCommunityIndexRouteImport.update({
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/coaching/tutorials': typeof AdminCoachingTutorialsRoute
   '/community/polls': typeof AdminCommunityPollsRoute
   '/money/payments': typeof AdminMoneyPaymentsRoute
   '/money/perks': typeof AdminMoneyPerksRoute
@@ -231,6 +238,7 @@ export interface FileRoutesByTo {
   '/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/coaching/tutorials': typeof AdminCoachingTutorialsRoute
   '/community/polls': typeof AdminCommunityPollsRoute
   '/money/payments': typeof AdminMoneyPaymentsRoute
   '/money/perks': typeof AdminMoneyPerksRoute
@@ -263,6 +271,7 @@ export interface FileRoutesById {
   '/_admin/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/_admin/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/_admin/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/_admin/coaching/tutorials': typeof AdminCoachingTutorialsRoute
   '/_admin/community/polls': typeof AdminCommunityPollsRoute
   '/_admin/money/payments': typeof AdminMoneyPaymentsRoute
   '/_admin/money/perks': typeof AdminMoneyPerksRoute
@@ -295,6 +304,7 @@ export interface FileRouteTypes {
     | '/coaching/coaches'
     | '/coaching/free-sessions'
     | '/coaching/packages'
+    | '/coaching/tutorials'
     | '/community/polls'
     | '/money/payments'
     | '/money/perks'
@@ -325,6 +335,7 @@ export interface FileRouteTypes {
     | '/coaching/coaches'
     | '/coaching/free-sessions'
     | '/coaching/packages'
+    | '/coaching/tutorials'
     | '/community/polls'
     | '/money/payments'
     | '/money/perks'
@@ -356,6 +367,7 @@ export interface FileRouteTypes {
     | '/_admin/coaching/coaches'
     | '/_admin/coaching/free-sessions'
     | '/_admin/coaching/packages'
+    | '/_admin/coaching/tutorials'
     | '/_admin/community/polls'
     | '/_admin/money/payments'
     | '/_admin/money/perks'
@@ -458,6 +470,13 @@ declare module '@tanstack/react-router' {
       path: '/coaching/packages'
       fullPath: '/coaching/packages'
       preLoaderRoute: typeof AdminCoachingPackagesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/coaching/tutorials': {
+      id: '/_admin/coaching/tutorials'
+      path: '/coaching/tutorials'
+      fullPath: '/coaching/tutorials'
+      preLoaderRoute: typeof AdminCoachingTutorialsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_admin/community/': {
@@ -599,6 +618,7 @@ interface AdminRouteChildren {
   AdminCoachingCoachesRoute: typeof AdminCoachingCoachesRoute
   AdminCoachingFreeSessionsRoute: typeof AdminCoachingFreeSessionsRoute
   AdminCoachingPackagesRoute: typeof AdminCoachingPackagesRoute
+  AdminCoachingTutorialsRoute: typeof AdminCoachingTutorialsRoute
   AdminCommunityPollsRoute: typeof AdminCommunityPollsRoute
   AdminMoneyPaymentsRoute: typeof AdminMoneyPaymentsRoute
   AdminMoneyPerksRoute: typeof AdminMoneyPerksRoute
@@ -629,6 +649,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCoachingCoachesRoute: AdminCoachingCoachesRoute,
   AdminCoachingFreeSessionsRoute: AdminCoachingFreeSessionsRoute,
   AdminCoachingPackagesRoute: AdminCoachingPackagesRoute,
+  AdminCoachingTutorialsRoute: AdminCoachingTutorialsRoute,
   AdminCommunityPollsRoute: AdminCommunityPollsRoute,
   AdminMoneyPaymentsRoute: AdminMoneyPaymentsRoute,
   AdminMoneyPerksRoute: AdminMoneyPerksRoute,
