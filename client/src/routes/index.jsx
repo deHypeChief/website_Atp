@@ -355,11 +355,11 @@ export default function Home(){
    <div className="clubLooksHead">
     <div><Label>{copy("home.youth.eyebrow","Junior tennis")}</Label><Heading>{copy("home.youth.title","Confidence starts here.")}</Heading></div>
     <p>{copy("home.youth.text","Our junior pathway gives young players the coaching, movement skills and encouragement to enjoy the game for life.")}</p>
-    <AtpButton to="/gallery" variant="ghost">{copy("home.youth.cta","See the gallery")}</AtpButton>
+    <AtpButton to="/vault" variant="ghost">{copy("home.youth.cta","Open the picture vault")}</AtpButton>
    </div>
    <div className="clubLookRail"><div className="clubLookTrack">
     <div className="clubLookNote"><strong>{copy("home.youth.badgeValue","8–17")}</strong><span>{copy("home.youth.badgeLabel","Age-aware development")}</span></div>
-    {youthShots.map((shot,n)=><Link key={shot} className={`clubShot S${n%4}`} to="/gallery" aria-label={n===0?"Open the gallery":undefined} tabIndex={n===0?undefined:-1}><img src={shot} alt="" loading="lazy"/></Link>)}
+    {youthShots.map((shot,n)=><Link key={shot} className={`clubShot S${n%4}`} to="/vault" aria-label={n===0?"Open the picture vault":undefined} tabIndex={n===0?undefined:-1}><img src={shot} alt="" loading="lazy"/></Link>)}
    </div></div>
   </section>
 

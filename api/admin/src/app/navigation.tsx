@@ -73,7 +73,8 @@ export const NAV: NavSection[] = [
         label: "Website", items: [
             { label: "Site content", to: "/website/text", icon: PanelsTopLeft },
             { label: "News", to: "/website/news", icon: Newspaper },
-            { label: "Gallery", to: "/website/gallery", icon: Images },
+            { label: "Picture vault", to: "/website/vault", icon: Images },
+            { label: "Club moments", to: "/website/gallery", icon: Images },
         ],
     },
     {

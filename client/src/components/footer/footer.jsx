@@ -8,7 +8,7 @@ import { StockPhoto } from "../system/system";
 
 const groups = [
   { title: "Play", links: [["Training", "/coaching"], ["Tournaments", "/tournaments"], ["Leaderboard", "/leaderboard"], ["Community", "/community"], ["Membership", "/membership/adult"]] },
-  { title: "Explore", links: [["About ATP", "/about"], ["Gallery", "/gallery"], ["News", "/news"], ["ATP ROYALE", { shop: "/" }], ["Contact", "/contact"]] },
+  { title: "Explore", links: [["About ATP", "/about"], ["Picture vault", "/vault"], ["News", "/news"], ["ATP ROYALE", { shop: "/" }], ["Contact", "/contact"]] },
   { title: "Player", links: [["Dashboard", "/u"], ["My coach", "/u/coach"], ["Tickets", "/u/tickets"], ["Orders", { shop: "/orders" }]] },
   { title: "Work with ATP", links: [["Coach sign-in", "/coach/login"], ["Coach with ATP", "/coach/apply"]] },
 ];

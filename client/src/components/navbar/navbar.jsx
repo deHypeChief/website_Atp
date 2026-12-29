@@ -92,7 +92,7 @@ export default function Navbar() {
         </nav>
         <div className="clubDrawerQuick">
           <Link to="/about" onClick={close}><Icon icon="solar:tennis-2-linear" aria-hidden="true" />About ATP</Link>
-          <Link to="/gallery" onClick={close}><Icon icon="solar:gallery-wide-linear" aria-hidden="true" />Gallery</Link>
+          <Link to="/vault" onClick={close}><Icon icon="solar:gallery-wide-linear" aria-hidden="true" />Picture vault</Link>
           <Link to="/membership/adult" onClick={close}><Icon icon="solar:medal-ribbons-star-linear" aria-hidden="true" />Membership</Link>
           <Link to="/contact" onClick={close}><Icon icon="solar:letter-linear" aria-hidden="true" />Contact</Link>
         </div>

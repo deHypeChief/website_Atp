@@ -431,3 +431,27 @@ export const saveCoachFee = async (body: CoachFee) => (await api.put(`/coach-app
 export const getCoachApplications = async () => (await api.get(`/coach-apply/admin/applications`)).data.applications as CoachApplicationRow[]
 export const approveCoachApplication = async ({ id, level }: { id: string, level: string }) => (await api.post(`/coach-apply/admin/applications/${id}/approve`, { level })).data
 export const rejectCoachApplication = async ({ id, reason }: { id: string, reason: string }) => (await api.post(`/coach-apply/admin/applications/${id}/reject`, { reason })).data
+
+// Picture vault (/vault on the website)
+export type VaultPhoto = { id: string, url: string, thumbUrl: string, width: number, height: number, caption: string }
+export type VaultAlbum = {
+  id: string, slug: string, title: string, date: string | null, place: string, story: string, tags: string[],
+  published: boolean, count: number, cover: { id: string, url: string, thumbUrl: string } | null, photos?: VaultPhoto[],
+}
+export type VaultAlbumInput = { title?: string, date?: string | null, place?: string, story?: string, tags?: string[], cover?: string | null, published?: boolean }
+export const getVaultAlbums = async () => (await api.get('/vault/admin')).data as { albums: VaultAlbum[], tags: string[] }
+export const getVaultAlbum = async (id: string) => (await api.get(`/vault/admin/${id}`)).data.album as VaultAlbum
+export const createVaultAlbum = async (input: VaultAlbumInput & { title: string }) => (await api.post('/vault/admin', input)).data as { message: string, album: VaultAlbum }
+export const updateVaultAlbum = async (id: string, input: VaultAlbumInput) => (await api.patch(`/vault/admin/${id}`, input)).data as { message: string, album: VaultAlbum }
+export const deleteVaultAlbum = async (id: string) => (await api.delete(`/vault/admin/${id}`)).data as { message: string }
+export const uploadVaultPhoto = async (id: string, photo: { full: Blob, thumb: Blob, width: number, height: number, name: string }) => {
+  const form = new FormData()
+  form.append('image', photo.full, photo.name)
+  form.append('thumb', photo.thumb, `thumb-${photo.name}`)
+  form.append('width', String(photo.width))
+  form.append('height', String(photo.height))
+  return (await api.post(`/vault/admin/${id}/photos`, form, { headers: { 'Content-Type': 'multipart/form-data' } })).data as { message: string, photo: VaultPhoto, count: number }
+}
+export const captionVaultPhoto = async (id: string, photoId: string, caption: string) => (await api.patch(`/vault/admin/${id}/photos/${photoId}`, { caption })).data as { message: string }
+export const deleteVaultPhoto = async (id: string, photoId: string) => (await api.delete(`/vault/admin/${id}/photos/${photoId}`)).data as { message: string, count: number }
+export const orderVaultPhotos = async (id: string, photoIds: string[]) => (await api.put(`/vault/admin/${id}/order`, { photoIds })).data as { message: string, album: VaultAlbum }

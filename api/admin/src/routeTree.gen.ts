@@ -35,6 +35,7 @@ import { Route as AdminTournamentsFriendliesRouteImport } from './routes/_admin/
 import { Route as AdminTournamentsRankingsRouteImport } from './routes/_admin/tournaments/rankings'
 import { Route as AdminWebsiteGalleryRouteImport } from './routes/_admin/website/gallery'
 import { Route as AdminWebsiteTextRouteImport } from './routes/_admin/website/text'
+import { Route as AdminWebsiteVaultRouteImport } from './routes/_admin/website/vault'
 import { Route as AdminWebsiteNewsIndexRouteImport } from './routes/_admin/website/news/index'
 import { Route as AdminWebsiteNewsNewRouteImport } from './routes/_admin/website/news/new'
 
@@ -173,6 +174,11 @@ const AdminWebsiteTextRoute = AdminWebsiteTextRouteImport.update({
   path: '/website/text',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminWebsiteVaultRoute = AdminWebsiteVaultRouteImport.update({
+  id: '/website/vault',
+  path: '/website/vault',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminWebsiteNewsIndexRoute = AdminWebsiteNewsIndexRouteImport.update({
   id: '/website/news/',
   path: '/website/news/',
@@ -207,6 +213,7 @@ export interface FileRoutesByFullPath {
   '/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/website/gallery': typeof AdminWebsiteGalleryRoute
   '/website/text': typeof AdminWebsiteTextRoute
+  '/website/vault': typeof AdminWebsiteVaultRoute
   '/community/': typeof AdminCommunityIndexRoute
   '/players/': typeof AdminPlayersIndexRoute
   '/tournaments/': typeof AdminTournamentsIndexRoute
@@ -236,6 +243,7 @@ export interface FileRoutesByTo {
   '/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/website/gallery': typeof AdminWebsiteGalleryRoute
   '/website/text': typeof AdminWebsiteTextRoute
+  '/website/vault': typeof AdminWebsiteVaultRoute
   '/community': typeof AdminCommunityIndexRoute
   '/players': typeof AdminPlayersIndexRoute
   '/tournaments': typeof AdminTournamentsIndexRoute
@@ -267,6 +275,7 @@ export interface FileRoutesById {
   '/_admin/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/_admin/website/gallery': typeof AdminWebsiteGalleryRoute
   '/_admin/website/text': typeof AdminWebsiteTextRoute
+  '/_admin/website/vault': typeof AdminWebsiteVaultRoute
   '/_admin/community/': typeof AdminCommunityIndexRoute
   '/_admin/players/': typeof AdminPlayersIndexRoute
   '/_admin/tournaments/': typeof AdminTournamentsIndexRoute
@@ -298,6 +307,7 @@ export interface FileRouteTypes {
     | '/tournaments/rankings'
     | '/website/gallery'
     | '/website/text'
+    | '/website/vault'
     | '/community/'
     | '/players/'
     | '/tournaments/'
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/tournaments/rankings'
     | '/website/gallery'
     | '/website/text'
+    | '/website/vault'
     | '/community'
     | '/players'
     | '/tournaments'
@@ -357,6 +368,7 @@ export interface FileRouteTypes {
     | '/_admin/tournaments/rankings'
     | '/_admin/website/gallery'
     | '/_admin/website/text'
+    | '/_admin/website/vault'
     | '/_admin/community/'
     | '/_admin/players/'
     | '/_admin/tournaments/'
@@ -553,6 +565,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWebsiteTextRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/website/vault': {
+      id: '/_admin/website/vault'
+      path: '/website/vault'
+      fullPath: '/website/vault'
+      preLoaderRoute: typeof AdminWebsiteVaultRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/website/news/': {
       id: '/_admin/website/news/'
       path: '/website/news'
@@ -592,6 +611,7 @@ interface AdminRouteChildren {
   AdminTournamentsRankingsRoute: typeof AdminTournamentsRankingsRoute
   AdminWebsiteGalleryRoute: typeof AdminWebsiteGalleryRoute
   AdminWebsiteTextRoute: typeof AdminWebsiteTextRoute
+  AdminWebsiteVaultRoute: typeof AdminWebsiteVaultRoute
   AdminCommunityIndexRoute: typeof AdminCommunityIndexRoute
   AdminPlayersIndexRoute: typeof AdminPlayersIndexRoute
   AdminTournamentsIndexRoute: typeof AdminTournamentsIndexRoute
@@ -621,6 +641,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminTournamentsRankingsRoute: AdminTournamentsRankingsRoute,
   AdminWebsiteGalleryRoute: AdminWebsiteGalleryRoute,
   AdminWebsiteTextRoute: AdminWebsiteTextRoute,
+  AdminWebsiteVaultRoute: AdminWebsiteVaultRoute,
   AdminCommunityIndexRoute: AdminCommunityIndexRoute,
   AdminPlayersIndexRoute: AdminPlayersIndexRoute,
   AdminTournamentsIndexRoute: AdminTournamentsIndexRoute,

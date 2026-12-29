@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { BrowserRouter, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { isOutdated } from "../libs/freshness";
 import Home from "./index";
@@ -33,7 +33,8 @@ import Community from "./community";
 import PlayerCommunity from "./user/community";
 import LeaderboardPage from "./leaderboard";
 import PlayerLeaderboard from "./user/leaderboardPage";
-import GalleryPage from "./gallery";
+import VaultPage from "./vault";
+import VaultAlbumPage from "./vaultAlbum";
 import FriendlyMatches from "./user/matchesPage";
 import DrawPage from "./draw";
 import CoachLayout from "./coach/layout";
@@ -89,7 +90,9 @@ export default function App() {
                     <Route path="/community" element={<Community />} />
                     <Route path="/leaderboard" element={<LeaderboardPage />} />
                     <Route path="/draw/:tournamentId" element={<DrawPage />} />
-                    <Route path="/gallery" element={<GalleryPage />} />
+                    <Route path="/vault" element={<VaultPage />} />
+                    <Route path="/vault/:slug" element={<VaultAlbumPage />} />
+                    <Route path="/gallery" element={<Navigate to="/vault" replace />} />
                     <Route path="/cart" element={<ShopRedirect path="/cart" />} />
                     <Route path="/store/payment/callback" element={<ShopRedirect path={`/payment/callback${window.location.search}`} />} />
                     <Route path="/membership/">

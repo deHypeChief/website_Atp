@@ -422,3 +422,7 @@ export const getStoreMemberPrice = async () => (await api.get('/store/member-pri
 
 // A player's training: class times set by their coach, the register and progress reports.
 export const getMyTraining = async () => (await api.get("/training/me")).data;
+
+// Picture vault: published albums and one album's photos.
+export const getVaultAlbums = async () => (await api.get('/vault')).data;
+export const getVaultAlbum = async slug => (await api.get(`/vault/album/${encodeURIComponent(slug)}`)).data.album;
