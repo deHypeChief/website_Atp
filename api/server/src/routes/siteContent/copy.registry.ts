@@ -60,6 +60,9 @@ export const COPY_GROUPS: CopyGroup[] = [
             { key: "home.programs.clubhouse.eyebrow", label: "Program 3 eyebrow", type: "heading", default: "The clubhouse" },
             { key: "home.programs.clubhouse.title", label: "Program 3 title", type: "heading", default: "Find your people" },
             { key: "home.programs.clubhouse.text", label: "Program 3 text", type: "text", default: "Talk tennis, challenge your instincts and stay connected beyond the final point." },
+            { key: "home.programs.about.eyebrow", label: "Our story card eyebrow (phones)", type: "heading", default: "Our story" },
+            { key: "home.programs.about.title", label: "Our story card title (phones)", type: "heading", default: "Opening doors through tennis" },
+            { key: "home.programs.about.text", label: "Our story card text (phones)", type: "text", default: "How ATP began, and how the ATP Junior Championship gives children scholarships, educational support and kit." },
 
             { key: "home.feature.eyebrow", label: "Coaching band eyebrow", type: "heading", default: "PLAY WITH A PLAN" },
             { key: "home.feature.title", label: "Coaching band title", type: "heading", default: "A better game starts with better feedback.", legacy: "homePageCoachTitle" },
