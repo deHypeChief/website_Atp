@@ -10,6 +10,7 @@ import youthImage from "../../assets/brand/youth-training.jpg";
 import communityImage from "../../assets/brand/club-community.jpg";
 import courtImage from "../../assets/brand/dashboard-court.jpg";
 import crestImage from "../../assets/brand/atp-royale-crest.jpg";
+import storyImage from "../../assets/about/jt-stands.jpg";
 import "./club-nav.css";
 
 const links = [
@@ -24,6 +25,7 @@ const links = [
 
 // The menu on phones: each part of the club with its photo and what you find there.
 const rows = [
+  { name: "About ATP", to: "/about", image: storyImage, note: "Our story and the Junior Championship" },
   { name: "Training", to: "/coaching", image: serveImage, note: "Coaches, programmes and pricing" },
   { name: "Tournaments", to: "/tournaments", image: heroImage, note: "Enter the next event, see the draws" },
   { name: "Leaderboard", to: "/leaderboard", image: courtImage, note: "Where every player stands" },
@@ -92,8 +94,8 @@ export default function Navbar() {
           </a>
         </nav>
         <div className="clubDrawerQuick">
-          <Link to="/about" onClick={close}><Icon icon="solar:tennis-2-linear" aria-hidden="true" />About ATP</Link>
           <Link to="/vault" onClick={close}><Icon icon="solar:gallery-wide-linear" aria-hidden="true" />Picture vault</Link>
+          <Link to="/vault/tutorials" onClick={close}><Icon icon="solar:videocamera-record-linear" aria-hidden="true" />Coach tutorials</Link>
           <Link to="/membership/adult" onClick={close}><Icon icon="solar:medal-ribbons-star-linear" aria-hidden="true" />Membership</Link>
           <Link to="/contact" onClick={close}><Icon icon="solar:letter-linear" aria-hidden="true" />Contact</Link>
         </div>

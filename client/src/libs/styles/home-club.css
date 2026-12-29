@@ -60,6 +60,9 @@ html.club .clubPanels { --s: 70px; display: flex; height: clamp(460px, 42vw, 620
 html.club .clubPanel { position: relative; flex: 1 1 0; min-width: 0; margin-left: calc(var(--s) * -1 + 10px); clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); text-decoration: none; color: var(--text); transition: flex-grow .8s var(--ease); }
 html.club .clubPanel:first-child { margin-left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }
 html.club .clubPanel:last-child { clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, 0 100%); }
+/* The "Our story" card is for phones; the top bar carries About on wider screens. */
+html.club .clubPanel.homeStory { display: none; }
+html.club .clubPanels:has(.homeStory) .clubPanel:nth-last-child(2) { clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, 0 100%); }
 html.club .clubPanels:hover .clubPanel { flex-grow: .8; }
 html.club .clubPanels .clubPanel:hover { flex-grow: 1.9; }
 html.club .clubPanelPic { position: absolute; inset: 0; overflow: hidden; }
@@ -227,6 +230,10 @@ html.club .clubJoinNews form p { margin: 12px 0 0; color: var(--acc); font-size:
   html.club .clubBadge { display: none; }
   html.club .clubHeroScroll span { display: none; }
   html.club .clubPanels { --s: 0px; flex-direction: column; height: auto; gap: 12px; }
+  html.club .clubPanel.homeStory { display: block; min-height: 340px; }
+  html.club .clubPanel.homeStory::after { background: linear-gradient(180deg, rgba(4, 16, 32, .1) 0%, rgba(4, 16, 32, .55) 38%, rgba(4, 16, 32, .94) 72%); }
+  html.club .homeStory .clubPanelPic img { object-position: 50% 30%; }
+  html.club .clubPanels:has(.homeStory) .clubPanel:nth-last-child(2) { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
   html.club .clubPanel, html.club .clubPanel:first-child, html.club .clubPanel:last-child { margin: 0; min-height: 300px; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px)); }
   html.club .clubPanelText, html.club .clubPanel:first-child .clubPanelText { left: 22px; right: 22px; }
   html.club .clubPanelText > span { max-height: none; opacity: 1; }

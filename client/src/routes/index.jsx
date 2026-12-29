@@ -26,6 +26,7 @@ import kit3 from "../assets/slides/kit-3.jpg";
 import kit4 from "../assets/slides/kit-4.jpg";
 import kit5 from "../assets/slides/kit-5.jpg";
 import kit6 from "../assets/slides/kit-6.jpg";
+import storyImage from "../assets/about/jt-stands.jpg";
 import "../libs/styles/home-club.css";
 
 // The hero's photo pairs: the left frame and the right frame of each slide.
@@ -331,7 +332,12 @@ export default function Home(){
    <div className="clubPanels" data-deal="">{programs.map(program=><Link key={program.title} className="clubPanel" to={program.to}>
     <span className="clubPanelPic"><img src={program.image} alt="" loading="lazy"/></span>
     <span className="clubPanelText"><small>{program.eyebrow}</small><strong>{program.title}</strong><span>{program.text}</span><em>Explore<Icon icon="solar:arrow-right-up-linear" aria-hidden="true"/></em></span>
-   </Link>)}</div>
+   </Link>)}
+    <Link className="clubPanel homeStory" to="/about">
+     <span className="clubPanelPic"><img src={storyImage} alt="" loading="lazy"/></span>
+     <span className="clubPanelText"><small>{copy("home.programs.about.eyebrow","Our story")}</small><strong>{copy("home.programs.about.title","Opening doors through tennis")}</strong><span>{copy("home.programs.about.text","How ATP began, and how the ATP Junior Championship gives children scholarships, educational support and kit.")}</span><em>Explore<Icon icon="solar:arrow-right-up-linear" aria-hidden="true"/></em></span>
+    </Link>
+   </div>
   </section>
 
   <HomeCoaches copy={copy}/>
