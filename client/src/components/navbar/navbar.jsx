@@ -13,12 +13,13 @@ import crestImage from "../../assets/brand/atp-royale-crest.jpg";
 import "./club-nav.css";
 
 const links = [
-  { name: "Home", to: "/" },
+  { name: "About", to: "/about" },
   { name: "Training", to: "/coaching" },
   { name: "Tournaments", to: "/tournaments" },
   { name: "Leaderboard", to: "/leaderboard" },
   { name: "Community", to: "/community" },
   { name: "News", to: "/news" },
+  { name: "Vault", to: "/vault" },
 ];
 
 // The menu on phones: each part of the club with its photo and what you find there.
