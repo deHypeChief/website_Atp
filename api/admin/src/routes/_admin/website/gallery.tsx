@@ -10,7 +10,8 @@ import { useEffect, useState } from 'react'
 export const Route = createFileRoute('/_admin/website/gallery')({ component: GalleryManager })
 
 /**
- * The photo gallery shown at /gallery on the website.
+ * The photos from the old flat gallery. The website now shows them as the "Club moments"
+ * album in the picture vault (/vault); new photos belong in albums under Picture vault.
  *
  * Images live on the site content document, so uploading here publishes straight to the
  * public page. Order is the display order — the arrows move a photograph in the grid.
@@ -57,7 +58,7 @@ function GalleryManager() {
   if (isLoading) return <div className="p-10">Loading gallery…</div>
 
   return <div className="space-y-6">
-    <PageHeader title="Gallery" description="Photographs shown on the website gallery page" actions={<><div className="flex gap-3">
+    <PageHeader title="Club moments" description="Photos from the old gallery, shown as the Club moments album in the picture vault" actions={<><div className="flex gap-3">
         <Button variant="outline" asChild disabled={uploading}>
           <label className="cursor-pointer">
             <ImagePlus className="mr-2 h-4 w-4" />{uploading ? 'Uploading…' : 'Upload image'}

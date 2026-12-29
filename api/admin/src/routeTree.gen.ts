@@ -20,6 +20,7 @@ import { Route as AdminVendorsRouteImport } from './routes/_admin/vendors'
 import { Route as AdminCoachingCoachesRouteImport } from './routes/_admin/coaching/coaches'
 import { Route as AdminCoachingFreeSessionsRouteImport } from './routes/_admin/coaching/free-sessions'
 import { Route as AdminCoachingPackagesRouteImport } from './routes/_admin/coaching/packages'
+import { Route as AdminCoachingTutorialsRouteImport } from './routes/_admin/coaching/tutorials'
 import { Route as AdminCommunityIndexRouteImport } from './routes/_admin/community/index'
 import { Route as AdminCommunityPollsRouteImport } from './routes/_admin/community/polls'
 import { Route as AdminMoneyPaymentsRouteImport } from './routes/_admin/money/payments'
@@ -35,6 +36,7 @@ import { Route as AdminTournamentsFriendliesRouteImport } from './routes/_admin/
 import { Route as AdminTournamentsRankingsRouteImport } from './routes/_admin/tournaments/rankings'
 import { Route as AdminWebsiteGalleryRouteImport } from './routes/_admin/website/gallery'
 import { Route as AdminWebsiteTextRouteImport } from './routes/_admin/website/text'
+import { Route as AdminWebsiteVaultRouteImport } from './routes/_admin/website/vault'
 import { Route as AdminWebsiteNewsIndexRouteImport } from './routes/_admin/website/news/index'
 import { Route as AdminWebsiteNewsNewRouteImport } from './routes/_admin/website/news/new'
 
@@ -91,6 +93,11 @@ const AdminCoachingFreeSessionsRoute =
 const AdminCoachingPackagesRoute = AdminCoachingPackagesRouteImport.update({
   id: '/coaching/packages',
   path: '/coaching/packages',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCoachingTutorialsRoute = AdminCoachingTutorialsRouteImport.update({
+  id: '/coaching/tutorials',
+  path: '/coaching/tutorials',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminCommunityIndexRoute = AdminCommunityIndexRouteImport.update({
@@ -173,6 +180,11 @@ const AdminWebsiteTextRoute = AdminWebsiteTextRouteImport.update({
   path: '/website/text',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminWebsiteVaultRoute = AdminWebsiteVaultRouteImport.update({
+  id: '/website/vault',
+  path: '/website/vault',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminWebsiteNewsIndexRoute = AdminWebsiteNewsIndexRouteImport.update({
   id: '/website/news/',
   path: '/website/news/',
@@ -195,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/coaching/tutorials': typeof AdminCoachingTutorialsRoute
   '/community/polls': typeof AdminCommunityPollsRoute
   '/money/payments': typeof AdminMoneyPaymentsRoute
   '/money/perks': typeof AdminMoneyPerksRoute
@@ -207,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/website/gallery': typeof AdminWebsiteGalleryRoute
   '/website/text': typeof AdminWebsiteTextRoute
+  '/website/vault': typeof AdminWebsiteVaultRoute
   '/community/': typeof AdminCommunityIndexRoute
   '/players/': typeof AdminPlayersIndexRoute
   '/tournaments/': typeof AdminTournamentsIndexRoute
@@ -224,6 +238,7 @@ export interface FileRoutesByTo {
   '/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/coaching/tutorials': typeof AdminCoachingTutorialsRoute
   '/community/polls': typeof AdminCommunityPollsRoute
   '/money/payments': typeof AdminMoneyPaymentsRoute
   '/money/perks': typeof AdminMoneyPerksRoute
@@ -236,6 +251,7 @@ export interface FileRoutesByTo {
   '/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/website/gallery': typeof AdminWebsiteGalleryRoute
   '/website/text': typeof AdminWebsiteTextRoute
+  '/website/vault': typeof AdminWebsiteVaultRoute
   '/community': typeof AdminCommunityIndexRoute
   '/players': typeof AdminPlayersIndexRoute
   '/tournaments': typeof AdminTournamentsIndexRoute
@@ -255,6 +271,7 @@ export interface FileRoutesById {
   '/_admin/coaching/coaches': typeof AdminCoachingCoachesRoute
   '/_admin/coaching/free-sessions': typeof AdminCoachingFreeSessionsRoute
   '/_admin/coaching/packages': typeof AdminCoachingPackagesRoute
+  '/_admin/coaching/tutorials': typeof AdminCoachingTutorialsRoute
   '/_admin/community/polls': typeof AdminCommunityPollsRoute
   '/_admin/money/payments': typeof AdminMoneyPaymentsRoute
   '/_admin/money/perks': typeof AdminMoneyPerksRoute
@@ -267,6 +284,7 @@ export interface FileRoutesById {
   '/_admin/tournaments/rankings': typeof AdminTournamentsRankingsRoute
   '/_admin/website/gallery': typeof AdminWebsiteGalleryRoute
   '/_admin/website/text': typeof AdminWebsiteTextRoute
+  '/_admin/website/vault': typeof AdminWebsiteVaultRoute
   '/_admin/community/': typeof AdminCommunityIndexRoute
   '/_admin/players/': typeof AdminPlayersIndexRoute
   '/_admin/tournaments/': typeof AdminTournamentsIndexRoute
@@ -286,6 +304,7 @@ export interface FileRouteTypes {
     | '/coaching/coaches'
     | '/coaching/free-sessions'
     | '/coaching/packages'
+    | '/coaching/tutorials'
     | '/community/polls'
     | '/money/payments'
     | '/money/perks'
@@ -298,6 +317,7 @@ export interface FileRouteTypes {
     | '/tournaments/rankings'
     | '/website/gallery'
     | '/website/text'
+    | '/website/vault'
     | '/community/'
     | '/players/'
     | '/tournaments/'
@@ -315,6 +335,7 @@ export interface FileRouteTypes {
     | '/coaching/coaches'
     | '/coaching/free-sessions'
     | '/coaching/packages'
+    | '/coaching/tutorials'
     | '/community/polls'
     | '/money/payments'
     | '/money/perks'
@@ -327,6 +348,7 @@ export interface FileRouteTypes {
     | '/tournaments/rankings'
     | '/website/gallery'
     | '/website/text'
+    | '/website/vault'
     | '/community'
     | '/players'
     | '/tournaments'
@@ -345,6 +367,7 @@ export interface FileRouteTypes {
     | '/_admin/coaching/coaches'
     | '/_admin/coaching/free-sessions'
     | '/_admin/coaching/packages'
+    | '/_admin/coaching/tutorials'
     | '/_admin/community/polls'
     | '/_admin/money/payments'
     | '/_admin/money/perks'
@@ -357,6 +380,7 @@ export interface FileRouteTypes {
     | '/_admin/tournaments/rankings'
     | '/_admin/website/gallery'
     | '/_admin/website/text'
+    | '/_admin/website/vault'
     | '/_admin/community/'
     | '/_admin/players/'
     | '/_admin/tournaments/'
@@ -446,6 +470,13 @@ declare module '@tanstack/react-router' {
       path: '/coaching/packages'
       fullPath: '/coaching/packages'
       preLoaderRoute: typeof AdminCoachingPackagesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/coaching/tutorials': {
+      id: '/_admin/coaching/tutorials'
+      path: '/coaching/tutorials'
+      fullPath: '/coaching/tutorials'
+      preLoaderRoute: typeof AdminCoachingTutorialsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_admin/community/': {
@@ -553,6 +584,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWebsiteTextRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/website/vault': {
+      id: '/_admin/website/vault'
+      path: '/website/vault'
+      fullPath: '/website/vault'
+      preLoaderRoute: typeof AdminWebsiteVaultRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/website/news/': {
       id: '/_admin/website/news/'
       path: '/website/news'
@@ -580,6 +618,7 @@ interface AdminRouteChildren {
   AdminCoachingCoachesRoute: typeof AdminCoachingCoachesRoute
   AdminCoachingFreeSessionsRoute: typeof AdminCoachingFreeSessionsRoute
   AdminCoachingPackagesRoute: typeof AdminCoachingPackagesRoute
+  AdminCoachingTutorialsRoute: typeof AdminCoachingTutorialsRoute
   AdminCommunityPollsRoute: typeof AdminCommunityPollsRoute
   AdminMoneyPaymentsRoute: typeof AdminMoneyPaymentsRoute
   AdminMoneyPerksRoute: typeof AdminMoneyPerksRoute
@@ -592,6 +631,7 @@ interface AdminRouteChildren {
   AdminTournamentsRankingsRoute: typeof AdminTournamentsRankingsRoute
   AdminWebsiteGalleryRoute: typeof AdminWebsiteGalleryRoute
   AdminWebsiteTextRoute: typeof AdminWebsiteTextRoute
+  AdminWebsiteVaultRoute: typeof AdminWebsiteVaultRoute
   AdminCommunityIndexRoute: typeof AdminCommunityIndexRoute
   AdminPlayersIndexRoute: typeof AdminPlayersIndexRoute
   AdminTournamentsIndexRoute: typeof AdminTournamentsIndexRoute
@@ -609,6 +649,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCoachingCoachesRoute: AdminCoachingCoachesRoute,
   AdminCoachingFreeSessionsRoute: AdminCoachingFreeSessionsRoute,
   AdminCoachingPackagesRoute: AdminCoachingPackagesRoute,
+  AdminCoachingTutorialsRoute: AdminCoachingTutorialsRoute,
   AdminCommunityPollsRoute: AdminCommunityPollsRoute,
   AdminMoneyPaymentsRoute: AdminMoneyPaymentsRoute,
   AdminMoneyPerksRoute: AdminMoneyPerksRoute,
@@ -621,6 +662,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminTournamentsRankingsRoute: AdminTournamentsRankingsRoute,
   AdminWebsiteGalleryRoute: AdminWebsiteGalleryRoute,
   AdminWebsiteTextRoute: AdminWebsiteTextRoute,
+  AdminWebsiteVaultRoute: AdminWebsiteVaultRoute,
   AdminCommunityIndexRoute: AdminCommunityIndexRoute,
   AdminPlayersIndexRoute: AdminPlayersIndexRoute,
   AdminTournamentsIndexRoute: AdminTournamentsIndexRoute,

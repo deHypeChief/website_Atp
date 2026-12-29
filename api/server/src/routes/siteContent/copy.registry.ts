@@ -84,8 +84,8 @@ export const COPY_GROUPS: CopyGroup[] = [
             { key: "home.youth.eyebrow", label: "Junior band eyebrow", type: "heading", default: "Junior tennis" },
             { key: "home.youth.title", label: "Junior band title", type: "heading", default: "Confidence starts here." },
             { key: "home.youth.text", label: "Junior band text", type: "text", default: "Our junior pathway gives young players the coaching, movement skills and encouragement to enjoy the game for life." },
-            // This button opens the ATP photo gallery, so the shipped label describes that.
-            { key: "home.youth.cta", label: "Junior band button (links to gallery)", type: "heading", default: "See the gallery" },
+            // This button opens the picture vault, so the shipped label describes that.
+            { key: "home.youth.cta", label: "Junior band button (links to the picture vault)", type: "heading", default: "Open the picture vault" },
             { key: "home.community.previewTag", label: "Community preview badge", type: "heading", default: "Live in the clubhouse" },
             { key: "home.youth.badgeValue", label: "Junior badge value", type: "heading", default: "8–17" },
             { key: "home.youth.badgeLabel", label: "Junior badge label", type: "heading", default: "Age-aware development" },
@@ -232,19 +232,12 @@ export const COPY_GROUPS: CopyGroup[] = [
         ],
     },
     {
-        id: "videos",
-        label: "Video room page",
+        id: "tutorials",
+        label: "Coach tutorials page",
         fields: [
-            { key: "videos.hero.eyebrow", label: "Hero eyebrow", type: "heading", default: "ATP video room" },
-            { key: "videos.hero.title", label: "Hero title", type: "heading", default: "Learn. Rewatch.\nTake it to court." },
-            { key: "videos.hero.text", label: "Hero text", type: "text", default: "Short, practical lessons designed to make the next training session more useful." },
-            { key: "videos.hero.cta", label: "Hero button", type: "heading", default: "Train with a coach" },
-            { key: "videos.library.eyebrow", label: "Library eyebrow", type: "heading", default: "Instructional library" },
-            { key: "videos.library.title", label: "Library title", type: "heading", default: "Start with one detail." },
-            { key: "videos.library.text", label: "Library text", type: "text", default: "Choose a lesson, take one cue to court and repeat until it feels natural." },
-            { key: "videos.note.eyebrow", label: "Closing eyebrow", type: "heading", default: "MORE LESSONS ARE COMING" },
-            { key: "videos.note.title", label: "Closing title", type: "heading", default: "A library that grows with your game." },
-            { key: "videos.note.cta", label: "Closing button", type: "heading", default: "Request a topic" },
+            { key: "tutorials.hero.eyebrow", label: "Hero eyebrow", type: "heading", default: "Picture vault" },
+            { key: "tutorials.hero.title", label: "Hero title", type: "heading", default: "Free lessons from our coaches." },
+            { key: "tutorials.hero.text", label: "Hero text", type: "text", default: "Every week our coaches film a short lesson on one part of the game. Watch, take one cue to court, and come back next week for another." },
         ],
     },
     {
@@ -258,13 +251,13 @@ export const COPY_GROUPS: CopyGroup[] = [
         ],
     },
     {
-        id: "gallery",
-        label: "Gallery",
+        id: "vault",
+        label: "Picture vault",
         fields: [
-            { key: "gallery.hero.eyebrow", label: "Hero eyebrow", type: "heading", default: "ATP gallery" },
-            { key: "gallery.hero.title", label: "Hero title", type: "heading", default: "Life on our courts." },
-            { key: "gallery.hero.text", label: "Hero text", type: "text", default: "Match days, training mornings and club moments from across the ATP International season." },
-            { key: "gallery.empty", label: "Empty state text", type: "text", default: "Photographs from the current season are being prepared. Check back shortly." },
+            { key: "vault.hero.eyebrow", label: "Hero eyebrow", type: "heading", default: "Picture vault" },
+            { key: "vault.hero.title", label: "Hero title", type: "heading", default: "Every match, every medal, every smile." },
+            { key: "vault.hero.text", label: "Hero text", type: "text", default: "Photographs from ATP tournaments, junior championships, training and club life, album by album." },
+            { key: "vault.empty", label: "Empty state text", type: "text", default: "Photographs from this season are being sorted into albums. Check back shortly." },
         ],
     },
 ];
