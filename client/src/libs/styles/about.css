@@ -1,134 +1,54 @@
-.aboutInfoBig {
-    margin: 100px 0;
+/* About ATP (routes/about.jsx). Built on the club tokens in club.css; the hero, manifesto,
+   story and principle bands reuse the shared club-pages.css styles. */
+.aboutV4 section > header{max-width:900px;display:grid;gap:14px;margin-bottom:clamp(28px,4vw,44px)}
+.aboutV4 section > header p{max-width:68ch;color:var(--soft,#c3cfdb);font-size:1.02rem;line-height:1.7}
 
-    h1 {
-        text-align: center;
-        font-size: 2.6rem;
-        line-height: 3rem;
-    }
+.aboutChampionship{padding:clamp(64px,8vw,120px) var(--gutter,6vw);background:var(--surface,#071427);border-top:1px solid var(--line,rgba(255,255,255,.1));border-bottom:1px solid var(--line,rgba(255,255,255,.1))}
+.aboutPillars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.aboutPillars article{display:flex;flex-direction:column;gap:12px}
+.aboutPillars img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+.aboutPillars h3{margin:4px 0 0;color:var(--text,#fff);font:800 1.15rem/1.25 var(--display,inherit)}
+.aboutPillars p{color:var(--soft,#c3cfdb);font-size:.92rem;line-height:1.65}
+.aboutPartner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 30px;margin-top:clamp(32px,4vw,48px);padding:24px 28px;border:1px solid rgba(155,226,41,.35);border-radius:18px;background:rgba(155,226,41,.07)}
+.aboutPartner div{display:grid;gap:6px;max-width:64ch}
+.aboutPartner strong{color:var(--text,#fff);font-size:1.2rem;font-weight:800}
+.aboutPartner span{color:var(--soft,#c3cfdb);font-size:.92rem;line-height:1.6}
+
+.aboutWork{padding:clamp(64px,8vw,120px) var(--gutter,6vw)}
+.aboutWorkGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.aboutWorkCard{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:18px;background:var(--surface,#071427);color:var(--text,#fff);text-decoration:none;transition:border-color .25s ease,transform .25s ease}
+.aboutWorkCard:hover{border-color:rgba(155,226,41,.55);transform:translateY(-3px)}
+.aboutWorkCard img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.aboutWorkCard div{display:flex;flex-direction:column;gap:8px;padding:18px 20px 22px}
+.aboutWorkCard h3{display:flex;align-items:center;gap:8px;margin:0;font:800 1.1rem var(--display,inherit)}
+.aboutWorkCard h3 svg{color:var(--acc,#9be229)}
+.aboutWorkCard p{color:var(--soft,#c3cfdb);font-size:.9rem;line-height:1.6}
+.aboutWorkCard span{display:inline-flex;align-items:center;gap:6px;margin-top:auto;color:var(--acc,#9be229);font-size:.82rem;font-weight:800}
+
+.aboutCoaches{padding:0 var(--gutter,6vw) clamp(64px,8vw,120px)}
+.aboutCoachRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin-bottom:28px}
+.aboutCoach{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--text,#fff);text-align:center;text-decoration:none}
+.aboutCoach img,.aboutCoach>span{width:128px;height:128px;border-radius:50%;object-fit:cover;border:3px solid rgba(155,226,41,.5);display:grid;place-items:center;background:var(--surface,#071427);font-size:2rem;transition:border-color .25s ease}
+.aboutCoach:hover img{border-color:var(--acc,#9be229)}
+.aboutCoach strong{font-size:.9rem;line-height:1.3}
+
+.aboutDownload{--text:#06182e;--rule:rgba(6,24,46,.45);--acc-ink:#0a4e78;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:center;gap:clamp(32px,6vw,80px);padding:clamp(64px,8vw,120px) var(--gutter,6vw);background:var(--acc,#9be229);color:var(--navy,#06182e)}
+.aboutDownload p{color:var(--navy,#06182e)}
+.aboutDownloadCover{position:relative;aspect-ratio:210/297;overflow:hidden;border-radius:10px;background:var(--navy,#06182e);box-shadow:0 24px 50px rgba(6,24,46,.35);transform:rotate(-3deg)}
+.aboutDownloadCover img{width:100%;height:62%;object-fit:cover}
+.aboutDownloadCover span{position:absolute;left:18px;right:18px;bottom:22px;color:#fff;font:800 2rem/1 var(--display,inherit);letter-spacing:-.02em}
+.aboutDownloadText{display:grid;gap:16px;max-width:640px}
+.aboutDownloadText p{font-size:1.02rem;line-height:1.7}
+.aboutDownloadActions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:6px}
+.aboutDownloadActions .atpButton{background:var(--navy,#06182e);color:#fff;border-color:var(--navy,#06182e)}
+.aboutDownloadActions span{font-size:.85rem;font-weight:700;opacity:.75}
+
+@media(max-width:1100px){.aboutPillars,.aboutWorkGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .aboutPillars,.aboutWorkGrid{grid-template-columns:1fr}
+  .aboutDownload{grid-template-columns:1fr}
+  .aboutDownloadCover{max-width:220px}
+  .aboutCoachRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .aboutCoach img,.aboutCoach>span{width:104px;height:104px}
 }
-
-.ourStory {
-    margin-top: 60px;
-
-    .storywrap {
-        display: flex;
-        gap: 40px;
-
-        .storyText {
-            width: 565px;
-
-            h1 {
-                margin-bottom: 20px;
-            }
-        }
-
-        .storyImg {
-            background: url(../images/main/IMG_3087.jpg);
-            background-size: cover;
-            background-position: bottom;
-            height: 90vh;
-            flex: 1;
-        }
-    }
-}
-
-.aims {
-    display: flex;
-    gap: 40px;
-    margin: 50px 0;
-
-    .aimfBox {
-        width: 565px;
-
-        h1 {
-            margin-bottom: 20px;
-        }
-    }
-}
-
-
-.teams {
-    margin-bottom: 80px;
-
-    .teamText {
-        margin-bottom: 40px;
-
-        h1 {
-            margin-bottom: 20px;
-        }
-    }
-
-    .teamCards {
-        display: flex;
-        justify-content: space-between;
-    }
-}
-
-
-@media screen and (max-width: 600px) {
-    .aboutInfoBig {
-        margin: 50px 0;
-
-        h1 {
-            text-align: center;
-            font-size: 1.4rem;
-            line-height: 1.8rem;
-        }
-    }
-
-    .aims {
-        display: flex;
-        flex-direction: column;
-
-        .aimfBox {
-            width: 100%;
-
-            h1 {
-                margin-bottom: 20px;
-            }
-        }
-    }
-
-    .ourStory {
-        margin-top: 60px;
-
-        .storywrap {
-            display: flex;
-            flex-direction: column-reverse;
-            gap: 40px;
-
-            .storyText {
-                width: 100%;
-
-                h1 {
-                    margin-bottom: 20px;
-                }
-            }
-
-            .storyImg {
-                height: 50vh;
-                flex: initial;
-            }
-        }
-    }
-
-    .teams {
-        margin-bottom: 80px;
-
-        .teamText {
-            margin-bottom: 40px;
-
-            h1 {
-                margin-bottom: 20px;
-            }
-        }
-
-        .teamCards {
-            display: flex;
-            flex-direction: column;
-            gap: 30px;
-            justify-content: space-between;
-        }
-    }
-}
+@media(prefers-reduced-motion:reduce){.aboutWorkCard{transition:none}.aboutWorkCard:hover{transform:none}}

@@ -28,10 +28,10 @@ export function Heading({as:Tag="h2",children,className="",soft=true}){
 /** The section label: a green plus, a short rule, then the words. */
 export function Label({children,className=""}){return children?<p className={`clubLabel ${className}`}>{children}</p>:null}
 
-export function AtpButton({to,href,children,variant="lime",icon="solar:arrow-right-up-linear",className="",type="button",onClick}){
+export function AtpButton({to,href,download,children,variant="lime",icon="solar:arrow-right-up-linear",className="",type="button",onClick}){
   const content=<>{children}{icon&&<Icon icon={icon} aria-hidden="true"/>}</>;
   const classes=`atpButton ${variant} ${className}`;
-  if(href)return <a className={classes} href={href}>{content}</a>;
+  if(href)return <a className={classes} href={href} download={download}>{content}</a>;
   return to?<Link className={classes} to={to}>{content}</Link>:<button type={type} onClick={onClick} className={classes}>{content}</button>
 }
 
