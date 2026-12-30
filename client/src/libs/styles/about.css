@@ -25,6 +25,15 @@
 .aboutWorkCard p{color:var(--soft,#c3cfdb);font-size:.9rem;line-height:1.6}
 .aboutWorkCard span{display:inline-flex;align-items:center;gap:6px;margin-top:auto;color:var(--acc,#9be229);font-size:.82rem;font-weight:800}
 
+.aboutTeam{padding:0 var(--gutter,6vw) clamp(64px,8vw,120px)}
+.aboutTeam header{max-width:760px;margin-bottom:clamp(28px,4vw,44px)}
+.aboutTeam header p{color:var(--muted,#b8c4d0);font-size:1.02rem;line-height:1.65;margin-top:14px}
+.aboutTeamGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:clamp(16px,2vw,26px);max-width:1080px}
+.aboutTeamCard{margin:0;background:var(--surface,#071427);border:1px solid var(--line,rgba(255,255,255,.1));border-radius:18px;overflow:hidden}
+.aboutTeamCard img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%}
+.aboutTeamCard figcaption{display:flex;flex-direction:column;gap:4px;padding:16px 18px 18px}
+.aboutTeamCard strong{font-size:1.02rem;line-height:1.3;color:var(--text,#fff)}
+.aboutTeamCard span{font-size:.88rem;line-height:1.4;color:var(--acc,#9be229)}
 .aboutCoaches{padding:0 var(--gutter,6vw) clamp(64px,8vw,120px)}
 .aboutCoachRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;margin-bottom:28px}
 .aboutCoach{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--text,#fff);text-align:center;text-decoration:none}
@@ -52,3 +61,9 @@
   .aboutCoach img,.aboutCoach>span{width:104px;height:104px}
 }
 @media(prefers-reduced-motion:reduce){.aboutWorkCard{transition:none}.aboutWorkCard:hover{transform:none}}
+@media (max-width:600px){
+  .aboutTeamGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .aboutTeamCard figcaption{padding:12px 12px 14px}
+  .aboutTeamCard strong{font-size:.9rem}
+  .aboutTeamCard span{font-size:.78rem}
+}
