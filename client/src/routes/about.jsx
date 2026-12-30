@@ -18,17 +18,18 @@ import royaleImage from "../assets/about/kit-1.jpg";
 import ikennaImage from "../assets/about/team-ikenna.jpg";
 import rejoiceImage from "../assets/about/team-rejoice.jpg";
 import samiatImage from "../assets/about/team-samiat.jpg";
+import efezinoImage from "../assets/about/team-efezino.jpg";
 import "../libs/styles/about.css";
 
 // The public version of the company profile. Replace the file in client/public to update it.
 const PROFILE_PDF = "/about-atp.pdf";
 const PROFILE_FACTS = "PDF · 21 pages · 7 MB";
 
-// The people who run ATP. Add the Chief Technology Officer and the Creative and Brand
-// Strategist here when their photos arrive.
+// The people who run ATP. Add the Chief Technology Officer here when the photo arrives.
 const TEAM = [
   { name: "Ikenna George Ononiwu", role: "Chief Executive Officer", image: ikennaImage },
   { name: "Rejoice Beulah Samuel", role: "Chief Operations Officer", image: rejoiceImage },
+  { name: "Efezino Efekimoni", role: "Creative and Brand Strategist", image: efezinoImage },
   { name: "Samiat Adeoti", role: "Social Media and Design Marketing Manager", image: samiatImage },
 ];
 
