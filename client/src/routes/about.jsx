@@ -24,7 +24,7 @@ import "../libs/styles/about.css";
 
 // The public version of the company profile. Replace the file in client/public to update it.
 const PROFILE_PDF = "/about-atp.pdf";
-const PROFILE_FACTS = "PDF · 21 pages · 8 MB";
+const PROFILE_FACTS = "PDF · 22 pages · 8 MB";
 
 // The people who run ATP.
 const TEAM = [
