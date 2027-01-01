@@ -23,6 +23,9 @@ export default tseslint.config(
         'warn',
         { allowConstantExport: true },
       ],
+      // The admin still has ~230 loose types from before CI checked lint. They show as
+      // warnings to be typed properly over time; new code should avoid them.
+      '@typescript-eslint/no-explicit-any': 'warn',
     },
   },
 )

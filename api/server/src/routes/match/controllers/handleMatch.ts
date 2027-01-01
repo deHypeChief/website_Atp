@@ -31,7 +31,7 @@ const handleTour = new Elysia({
         };
     })
     .post("/winStatus/:matchId", async ({ set, body, params: { matchId } }) => {
-        const { won, medal } = body;
+        const { won, medal } = body as { won?: boolean; medal?: string };
         try {
             const matchFound = await Match.findById(matchId);
 
@@ -100,7 +100,7 @@ const handleTour = new Elysia({
 
             // Group matches by tournament ID and medal type
             for (const match of matches) {
-                const tournamentId = match.tournament._id.toString(); // Ensure the tournament ID is a string
+                const tournamentId = (match.tournament as unknown as { _id: { toString(): string } })._id.toString(); // Ensure the tournament ID is a string
 
                 if (!leaderboard[tournamentId]) {
                     leaderboard[tournamentId] = {

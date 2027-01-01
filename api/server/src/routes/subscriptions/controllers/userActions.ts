@@ -112,7 +112,8 @@ const subscriptions = new Elysia()
             }
 
             // Validate autoRenew value
-            if (typeof body.autoRenew !== 'boolean') {
+            const { autoRenew } = body as { autoRenew?: unknown };
+            if (typeof autoRenew !== 'boolean') {
                 set.status = 400;
                 return {
                     message: 'Invalid auto-renewal value',
@@ -120,7 +121,7 @@ const subscriptions = new Elysia()
             }
 
             // Update auto-renewal status
-            billing.membership.autoRenew = body.autoRenew;
+            billing.membership.autoRenew = autoRenew;
             await billing.save();
 
             set.status = 200;

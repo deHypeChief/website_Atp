@@ -57,7 +57,7 @@ const webhook = new Elysia({
             }
 
             // Extract the event and data
-            const { event, data } = body;
+            const { event, data } = body as { event?: string; data?: any };
 
 
             // Process different event types

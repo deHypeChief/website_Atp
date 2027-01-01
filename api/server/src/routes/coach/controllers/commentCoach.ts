@@ -6,7 +6,7 @@ import CoachAssignment from "../../coachAssigments/model";
 const commentCoach = new Elysia()
     .use(isUser_Authenticated)
     .post("/user/comment", async ({ set, body, user }) => {
-        const { comment, rating, coachId } = body;
+        const { comment, rating, coachId } = body as { comment?: string; rating?: number; coachId?: string };
 
         try {
             const targetCoachId = coachId;

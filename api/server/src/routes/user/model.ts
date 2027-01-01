@@ -23,6 +23,9 @@ interface IUser extends Document {
   emailCodeTries?: number;
   shopper?: boolean;
   guest?: boolean;
+  loginFails?: number;
+  lockedUntil?: Date | null;
+  lastLoginAt?: Date;
   comparePassword(candidatePin: string): Promise<boolean>;
 }
 
@@ -63,7 +66,7 @@ const userSchema = new mongoose.Schema<IUser>({
 export const PRIVATE_USER_FIELDS = "-password -tokenVersion -emailCode -emailCodeExpires -emailCodeTries -loginFails -lockedUntil -socialToken -resetToken";
 
 // Pre-save hook for password hashing
-userSchema.pre('save', async function (next) {
+userSchema.pre('save', async function (this: IUser, next) {
   if (!this.isModified('password')) return next();
 
   const salt = await bcrypt.genSalt(10);
@@ -72,7 +75,7 @@ userSchema.pre('save', async function (next) {
 });
 
 // Method to compare passwords
-userSchema.methods.comparePassword = function (candidatePassword: string | Buffer) {
+userSchema.methods.comparePassword = function (this: IUser, candidatePassword: string) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 

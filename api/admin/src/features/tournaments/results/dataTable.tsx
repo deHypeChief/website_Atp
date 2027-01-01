@@ -11,7 +11,6 @@ import {
     VisibilityState,
     SortingState,
     getSortedRowModel,
-    FilterFn,
 } from "@tanstack/react-table"
 
 import {

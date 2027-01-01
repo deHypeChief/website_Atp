@@ -77,7 +77,8 @@ export default r2;
  */
 export const presignUpload = async (key: string, contentType: string, expiresIn = 3600) => {
     if (!r2) throw new Error('Cloudflare R2 is not configured');
-    return getSignedUrl(r2, new PutObjectCommand({ Bucket: r2Bucket, Key: key, ContentType: contentType }), { expiresIn });
+    // client-s3 and the presigner ship their own copies of the same client types
+    return getSignedUrl(r2 as unknown as Parameters<typeof getSignedUrl>[0], new PutObjectCommand({ Bucket: r2Bucket, Key: key, ContentType: contentType }) as unknown as Parameters<typeof getSignedUrl>[1], { expiresIn });
 };
 
 /** Size and type of a stored object, or null when it isn't there. */

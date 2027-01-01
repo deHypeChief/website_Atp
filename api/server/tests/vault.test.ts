@@ -32,8 +32,8 @@ test("picture vault: albums, photos, publishing and the public pages", async () 
   const req = (m: string, p: string, b?: any, h: any = A) => fetch(base + p, { method: m, headers: { ...h, "content-type": "application/json" }, body: b === undefined ? undefined : JSON.stringify(b) }).then(j);
   const upload = (id: string, image: Uint8Array = JPEG, thumb: Uint8Array = JPEG, extra: Record<string, string> = {}) => {
     const f = new FormData();
-    f.append("image", new File([image], "a.jpg", { type: "image/jpeg" }));
-    f.append("thumb", new File([thumb], "a-thumb.jpg", { type: "image/jpeg" }));
+    f.append("image", new File([image as BlobPart], "a.jpg", { type: "image/jpeg" }));
+    f.append("thumb", new File([thumb as BlobPart], "a-thumb.jpg", { type: "image/jpeg" }));
     for (const [k, v] of Object.entries(extra)) f.append(k, v);
     return fetch(`${base}/vault/admin/${id}/photos`, { method: "POST", headers: A, body: f }).then(j);
   };
