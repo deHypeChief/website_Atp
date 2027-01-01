@@ -65,8 +65,9 @@ const memberCommunity = new Elysia()
     const topic = await CommunityTopic.findOne({ _id: id, status: { $in: ["published", "locked"] } }).select("+likedBy");
     if (!topic) { set.status = 404; return { message: "Discussion not found." }; }
     const liked = topic.likedBy.includes(participantId);
-    if (liked) topic.likedBy.pull(participantId);
-    else topic.likedBy.addToSet(participantId);
+    const likedBy = topic.likedBy as unknown as mongoose.Types.Array<string>;
+    if (liked) likedBy.pull(participantId);
+    else likedBy.addToSet(participantId);
     topic.likeCount = topic.likedBy.length;
     await topic.save();
     return { liked: !liked, likeCount: topic.likeCount };

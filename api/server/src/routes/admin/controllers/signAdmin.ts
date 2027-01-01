@@ -75,7 +75,7 @@ const signAdmin = new Elysia()
         return await signedIn(admin, adminJwt);
     })
     .post('/verify', async ({ set, body, adminJwt }) => {
-        const { token } = body;
+        const { token } = body as { token?: string };
 
         if (!token) {
             set.status = 400; // Bad Request

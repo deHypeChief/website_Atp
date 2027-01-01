@@ -52,7 +52,7 @@ matchSchema.pre<IMatch>('save', async function(next) {
     // Keep generating a token until a unique one is found
     while (tokenExists) {
         uniqueToken = generateToken();
-        tokenExists = await this.model('Match').exists({ token: uniqueToken }) as boolean;
+        tokenExists = !!(await this.model('Match').exists({ token: uniqueToken }));
     }
 
     this.token = uniqueToken as string; // Set the generated token to the match document

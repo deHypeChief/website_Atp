@@ -14,7 +14,8 @@
     "dev": "bun run --watch src/index.ts",
     "start": "bun run build/index.js ",
     "build": "bun build ./src/index.ts --outdir ./build  --target bun --sourcemap",
-    "test": "sh scripts/test-all.sh"
+    "test": "sh scripts/test-all.sh",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1196.0",
@@ -33,9 +34,12 @@
     "validator": "^13.15.35"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/validator": "^13.15.11",
-    "bun-types": "latest"
+    "bun-types": "^1.1.28",
+    "typescript": "5.9.3"
   },
   "module": "src/index.js",
   "overrides": {

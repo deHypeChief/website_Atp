@@ -1,5 +1,9 @@
-# Runs on every pull request and push to main: the API tests against a throwaway database,
-# then lint and build for the website, shop and admin. A red check means don't merge.
+# Runs on every pull request and push to main. A red check means don't merge:
+# main is protected, so a pull request can only merge once "api" and all three
+# "front-ends" jobs are green.
+#   api        type check, build, then the API tests against a throwaway database
+#   front-ends lint, type check (where the app is TypeScript), then a production build
+#   audit      known-vulnerability report; advisory only, it never blocks a merge
 name: Checks
 
 on:
@@ -26,9 +30,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun build src/index.ts --target bun --outdir /tmp/build
-      - run: sh scripts/test-all.sh
-      - run: bun audit --audit-level=high || true
+      - name: Type check
+        run: bun run typecheck
+      - name: Build
+        run: bun build src/index.ts --target bun --outdir /tmp/build
+      - name: API tests
+        run: sh scripts/test-all.sh
 
   front-ends:
     runs-on: ubuntu-latest
@@ -43,4 +50,29 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun run build
+      - name: Lint
+        run: bun run lint
+      - name: Type check
+        if: matrix.app == 'api/admin'
+        run: bun run typecheck
+      - name: Build
+        run: bun run build
+
+  audit:
+    runs-on: ubuntu-latest
+    # Advisory: the fixes for today's findings need major upgrades (Mongoose 9,
+    # React Router 7, Zod 4), so this job reports without blocking merges.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api/server, client, shop, api/admin]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Known vulnerabilities (high and critical)
+        run: bun audit --audit-level=high

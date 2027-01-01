@@ -4,9 +4,7 @@ export const createAdminModel = new Elysia().model({
     createAdminModel: t.Object({
         role: t.Optional(t.String()),
         adminName: t.String({
-            error: {
-                message: "No admin name provided"
-            }
+            error: () => ({ message: "No admin name provided" })
         }),
         pin: t.String({
             minLength: 6,
@@ -18,9 +16,7 @@ export const createAdminModel = new Elysia().model({
         }),
         adminEmail: t.String({
             format: 'email',
-            error: {
-                message: "An email is required"
-            }
+            error: () => ({ message: "An email is required" })
         })
     })
 });
@@ -30,9 +26,7 @@ export const loginAdminModel = new Elysia().model({
     loginAdminModel: t.Object({
         adminEmail: t.String({
             format: 'email',
-            error: {
-                message: "Email not provided"
-            }
+            error: () => ({ message: "Email not provided" })
         }),
         pin: t.String({
             error(error) {

@@ -46,7 +46,7 @@ adminSchema.pre('save', async function(next) {
   next();
 });
 
-adminSchema.methods.comparePin = function(candidatePin:string | Buffer) {
+adminSchema.methods.comparePin = function(this: IAdmin, candidatePin: string) {
   return bcrypt.compare(candidatePin, this.pin);
 };
 

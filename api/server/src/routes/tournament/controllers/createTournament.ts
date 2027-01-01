@@ -14,7 +14,7 @@ const createTour = new Elysia()
             time,
             tournamentImgURL,
             price
-        } = body;
+        } = body as { name?: string; category?: string; location?: string; date?: string; time?: string; tournamentImgURL?: string; price?: number };
         const nameCheck = await Tournament.findOne({name})
         if(nameCheck){
             set.status = 400

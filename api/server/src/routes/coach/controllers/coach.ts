@@ -5,6 +5,8 @@ import Coach from "../model";
 import User from "../../user/model";
 import { readCoachBody } from "../fields";
 
+type CoachBody = { coachName?: string; email?: string; bioInfo?: string; imageUrl?: string; level?: string };
+
 const createCoach = new Elysia()
     .use(isAdmin_Authenticated)
     .get("removeCoach/:id", async ({ set, params: { id } }) => {
@@ -33,7 +35,7 @@ const createCoach = new Elysia()
     })
     .post("/updateCoach/:id", async ({ set, body, params: { id } }) => {
         try {
-            const { coachName, email, bioInfo, imageUrl, level } = body;
+            const { coachName, email, bioInfo, imageUrl, level } = body as CoachBody;
 
             // Check if the coach exists
             const coach = await Coach.findById(id);
@@ -74,7 +76,7 @@ const createCoach = new Elysia()
             bioInfo,
             imageUrl,
             level
-        } = body;
+        } = body as CoachBody;
 
         try {
             const findCoachEmail = await Coach.findOne({ email });
@@ -137,7 +139,7 @@ const createCoach = new Elysia()
         if (!coach) { set.status = 404; return { message: "Coach not found" }; }
         return { message: `${coach.coachName}'s profile is saved.`, coach };
     })
-    .get("/assignCoach", async ({ }) => {
+    .get("/assignCoach", async ({ set }) => {
         try {
 
         } catch (err) {

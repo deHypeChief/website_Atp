@@ -68,7 +68,7 @@ const assignCaoch = new Elysia()
             const existingAssignment: any = await CoachAssignment.findOne({ playerId }).sort({ status: -1, updatedAt: -1 })
                 || new CoachAssignment({ playerId, status: "Pending" });
             const changed = existingAssignment.status === "Assigned" && String(existingAssignment.coachId) !== String(coach._id);
-            existingAssignment.coachId = coachId;
+            existingAssignment.coachId = coachId as unknown as typeof existingAssignment.coachId;
             existingAssignment.status = "Assigned";
             await existingAssignment.save();
             await tellPlayerTheirCoach(player, coach, changed);
@@ -101,7 +101,7 @@ const assignCaoch = new Elysia()
                 return { message: "Invalid Coach" };
             }
             const changed = String(existingAssignment.coachId) !== String(coach._id);
-            existingAssignment.coachId = coachId;
+            existingAssignment.coachId = coachId as unknown as typeof existingAssignment.coachId;
             await existingAssignment.save();
             const player = await User.findById(playerId).select("fullName username email");
             if (player && changed) await tellPlayerTheirCoach(player, coach, true);
