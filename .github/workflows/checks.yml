@@ -1,9 +1,10 @@
-# Runs on every pull request and push to main. A red check means don't merge:
-# main is protected, so a pull request can only merge once "api" and all three
-# "front-ends" jobs are green.
+# Runs on every pull request and push to main. A red check means don't merge.
+# With main protected (Settings -> Rules), a pull request can only merge once
+# "api" and all three "front-ends" jobs are green.
 #   api        type check, build, then the API tests against a throwaway database
 #   front-ends lint, type check (where the app is TypeScript), then a production build
-#   audit      known-vulnerability report; advisory only, it never blocks a merge
+#   audit      known-vulnerability report; advisory only: findings show as a
+#              warning on the run, and the job itself stays green
 name: Checks
 
 on:
@@ -61,8 +62,8 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     # Advisory: the fixes for today's findings need major upgrades (Mongoose 9,
-    # React Router 7, Zod 4), so this job reports without blocking merges.
-    continue-on-error: true
+    # React Router 7, Zod 4), so this job reports without blocking merges or
+    # putting a red cross on every pull request.
     strategy:
       fail-fast: false
       matrix:
@@ -75,4 +76,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - name: Known vulnerabilities (high and critical)
+        id: audit
+        continue-on-error: true
         run: bun audit --audit-level=high
+      - name: Flag findings
+        if: steps.audit.outcome == 'failure'
+        run: echo "::warning title=Known vulnerabilities in ${{ matrix.app }}::bun audit found high or critical advisories. Open the audit step for details."
